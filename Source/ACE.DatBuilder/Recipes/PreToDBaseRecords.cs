@@ -30,7 +30,27 @@ namespace ACE.DatBuilder
         /// <param name="rulesetEoRRecordsFiles">The EoR-only records the ruleset's world needs besides those of <see cref="EoRRecordsFile"/>.</param>
         public static DatRecordStep[] All(string date, params string[] rulesetEoRRecordsFiles)
         {
-            return new[] { ConvertedBase(date), FromEoR(date, rulesetEoRRecordsFiles), UiImages(date), PreToDUiPictures(date), Region(date), MoonRecords.Overlay(date), ChargenFaces(date) };
+            return new[] { ConvertedBase(date), FromEoR(date, rulesetEoRRecordsFiles), UiImages(date), PreToDUiPictures(date), Region(date), MoonRecords.Overlay(date), ChargenFaces(date), EyeSwatches(date) };
+        }
+
+        /// <summary>The palette entry the EoR client paints an eye colour button with (gmCGAppearancePage and gmBarberUI). The converted 2005 images only use multiples of 8, so no eyes change with it.</summary>
+        private const int EyeSwatchColor = 259;
+
+        /// <summary>The eye palettes of the 2005 record are nearly black in that entry, so the buttons of the picker take the EoR color.</summary>
+        private static DatRecordStep EyeSwatches(string date)
+        {
+            return new DatRecordStep("Eye colour buttons from the EoR palettes", date, c =>
+            {
+                var preToD = CharGen.UnpackPreToD(c.ReadSource(DatBuildRecipes.PreToDPortalDat, CharGen.FILE_ID));
+
+                foreach (var id in preToD.HeritageGroups.Values.SelectMany(h => h.Genders.Values).SelectMany(s => s.EyeColorList).Distinct().OrderBy(id => id))
+                {
+                    var palette = c.ReadTarget<Palette>(id);
+                    palette.Colors[EyeSwatchColor] = c.ReadSource<Palette>(DatBuildRecipes.PortalBaseDat, id).Colors[EyeSwatchColor];
+
+                    c.Write(id, palette.Pack(), "eye palette with the EoR button color", true);
+                }
+            });
         }
 
         /// <summary>
