@@ -328,6 +328,7 @@ namespace ACE.Server
 
             log.Info("Initializing PlayerManager...");
             PlayerManager.Initialize();
+            TestCheckpointManager.OnServerStart();
 
             log.Info("Initializing HouseManager...");
             HouseManager.Initialize();

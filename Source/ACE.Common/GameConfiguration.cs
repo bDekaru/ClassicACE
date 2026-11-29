@@ -108,6 +108,16 @@ namespace ACE.Common
         public bool IsTestWorld { get; set; } = false;
 
         /// <summary>
+        /// Enables test-only commands such as @checkpoint, which overwrite characters. Never turn this on for a server people play on.
+        /// </summary>
+        public bool EnableTestCommands { get; set; } = false;
+
+        /// <summary>
+        /// Where @checkpoint keeps its files. A relative path is taken from the server's folder.
+        /// </summary>
+        public string TestCheckpointFolder { get; set; } = "TestCheckpoints";
+
+        /// <summary>
         /// Determines which era's ruleset to use.
         /// </summary>
         [JsonConverter(typeof(JsonStringEnumConverter))]
