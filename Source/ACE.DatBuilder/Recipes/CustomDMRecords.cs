@@ -13,13 +13,14 @@ namespace ACE.DatBuilder
 
         public const string MiscModelsFile = "misc-models.json";
 
-        /// <summary>The CustomDM steps a 2005-based portal needs: the Police Box, the sneaking scripts and the brown underwear.</summary>
+        /// <summary>The CustomDM steps a 2005-based portal needs: the Police Box, the sneaking scripts, the EoR effects and sounds the 2005 tables lack, and the brown underwear.</summary>
         public static DatRecordStep[] AdditionsTo2005(string date)
         {
             return new[]
             {
                 ModelRecords.Step("Miscellaneous models from the 2001 dat", date, MiscModelsFile, DatBuildRecipes.Portal2001Dat),
                 SneakScriptRecords.Step(date),
+                EoREffectRecords.Step(date),
                 UnderwearRecords.Step(date)
             };
         }
