@@ -362,6 +362,10 @@ namespace ACE.DatLoader.Tests
 
             foreach (var model in converter.DegradedModels)
                 Assert.AreEqual(0x11000000 | (model & 0xFFFFFF), FileType.Unpack<GfxObj>(records[model]).DIDDegrade);
+
+            foreach (var image in converter.ImageOfTexture)
+                if (BitConverter.ToUInt32(pre.GetReaderForFile(image.Key).Buffer, 4) == DatPortalImporter.PreIndexedFormat)
+                    Assert.AreEqual(SurfacePixelFormat.PFID_INDEX16, FileType.Unpack<Texture>(records[image.Value]).Format, $"{image.Key:X8} was baked instead of kept indexed");
         }
 
         [TestMethod]

@@ -17,9 +17,6 @@ namespace ACE.DatBuilder
     {
         public const string EoRRecordsFile = "infiltration-eor-records.json";
 
-        /// <summary>The base palettes of the objects of the worlds (the PaletteBase values of ace_world_infiltration, ace_world_customdm and the Infiltration shard), as ids.</summary>
-        public const string BasePalettesFile = "palette-bases.json";
-
         // EoR record types copied whole besides the listed ids: the tables (chargen, spells, skills, combat), the property master the UI layouts are read with, the UI strings (0x31: the
         // EoR layouts name them, and the 2005 ones make the login screen's ENTER button a small plain text), and the types the pre-ToD dat has no record of at all (0x14-0x18, 0x22,
         // 0x25-0x27, 0x78): the header's MasterMapID (0x25000000) points into them, and the client cannot name its language dat without it ("Can't find the local data file ''").
@@ -178,11 +175,7 @@ namespace ACE.DatBuilder
             {
                 var firstImageId = new DatDatabase(Path.Combine(c.SourceDats, DatBuildRecipes.PortalBaseDat), true).AllFiles.Keys.Where(k => k >> 24 == 0x06).Max() + 1;
 
-                // The base palettes of the worlds' objects, and those of the character creation (every heritage and sex of the EoR CharGen record): its face and hair images are recoloured the same way.
-                var basePalettes = DatRecipeData.Load<List<string>>(BasePalettesFile).Select(s => DatRecipeData.Hex(s)).ToHashSet();
-                basePalettes.UnionWith(c.ReadSource<CharGen>(DatBuildRecipes.PortalBaseDat, CharGen.FILE_ID).HeritageGroups.Values.SelectMany(h => h.Genders.Values).Select(g => g.BasePalette));
-
-                var converter = new DatPreToDPortalConverter(new DatDatabase(Path.Combine(c.SourceDats, DatBuildRecipes.PreToDPortalDat), true), firstImageId, basePalettes);
+                var converter = new DatPreToDPortalConverter(new DatDatabase(Path.Combine(c.SourceDats, DatBuildRecipes.PreToDPortalDat), true), firstImageId);
 
                 c.Write(converter.Convert(), "converted pre-ToD records", true);
 

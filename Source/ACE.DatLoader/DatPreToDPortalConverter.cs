@@ -48,7 +48,6 @@ namespace ACE.DatLoader
         private static uint ShiftedMotion(uint number) => number >= FirstShiftedMotion ? number + MotionShift : number;
 
         private readonly DatDatabase _pre;
-        private readonly ISet<uint> _basePalettes;
         private readonly Lazy<HashSet<uint>> _clipMapTextures;
         private uint _nextImage;
 
@@ -60,12 +59,9 @@ namespace ACE.DatLoader
         public List<string> Failures { get; } = new List<string>();
 
         /// <param name="firstImageId">The id of the first new image (0x06); the ids go up from there in the order of the pre-ToD image ids.</param>
-        /// <param name="basePalettes">The palettes the world gives objects as their base palette: the client recolors an object's indexed images (skin, hair, clothing) by laying the object's sub-palettes over the base palette,
-        /// so an image on one of these palettes stays indexed (<see cref="DatPortalImporter.ConvertImageKeepingFormat"/>) instead of being baked to its colors.</param>
-        public DatPreToDPortalConverter(DatDatabase pre, uint firstImageId, ISet<uint> basePalettes = null)
+        public DatPreToDPortalConverter(DatDatabase pre, uint firstImageId)
         {
             _pre = pre;
-            _basePalettes = basePalettes ?? new HashSet<uint>();
             _nextImage = firstImageId;
 
             _clipMapTextures = new Lazy<HashSet<uint>>(() => ClipMapTextures(_pre));
@@ -77,16 +73,6 @@ namespace ACE.DatLoader
             return new HashSet<uint>(pre.AllFiles.Keys
                 .Where(id => id >> 24 == 0x08 && (BitConverter.ToUInt32(pre.GetReaderForFile(id).Buffer, 4) & ClipMapSurface) != 0)
                 .Select(id => BitConverter.ToUInt32(pre.GetReaderForFile(id).Buffer, 8)));
-        }
-
-        private bool IsIndexedOnBasePalette(byte[] texture)
-        {
-            if (BitConverter.ToUInt32(texture, 4) != DatPortalImporter.PreIndexedFormat)
-                return false;
-
-            var pixels = BitConverter.ToInt32(texture, 8) * BitConverter.ToInt32(texture, 12);
-
-            return _basePalettes.Contains(BitConverter.ToUInt32(texture, 16 + pixels));
         }
 
         private byte[] Record(uint id)
@@ -154,7 +140,8 @@ namespace ACE.DatLoader
                     case 0x05:
                         var imageId = _nextImage++;
 
-                        if (IsIndexedOnBasePalette(record))
+                        // An indexed image keeps its palette, as in the pre-ToD dat: the client recolors objects' images (skin, hair, clothing) through it.
+                        if (BitConverter.ToUInt32(record, 4) == DatPortalImporter.PreIndexedFormat)
                             Add(imageId, DatPortalImporter.ConvertImageKeepingFormat(record, imageId));
                         else
                             Add(imageId, DatPortalImporter.ConvertImage(record, imageId, Record, out _, out _, out _, _clipMapTextures.Value.Contains(id)));
