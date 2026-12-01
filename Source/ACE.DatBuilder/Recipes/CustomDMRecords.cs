@@ -1,3 +1,8 @@
+using System.Collections.Generic;
+using System.IO;
+
+using ACE.DatLoader.FileTypes;
+
 namespace ACE.DatBuilder
 {
     /// <summary>The CustomDM portal records that are made from other records.</summary>
@@ -21,8 +26,25 @@ namespace ACE.DatBuilder
                 ModelRecords.Step("Miscellaneous models from the 2001 dat", date, MiscModelsFile, DatBuildRecipes.Portal2001Dat),
                 SneakScriptRecords.Step(date),
                 EoREffectRecords.Step(date),
-                UnderwearRecords.Step(date)
+                UnderwearRecords.Step(date),
+                CowTexture(date)
             };
+        }
+
+        /// <summary>The cow's body (GfxObj 01000075) goes back to the 2001 surfaces, whose map-like patches are subtler than the 2002 ones (08001AF8/08001AF9, which stay in the dat for the unused models 01000262/263).</summary>
+        private static DatRecordStep CowTexture(string date)
+        {
+            return new DatRecordStep("Cow body texture of 2001", date, c =>
+            {
+                var body = c.ReadTarget<GfxObj>(0x01000075);
+                var surfaces = new Dictionary<uint, uint> { [0x08001AF8] = 0x0800006B, [0x08001AF9] = 0x08000070 };
+
+                for (var i = 0; i < body.Surfaces.Count; i++)
+                    if (surfaces.TryGetValue(body.Surfaces[i], out var old))
+                        body.Surfaces[i] = c.Writer.Contains(old) ? old : throw new InvalidDataException($"The dat has no surface {old:X8}.");
+
+                c.Write(body.Id, body.Pack(), "cow body with the 2001 surfaces", true);
+            });
         }
     }
 }
