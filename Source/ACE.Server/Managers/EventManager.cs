@@ -308,7 +308,7 @@ namespace ACE.Server.Managers
                 {
                     var minLevel = Math.Max(onlineLevel - (int)(onlineLevel * 0.1f), 1);
                     var maxLevel = onlineLevel + (int)(onlineLevel * 0.2f);
-                    if (onlineLevel > 100)
+                    if (onlineLevel >= 100)
                         maxLevel = int.MaxValue;
                     possibleDungeonList = DatabaseManager.World.GetExplorationSitesByLevelRange(minLevel, maxLevel, onlineLevel);
                 }
