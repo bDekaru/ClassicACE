@@ -157,16 +157,19 @@ namespace ACE.Server.WorldObjects
 
                 string fullness = null;
                 if (regenPool == 0 && !(previousRegenPool == 0))
+                    fullness = $"You have run out of {vitalString} food!";
+                // The levels of /hunger: each one starts below its threshold, and the message names the level entered.
+                else if (regenPool < MaxRegenPoolValue * 0.25f && !(previousRegenPool < MaxRegenPoolValue * 0.25f))
                     fullness = $"You are now very hungry for {vitalString} food!";
-                else if (regenPool <= regenPool * 0.25f && !(previousRegenPool <= regenPool * 0.25f))
+                else if (regenPool < MaxRegenPoolValue * 0.5f && !(previousRegenPool < MaxRegenPoolValue * 0.5f))
                     fullness = $"You are now hungry for {vitalString} food.";
-                else if (regenPool <= regenPool * 0.5f && !(previousRegenPool <= regenPool * 0.5f))
-                    fullness = $"You are still satiated of {vitalString} food.";
-                else if (regenPool <= regenPool * 0.75f && !(previousRegenPool <= regenPool * 0.75f))
-                    fullness = $"You are still pretty full of {vitalString} food.";
+                else if (regenPool < MaxRegenPoolValue * 0.75f && !(previousRegenPool < MaxRegenPoolValue * 0.75f))
+                    fullness = $"You are now satiated of {vitalString} food.";
 
                 if (fullness != null)
                     player.Session.Network.EnqueueSend(new GameMessageSystemChat(fullness, ChatMessageType.Broadcast));
+
+                player.SendExtraRegenPool(vital);
             }
 
             return regenValue;

@@ -215,6 +215,7 @@ namespace ACE.Server.WorldObjects
                 fullness = $" You are still very hungry for {vitalString} food!";
 
             player.Session.Network.EnqueueSend(new GameMessageSystemChat($"The {Name} {verb} {changedAmount:N0} points {complement} your {vitalString} extra regeneration pool.{fullness}", ChatMessageType.Broadcast));
+            player.SendExtraRegenPool(vital);
         }
 
         public void BoostVital(Player player)

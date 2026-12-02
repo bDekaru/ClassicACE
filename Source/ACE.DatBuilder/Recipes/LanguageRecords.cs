@@ -4,6 +4,7 @@ using System.Linq;
 
 using ACE.DatLoader.Entity;
 using ACE.DatLoader.FileTypes;
+using ACE.Entity.Enum;
 
 namespace ACE.DatBuilder
 {
@@ -23,6 +24,16 @@ namespace ACE.DatBuilder
         public const string CustomDMTextStringsFile = "customdm-text-strings.json";
         public const string ClientOptionStringsFile = "client-option-strings.json";
 
+        /// <summary>The element the client patch (ACE.ClientPatcher, hunger-ticks entry) looks for under each vitals meter.</summary>
+        private const uint HungerTickElementId = 0x10000700;
+        private const uint HungerTickImageId = 0x06020041;
+
+        /// <summary>The vitals windows: the docked bar, the stacked floating window and the side by side floating window.</summary>
+        private static readonly uint[] VitalsUiIds = { 0x21000014, 0x2100006C, 0x21000075 };
+
+        /// <summary>The health, stamina and mana meters of a vitals window.</summary>
+        private static readonly uint[] VitalsMeterIds = { 0x100000E6, 0x100000EC, 0x100000EE };
+
         // Source dats of the steps below (MD5 of the files):
         //   EoR language dat (heritage layout, character generation text): language - 2015-06-18 - Iteration 994 - EoR.dat, MD5 b55f7465dbf4fa94fc919d51afcb70da
         //   EoR portal dat (property table the layout is read with): portal - 2017-01-29 - Iteration 2072 - EoR.dat, MD5 2c89662a44fcdc2a3c31fe8f6677d265
@@ -33,11 +44,11 @@ namespace ACE.DatBuilder
 
         public static DatRecordStep[] CustomDM(string date)
         {
-            return new[] { ChargenHeritageUi(date), ChargenText(date, CustomDMChargenTextFile), TextStringEdits(date, CustomDMTextStringsFile), OptionStringEdits(date) };
+            return new[] { ChargenHeritageUi(date), ChargenText(date, CustomDMChargenTextFile), TextStringEdits(date, CustomDMTextStringsFile), OptionStringEdits(date), HungerTicks(date) };
         }
 
-        /// <summary>The bucket counts the client's string table hash tables are sized from; the size byte of a record is an index into this list.</summary>
-        private static readonly uint[] StringTableBucketCounts =
+        /// <summary>The bucket counts the client's hash tables are sized from; the size byte of a dat table is an index into this list.</summary>
+        private static readonly uint[] HashBucketCounts =
         {
             11, 23, 47, 89, 191, 383, 761, 1531, 3067, 6143, 12287, 24571, 49139, 98299, 196597, 393209, 786431, 1572859, 3145721, 6291449, 12582893, 25165811, 50331599
         };
@@ -45,10 +56,10 @@ namespace ACE.DatBuilder
         /// <summary>The client adds the entries of a record to its hash table in file order and rejects the whole record when an entry's bucket is lower than the previous one's, so new entries go in at their bucket position, not at the end.</summary>
         public static void InsertInBucketOrder(StringTable table, StringTableData entry)
         {
-            if (table.Unknown >= StringTableBucketCounts.Length)
+            if (table.Unknown >= HashBucketCounts.Length)
                 throw new InvalidDataException($"String table size byte {table.Unknown} is not a known bucket count index.");
 
-            var buckets = StringTableBucketCounts[table.Unknown];
+            var buckets = HashBucketCounts[table.Unknown];
             var entries = table.StringTableData;
 
             for (var i = 1; i < entries.Count; i++)
@@ -109,6 +120,53 @@ namespace ACE.DatBuilder
                 DatStringEdits.Apply(table, DatRecipeData.Load<List<DatStringEdit>>(ClientOptionStringsFile));
                 c.Write(TextStringsId, table.Pack(), "borderless windowed and texture detail option texts", true);
             });
+        }
+
+        /// <summary>A marker on each vitals bar for the food pool of that vital. It starts hidden; the client patch shows and moves it.</summary>
+        private static DatRecordStep HungerTicks(string date)
+        {
+            return new DatRecordStep("Hunger ticks on the vitals bars", date, c =>
+            {
+                var master = c.ReadSource<MasterProperty>(DatBuildRecipes.PortalBaseDat, MasterProperty.FILE_ID);
+
+                foreach (var id in VitalsUiIds)
+                {
+                    var layout = DatLayoutEdits.Unpack(c.ReadTarget(id), master);
+
+                    foreach (var meterId in VitalsMeterIds)
+                    {
+                        var meter = layout.Elements.Values.SelectMany(e => e.Children.Values).Single(e => e.ElementId == meterId);
+                        var buckets = HashBucketCounts[meter.ChildrenBucketSize];
+
+                        // The client rejects a table whose entries are not in bucket order, like a string table.
+                        meter.Children = meter.Children.Values.Append(HungerTick()).OrderBy(e => e.ElementId % buckets).ToDictionary(e => e.ElementId);
+                    }
+
+                    c.Write(id, layout.Pack(), "vitals layout with hunger ticks", true);
+                }
+            });
+        }
+
+        private static ElementDesc HungerTick()
+        {
+            return new ElementDesc
+            {
+                UiIncorporationFlags = IncorporationFlags.X | IncorporationFlags.Y | IncorporationFlags.Width | IncorporationFlags.Height,
+                // Property 0x3B hides the element.
+                Properties = { { 0x3B, new BaseProperty { Id = 0x3B, PropertyType = BasePropertyType.Bool, ValueBool = true } } },
+                Media = { new MediaDesc { Type = MediaType.Image, TypeAgain = (uint)MediaType.Image, File = HungerTickImageId, DrawMode = 3 } },
+                UiReadOrder = 4, // above the bar and its text
+                ElementId = HungerTickElementId,
+                Type = 3,
+                Width = 9,
+                Height = 7,
+                LeftEdge = 1,
+                TopEdge = 1,
+                RightEdge = 2,
+                BottomEdge = 1,
+                StatesBucketSize = 1,
+                ChildrenBucketSize = 1
+            };
         }
 
         private static DatRecordStep ChargenText(string date, string editsFile)

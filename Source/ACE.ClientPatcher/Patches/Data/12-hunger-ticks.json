@@ -1,0 +1,39 @@
+{
+  "id": "hunger-ticks",
+  "title": "Hunger ticks on the vitals bars",
+  "description": "The server sends the player's food pools (PropertyFloat 10010 to 10012, 0 to 3600), which the retail client stores but never shows. Each time gmVitalsUI::Update (0x4C0AB0) redraws the bars, the cave moves the element 0x10000700 of each meter to pool / 3600 of the bar and shows it, or hides it when the pool is empty or unknown. Needs the code-space entry and the language dat with the hunger tick elements.",
+  "items": [
+    {
+      "change": "Mark each vitals bar with the food pool of that vital",
+      "variants": [
+        "CustomDM"
+      ],
+      "edits": [
+        {
+          "address": "0x4c0e76",
+          "was": "e835fcffff",
+          "now": "e8f59d3400",
+          "note": "gmVitalsUI::OnQualityChanged calls Update through the cave"
+        },
+        {
+          "address": "0x4c0e86",
+          "was": "e825fcffff",
+          "now": "e8e59d3400",
+          "note": "gmVitalsUI::RecvNotice_PlayerDescReceived calls Update through the cave"
+        },
+        {
+          "address": "0x4c0e4f",
+          "was": "8b55008bcdff5214",
+          "now": "e92c9e3400909090",
+          "note": "gmVitalsUI::Update: before it releases the player's qualities, jumps to the cave"
+        },
+        {
+          "address": "0x80ac70",
+          "was": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "now": "890de86f9000b8b00a4c00ffe08d49006083ec0833ffa1e86f90008b9cb80006000085db0f848f00000068000700108bcbb8003c4600ffd085c0747d8bf08bc46a01508d871a270000508d4d38b8d00c5900ffd085c07456dd0424d9eedff17204ddd8eb496800006145d8342483c404d9e8dff17304ddd8d9e8dd1c248bcbb860fe6900ffd0508bceb860fe6900ffd0290424db0424dc4c2404db1c24586a00508bceb8c0344600ffd06a01eb026a008bceb890234600ffd04783ff030f8c53ffffff83c408618b55008bcdff521468570e4c00c3",
+          "note": "cave: keeps the panel (this) at 0x906FE8 for Update; from 0x80AC80 places the tick of each meter, releases the qualities and returns to 0x4C0E57"
+        }
+      ]
+    }
+  ]
+}

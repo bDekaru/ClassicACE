@@ -236,8 +236,11 @@ namespace ACE.Entity.Enum.Properties
         [AssessmentProperty]
         ComponentBurnRateMod           = 10008,
         Tier                           = 10009,
+        [SendOnLogin]
         ExtraHealthRegenPool           = 10010,
+        [SendOnLogin]
         ExtraStaminaRegenPool          = 10011,
+        [SendOnLogin]
         ExtraManaRegenPool             = 10012,
         [AssessmentProperty]
         BlockMod                       = 10013,

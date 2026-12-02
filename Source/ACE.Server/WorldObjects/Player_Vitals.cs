@@ -163,6 +163,26 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
+        /// Sends the food pool of a vital for the hunger tick of the CustomDM client
+        /// </summary>
+        public void SendExtraRegenPool(CreatureVital vital)
+        {
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
+                return;
+
+            var property = vital.Vital switch
+            {
+                PropertyAttribute2nd.MaxHealth => PropertyFloat.ExtraHealthRegenPool,
+                PropertyAttribute2nd.MaxStamina => PropertyFloat.ExtraStaminaRegenPool,
+                _ => PropertyFloat.ExtraManaRegenPool,
+            };
+
+            // The client only redraws the bar and its tick on a vital update, so the unchanged vital is sent after the pool.
+            Session.Network.EnqueueSend(new GameMessagePrivateUpdatePropertyFloat(this, property, GetProperty(property) ?? 0),
+                new GameMessagePrivateUpdateAttribute2ndLevel(this, vital.ToEnum(), vital.Current));
+        }
+
+        /// <summary>
         /// Called on Player heartbeat
         /// Sends a packet containing the latest health info for the selected target
         /// </summary>

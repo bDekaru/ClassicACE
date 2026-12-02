@@ -268,3 +268,13 @@ SpellFormula::RandomizeForName (0x5BE120) knows versions 1 to 3 and leaves the s
 - **Spell formula version 4: taper slots per account** (CustomDM)
   - `0x5be12d`, 4 bytes: SpellFormula::RandomizeForName: the unknown-version exit (xor eax,eax; retn 8) jumps to the cave
   - `0x80a7c0`, 187 bytes: cave (formula_v4.asm): tests for version 4 (eax = version - 3) and otherwise returns 0 as before; for version 4 builds the components as described above
+
+## Hunger ticks on the vitals bars (`hunger-ticks`)
+
+The server sends the player's food pools (PropertyFloat 10010 to 10012, 0 to 3600), which the retail client stores but never shows. Each time gmVitalsUI::Update (0x4C0AB0) redraws the bars, the cave moves the element 0x10000700 of each meter to pool / 3600 of the bar and shows it, or hides it when the pool is empty or unknown. Needs the code-space entry and the language dat with the hunger tick elements.
+
+- **Mark each vitals bar with the food pool of that vital** (CustomDM)
+  - `0x4c0e76`, 5 bytes: gmVitalsUI::OnQualityChanged calls Update through the cave
+  - `0x4c0e86`, 5 bytes: gmVitalsUI::RecvNotice_PlayerDescReceived calls Update through the cave
+  - `0x4c0e4f`, 8 bytes: gmVitalsUI::Update: before it releases the player's qualities, jumps to the cave
+  - `0x80ac70`, 213 bytes: cave: keeps the panel (this) at 0x906FE8 for Update; from 0x80AC80 places the tick of each meter, releases the qualities and returns to 0x4C0E57
