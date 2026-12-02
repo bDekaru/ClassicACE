@@ -11,7 +11,7 @@ namespace ACE.Entity.Enum
 
         /// <summary>
         /// Not part of retail. Tells a client that supports it(CustomdDM) to drop the object's queued link animations before applying this
-        /// movement, so a running animation is cut short. The other clients do this automatically for the Dead motion and nothing else.
+        /// movement, so a running animation is cut short. A Dead motion does this by itself in every client.
         /// </summary>
         AnimationBreak      = 0x4,
 

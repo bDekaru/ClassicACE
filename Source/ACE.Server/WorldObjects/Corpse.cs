@@ -123,7 +123,7 @@ namespace ACE.Server.WorldObjects
         {
             ObjectDescriptionFlags |= ObjectDescriptionFlag.Corpse;
 
-            CurrentMotionState = Motion.CreateDeathMotion();
+            CurrentMotionState = new Motion(MotionStance.NonCombat, MotionCommand.Dead);
 
             ContainerCapacity = 10;
             ItemCapacity = 120;

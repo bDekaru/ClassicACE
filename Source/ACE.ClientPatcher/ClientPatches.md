@@ -148,8 +148,7 @@ The version string the client sends at logon.
 
 Lets the server drop a creature's queued link animations (MotionFlags.AnimationBreak, bit 0x400 of the first word of a movement packet) and makes MoveToPosition use the new move's flags for its first distance read, as the server does. Both came with the logon version c119.
 
-- **Animation break: a movement packet with MotionFlags 0x400 drops the object's link animations; a Dead motion no longer does it by itself (the server sets the flag on death motions)** (CustomDM)
-  - `0x528fcb`, 1 bytes: CMotionInterp::DoInterpretedMotion: the Dead check (cmp edi,40000011h; jne +8 -> jmp +8) always jumps over the call to CPhysicsObj::RemoveLinkAnimations, so a Dead motion no longer drops them by itself
+- **Animation break: a movement packet with MotionFlags 0x400 drops the object's link animations** (CustomDM)
   - `0x5250ef`, 6 bytes: MovementManager::unpack_movement, after reading the first word: jmp to the cave at 0x792D00 (replaces movzx ebp,cx; add eax,2)
   - `0x792d00`, 33 bytes: cave: movzx ebp,cx; add eax,2 (the stolen instructions); test ebp,400h; jz skip; save eax, ecx, edx; ecx = [edi+8] (the physics object); call CPhysicsObj::RemoveLinkAnimations (0x5108F0); restore; jmp back to 0x5250F5
 

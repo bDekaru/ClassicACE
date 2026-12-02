@@ -43,7 +43,7 @@ namespace ACE.Server.WorldObjects
             ActionChain killChain = new ActionChain();
             killChain.AddAction(this, () =>
             {
-                EnqueueBroadcastMotion(Motion.CreateDeathMotion());
+                EnqueueBroadcastMotion(new Motion(MotionStance.NonCombat, MotionCommand.Dead));
             });
             killChain.AddDelaySeconds(5);
             killChain.AddAction(this, () =>

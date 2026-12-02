@@ -4,17 +4,11 @@
   "description": "Lets the server drop a creature's queued link animations (MotionFlags.AnimationBreak, bit 0x400 of the first word of a movement packet) and makes MoveToPosition use the new move's flags for its first distance read, as the server does. Both came with the logon version c119.",
   "items": [
     {
-      "change": "Animation break: a movement packet with MotionFlags 0x400 drops the object's link animations; a Dead motion no longer does it by itself (the server sets the flag on death motions)",
+      "change": "Animation break: a movement packet with MotionFlags 0x400 drops the object's link animations",
       "variants": [
         "CustomDM"
       ],
       "edits": [
-        {
-          "address": "0x528fcb",
-          "was": "75",
-          "now": "eb",
-          "note": "CMotionInterp::DoInterpretedMotion: the Dead check (cmp edi,40000011h; jne +8 -> jmp +8) always jumps over the call to CPhysicsObj::RemoveLinkAnimations, so a Dead motion no longer drops them by itself"
-        },
         {
           "address": "0x5250ef",
           "was": "0fb7e983c002",
