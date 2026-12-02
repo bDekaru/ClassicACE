@@ -2,15 +2,19 @@
 using ACE.Common;
 using ACE.Common.Extensions;
 using ACE.Database;
+using ACE.Database.Models.World;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
+using ACE.Server.Entity.Actions;
 using ACE.Server.Factories;
 using ACE.Server.Factories.Enum;
 using ACE.Server.Managers;
 using ACE.Server.Network.GameMessages.Messages;
+using ACE.Server.Pathfinding;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace ACE.Server.WorldObjects
 {
@@ -21,10 +25,27 @@ namespace ACE.Server.WorldObjects
             ContractManager.Abandon(contractId);
         }
 
+        /// <summary>
+        /// Metres added to a site's travel distance before weighting it, so that very close sites don't take every draw.
+        /// </summary>
+        private const float ExplorationDistanceSoftening = 500;
+
+        /// <summary>
+        /// Gives the assignments being prepared, with the travel distances to their sites if known.
+        /// </summary>
+        private Action<Dictionary<int, float>> pendingExplorationAssignment;
+
         public void RefreshExplorationAssignments(WorldObject sourceObject = null, bool confirmed = false, bool fromAcademy = false)
         {
             if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                 return;
+
+            if (pendingExplorationAssignment != null)
+            {
+                if (sourceObject != null)
+                    GiveFromEmote(sourceObject, (uint)Factories.Enum.WeenieClassName.blankExplorationContract); // Return Blank Contract.
+                return;
+            }
 
             if (!fromAcademy && !confirmed && Exploration1KillProgressTracker != 0)
             {
@@ -41,6 +62,45 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
+            var level = Level ?? 1;
+            var minLevel = Math.Max(level - (int)Math.Ceiling(level * 0.1f), 1);
+            var maxLevel = level + (int)Math.Ceiling(level * 0.2f);
+            if (level > 100)
+                maxLevel = int.MaxValue;
+            var explorationList = DatabaseManager.World.GetExplorationSitesByLevelRange(minLevel, maxLevel, level);
+
+            // the distance search is too slow for the world thread
+            var start = new ACE.Entity.Position(Location);
+            pendingExplorationAssignment = distances => AssignExplorationSites(explorationList, distances, sourceObject, fromAcademy);
+            var sites = explorationList.Select(c => c.Landblock).ToList();
+            Task.Run(() =>
+            {
+                Dictionary<int, float> distances = null;
+                try
+                {
+                    distances = Pathfinder.GetTravelDistances(start, level, sites);
+                }
+                catch (Exception e)
+                {
+                    log.Error($"Exploration assignments: finding the travel distances for {Name} failed: {e}");
+                }
+
+                WorldManager.EnqueueAction(new ActionEventDelegate(() => FinishExplorationAssignment(distances)));
+            });
+        }
+
+        /// <summary>
+        /// Does nothing if no assignment is pending: logging out finishes it early, without distances.
+        /// </summary>
+        private void FinishExplorationAssignment(Dictionary<int, float> distances = null)
+        {
+            var assign = pendingExplorationAssignment;
+            pendingExplorationAssignment = null;
+            assign?.Invoke(distances);
+        }
+
+        private void AssignExplorationSites(List<ExplorationSite> explorationList, Dictionary<int, float> distances, WorldObject sourceObject, bool fromAcademy)
+        {
             bool useName = sourceObject?.Name.Length > 0;
             var msg = $"{(useName ? $"{sourceObject.Name} tells you, \"" : "")}Unfortunately there's no available exploration assignments suited for you at the moment.{(useName ? $"\"" : "")}";
 
@@ -50,13 +110,6 @@ namespace ACE.Server.WorldObjects
                 TryConsumeFromEquippedObjectsWithNetworking((uint)Factories.Enum.WeenieClassName.explorationContract);
                 TryConsumeFromInventoryWithNetworking((uint)Factories.Enum.WeenieClassName.explorationContract);
             }
-
-            var level = Level ?? 1;
-            var minLevel = Math.Max(level - (int)Math.Ceiling(level * 0.1f), 1);
-            var maxLevel = level + (int)Math.Ceiling(level * 0.2f);
-            if (level > 100)
-                maxLevel = int.MaxValue;
-            var explorationList = DatabaseManager.World.GetExplorationSitesByLevelRange(minLevel, maxLevel, level);
 
             if (explorationList.Count == 0)
             {
@@ -86,10 +139,23 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            // Sites never given come first, then the ones given longest ago. The sort is stable, so ties stay shuffled.
+            // Sites never given come first, then the ones given longest ago. Ties are drawn at random, closer sites more
+            // likely; one with no known way there counts as the farthest. The sort is stable, so without distances ties stay
+            // shuffled.
+            var farthest = distances?.Values.Where(d => d != float.MaxValue).DefaultIfEmpty(0).Max() ?? 0;
+            double DrawKey(int landblock)
+            {
+                if (distances == null)
+                    return 0;
+
+                // exponential variate over the weight: the smallest of these is a weighted draw
+                var distance = Math.Min(distances.GetValueOrDefault(landblock, float.MaxValue), farthest);
+                return -Math.Log(1.0 - ThreadSafeRandom.Next(0.0f, 1.0f)) * Math.Pow(distance + ExplorationDistanceSoftening, 2);
+            }
+
             var timesGiven = QuestManager.GetQuests().ToDictionary(q => q.QuestName, q => q.LastTimeCompleted, StringComparer.OrdinalIgnoreCase);
             explorationList.Shuffle();
-            explorationList = explorationList.OrderBy(c => timesGiven.GetValueOrDefault(GetExplorationSiteQuestName(c.Landblock))).ToList();
+            explorationList = explorationList.OrderBy(c => timesGiven.GetValueOrDefault(GetExplorationSiteQuestName(c.Landblock))).ThenBy(c => DrawKey(c.Landblock)).ToList();
 
             var entry = explorationList[0];
             explorationList.RemoveAt(0);

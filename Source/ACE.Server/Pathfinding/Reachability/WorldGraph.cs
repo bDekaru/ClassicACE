@@ -1,3 +1,4 @@
+using ACE.Server.Pathfinding.Geometry;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -125,6 +126,11 @@ namespace ACE.Server.Pathfinding.Reachability
         public int NodeCount { get; }
 
         /// <summary>
+        /// Travel distances over the same summaries, built on first use; set by whoever builds the graph.
+        /// </summary>
+        public Lazy<DistanceGraph> Distances { get; set; }
+
+        /// <summary>
         /// The first level of each level band.
         /// </summary>
         public IReadOnlyList<int> BandLevels { get; private set; }
@@ -172,6 +178,41 @@ namespace ACE.Server.Pathfinding.Reachability
         public static bool OpeningsTouch(Vector3 positionA, Vector3 normalA, Vector3 positionB, Vector3 normalB)
         {
             return Vector3.Distance(positionA, positionB) <= TouchingOpeningDistance && Vector3.Dot(normalA, normalB) <= TouchingOpeningFacing;
+        }
+
+        /// <summary>
+        /// The pairs of passable openings of different pieces that touch (see OpeningsTouch), by landblock index.
+        /// </summary>
+        internal static IEnumerable<((int landblock, SummaryOpening opening) first, (int landblock, SummaryOpening opening) second)> FindTouchingOpenings(InteriorSummary[] interiors)
+        {
+            var thresholds = new List<(int landblock, SummaryOpening opening, Vector3 position)>();
+            for (var i = 0; i < interiors.Length; i++)
+            {
+                if (interiors[i] == null)
+                    continue;
+
+                var origin = GeometryHelpers.GetLandblockOrigin((uint)i << 16);
+                foreach (var group in interiors[i].Groups)
+                    foreach (var opening in group.Openings)
+                        thresholds.Add((i, opening, origin + opening.Position));
+            }
+
+            (int, int) ThresholdCell(Vector3 p) => ((int)MathF.Floor(p.X / TouchingOpeningCell), (int)MathF.Floor(p.Y / TouchingOpeningCell));
+            var byCell = Enumerable.Range(0, thresholds.Count).ToLookup(t => ThresholdCell(thresholds[t].position));
+            for (var a = 0; a < thresholds.Count; a++)
+            {
+                var first = thresholds[a];
+                var (cellX, cellY) = ThresholdCell(first.position);
+                for (var dx = -1; dx <= 1; dx++)
+                    for (var dy = -1; dy <= 1; dy++)
+                        foreach (var b in byCell[(cellX + dx, cellY + dy)])
+                        {
+                            var second = thresholds[b];
+                            var samePiece = first.landblock == second.landblock && first.opening.Group == second.opening.Group && first.opening.Piece == second.opening.Piece;
+                            if (b > a && !samePiece && OpeningsTouch(first.position, first.opening.Normal, second.position, second.opening.Normal))
+                                yield return ((first.landblock, first.opening), (second.landblock, second.opening));
+                        }
+            }
         }
 
         private WorldGraph(TileSummary[] summaries, bool[] unknown, InteriorSummary[] interiors, bool[] unknownInterior)
@@ -292,14 +333,11 @@ namespace ACE.Server.Pathfinding.Reachability
 
                 if (summaryA != null && summaryB != null)
                 {
-                    var spansB = summaryB.Spans.Where(s => s.Side == sideB).ToList();
-                    foreach (var spanA in summaryA.Spans.Where(s => s.Side == sideA))
-                        foreach (var spanB in spansB)
-                            if (OverlapSlabs(spanA, spanB, climb))
-                            {
-                                known.Union(nodeBase[a] + spanA.Piece, nodeBase[b] + spanB.Piece);
-                                areas.Union(nodeBase[a] + spanA.Piece, nodeBase[b] + spanB.Piece);
-                            }
+                    foreach (var (spanA, spanB) in FindBorderOverlaps(summaryA, summaryB, sideA, climb))
+                    {
+                        known.Union(nodeBase[a] + spanA.Piece, nodeBase[b] + spanB.Piece);
+                        areas.Union(nodeBase[a] + spanA.Piece, nodeBase[b] + spanB.Piece);
+                    }
                 }
                 else if (summaryA != null && unknown[b])
                     optimisticJoins.AddRange(summaryA.Spans.Where(s => s.Side == sideA).Select(s => (nodeBase[a] + s.Piece, nodeBase[b])));
@@ -369,33 +407,10 @@ namespace ACE.Server.Pathfinding.Reachability
 
             // an opening that leads straight into another group's (buildings built against each other, also across a
             // landblock border) has its outdoor side inside the other group, so it joins that opening's inside piece
-            var thresholds = new List<(int node, Vector3 position, Vector3 normal)>();
-            for (var i = 0; i < interiors.Length; i++)
+            foreach (var (first, second) in FindTouchingOpenings(interiors))
             {
-                if (interiors[i] == null)
-                    continue;
-
-                var origin = new Vector3((i >> 8) * Physics.Common.LandDefs.BlockLength, (i & 0xFF) * Physics.Common.LandDefs.BlockLength, 0);
-                foreach (var group in interiors[i].Groups)
-                    foreach (var opening in group.Openings)
-                        thresholds.Add((graph.GetInteriorNode(i, group.Index, opening.Piece), origin + opening.Position, opening.Normal));
-            }
-
-            (int, int) ThresholdCell(Vector3 p) => ((int)MathF.Floor(p.X / TouchingOpeningCell), (int)MathF.Floor(p.Y / TouchingOpeningCell));
-            var byCell = Enumerable.Range(0, thresholds.Count).ToLookup(t => ThresholdCell(thresholds[t].position));
-            for (var a = 0; a < thresholds.Count; a++)
-            {
-                var (cellX, cellY) = ThresholdCell(thresholds[a].position);
-                for (var dx = -1; dx <= 1; dx++)
-                    for (var dy = -1; dy <= 1; dy++)
-                        foreach (var b in byCell[(cellX + dx, cellY + dy)])
-                        {
-                            if (b > a && thresholds[a].node != thresholds[b].node && OpeningsTouch(thresholds[a].position, thresholds[a].normal, thresholds[b].position, thresholds[b].normal))
-                            {
-                                known.Union(thresholds[a].node, thresholds[b].node);
-                                graph.TouchingOpeningJoinCount++;
-                            }
-                        }
+                known.Union(graph.GetInteriorNode(first.landblock, first.opening.Group, first.opening.Piece), graph.GetInteriorNode(second.landblock, second.opening.Group, second.opening.Piece));
+                graph.TouchingOpeningJoinCount++;
             }
 
             var seedNodes = seeds.Select(graph.GetNodes).ToList();
@@ -504,6 +519,19 @@ namespace ACE.Server.Pathfinding.Reachability
             }).ToArray();
 
             return graph;
+        }
+
+        /// <summary>
+        /// The pairs of spans that join across the border on side sideA of landblock a, shared with its neighbor b.
+        /// </summary>
+        internal static IEnumerable<(SummarySpan a, SummarySpan b)> FindBorderOverlaps(TileSummary a, TileSummary b, int sideA, float climb)
+        {
+            var sideB = (sideA + 2) % 4;
+            var spansB = b.Spans.Where(s => s.Side == sideB).ToList();
+            foreach (var spanA in a.Spans.Where(s => s.Side == sideA))
+                foreach (var spanB in spansB)
+                    if (OverlapSlabs(spanA, spanB, climb))
+                        yield return (spanA, spanB);
         }
 
         /// <summary>

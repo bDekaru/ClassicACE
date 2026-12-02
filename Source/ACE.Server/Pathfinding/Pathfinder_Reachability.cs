@@ -510,6 +510,7 @@ namespace ACE.Server.Pathfinding
             }
 
             var graph = WorldGraph.Build(summaries, unknown, interiors, unknownInterior, new[] { center }, GetTravelLinks(summaries, interiors), dungeon, dungeonInterior, SmallProfile.MaxClimb);
+            graph.Distances = new Lazy<DistanceGraph>(() => new DistanceGraph(graph.Summaries, graph.Interiors, GetDistanceLinks(graph.Summaries, graph.Interiors), SmallProfile.MaxClimb));
             reachabilityGraph = graph;
             return graph;
         }

@@ -100,15 +100,77 @@ namespace ACE.Server.Pathfinding
                 if (from == null && !placedLists.TryGetValue(source.From, out from))
                     placedLists[source.From] = from = source.From.Select(p => GetUseSpot(summaries, interiors, p)).Distinct().ToList();
 
-                var maxLevel = maxLevelApplies ? source.MaxLevel : 0;
-                if (source.NpcMaxLevel > 0 && (maxLevel == 0 || source.NpcMaxLevel < maxLevel))
-                    maxLevel = source.NpcMaxLevel;
+                var maxLevel = GetMaxLevel(source, maxLevelApplies);
                 var to = GetGraphSpot(summaries, interiors, source.To);
                 foreach (var spot in from)
                     if (seen.Add((spot, to, source.MinLevel, maxLevel, source.Kind, source.Anywhere)))
                         links.Add(new TravelLink { From = spot, To = to, MinLevel = source.MinLevel, MaxLevel = maxLevel, Kind = source.Kind, Anywhere = source.Anywhere, Source = source.Source });
             }
             return links;
+        }
+
+        /// <summary>
+        /// The travel distance in metres from a position to each of the landblocks' interiors, for a player of the level
+        /// (see DistanceGraph). Null until the reachability graph is built. Takes up to a second on the first use of a
+        /// graph, so it runs off the world thread.
+        /// </summary>
+        public static Dictionary<int, float> GetTravelDistances(Position position, int level, IEnumerable<int> landblocks)
+        {
+            var graph = reachabilityGraph;
+            if (graph == null)
+                return null;
+
+            var distances = graph.Distances.Value;
+            var start = GetUseSpot(graph.Summaries, graph.Interiors, position);
+            return start.Piece == TileSummary.NoPiece ? null : distances.GetInteriorDistances(start, GetWorldPosition(position), level, landblocks);
+        }
+
+        private static Vector2 GetWorldPosition(Position position)
+        {
+            var global = ToGlobal(position);
+            return new Vector2(global.X, global.Y);
+        }
+
+        /// <summary>
+        /// The open travel links a player takes from a place, with where they start and land.
+        /// </summary>
+        private static IEnumerable<DistanceLink> GetDistanceLinks(TileSummary[] summaries, InteriorSummary[] interiors)
+        {
+            var maxLevelApplies = PropertyManager.GetBool("use_portal_max_level_requirement").Item;
+            var seen = new HashSet<DistanceLink>();
+
+            // as in GetTravelLinks, the long shared start lists are placed once
+            var placedLists = new Dictionary<IReadOnlyList<Position>, List<(GraphSpot spot, Vector2 position)>>(ReferenceEqualityComparer.Instance);
+            foreach (var source in TravelSources.Value)
+            {
+                if (source.Kind != TravelKind.Open || source.Anywhere)
+                    continue;
+
+                var to = GetGraphSpot(summaries, interiors, source.To);
+                if (!placedLists.TryGetValue(source.From, out var starts))
+                    placedLists[source.From] = starts = source.From.Select(p => (GetUseSpot(summaries, interiors, p), GetWorldPosition(p))).ToList();
+
+                foreach (var (spot, position) in starts)
+                {
+                    var link = new DistanceLink
+                    {
+                        From = spot,
+                        FromPosition = position,
+                        To = to,
+                        ToPosition = GetWorldPosition(source.To),
+                        MinLevel = source.MinLevel,
+                        MaxLevel = GetMaxLevel(source, maxLevelApplies)
+                    };
+                    if (seen.Add(link))
+                        yield return link;
+                }
+            }
+        }
+
+        private static int GetMaxLevel(TravelSource source, bool maxLevelApplies)
+        {
+            var maxLevel = maxLevelApplies ? source.MaxLevel : 0;
+            return source.NpcMaxLevel > 0 && (maxLevel == 0 || source.NpcMaxLevel < maxLevel) ? source.NpcMaxLevel : maxLevel;
         }
 
         /// <summary>

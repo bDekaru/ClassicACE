@@ -659,6 +659,8 @@ namespace ACE.Server.WorldObjects
             IsBusy = true;
             IsLoggingOut = true;
 
+            FinishExplorationAssignment();
+
             EndSneaking();
 
             PlayerManager.AddPlayerToFinalLogoffQueue(this);
