@@ -1030,9 +1030,10 @@ namespace ACE.Server.WorldObjects
             CampManager.EraseAll();
 
             // Reset Food
-            ExtraHealthRegenPool = 0;
-            ExtraStaminaRegenPool = 0;
-            ExtraManaRegenPool = 0;
+            var startingFood = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? StartingRegenPoolValue : 0;
+            ExtraHealthRegenPool = startingFood;
+            ExtraStaminaRegenPool = startingFood;
+            ExtraManaRegenPool = startingFood;
 
             // Reset Titles
             RemoveAllTitles();

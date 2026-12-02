@@ -413,7 +413,13 @@ namespace ACE.Server.Factories
             CharacterCreateSetDefaultCharacterOptions(player);
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            {
                 player.UpdateCustomSkillFormulae(true);
+
+                player.ExtraHealthRegenPool = Creature.StartingRegenPoolValue;
+                player.ExtraStaminaRegenPool = Creature.StartingRegenPoolValue;
+                player.ExtraManaRegenPool = Creature.StartingRegenPoolValue;
+            }
 
             return CreateResult.Success;
         }

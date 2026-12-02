@@ -96,6 +96,7 @@ namespace ACE.Server.WorldObjects
         }
 
         public static double MaxRegenPoolValue = 3600d; // 2 hours of extra regeneration
+        public static double StartingRegenPoolValue = MaxRegenPoolValue * 0.625; // middle of the "Satiated" band of /hunger
 
         public double GetExtraRegen(CreatureVital vital)
         {
