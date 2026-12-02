@@ -9,11 +9,13 @@ using System.Threading;
 using log4net;
 
 using ACE.Common;
+using ACE.Common.Extensions;
 using ACE.Database;
 using ACE.Entity;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
+using ACE.Server.Command;
 using ACE.Server.Entity;
 using ACE.Server.Entity.Actions;
 using ACE.Server.Factories;
@@ -66,9 +68,12 @@ namespace ACE.Server.Pathfinding
         private const float MaxTraceLength = 150f;
 
         /// <summary>
-        /// A route to a place may start and end this far off the road, and a portal may be this far from it.
+        /// A route to a place may start this far off the road, and a portal may be this far from it. A place this far from
+        /// the road is walked to the end; one further off is left to the player where the road gets close to it.
         /// </summary>
         private const float MaxRouteOffRoad = 150f;
+
+        private static readonly string[] CompassPoints = { "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest" };
 
         /// <summary>
         /// A road that ends is looked for again ahead, between these distances and within this cos of its direction;
@@ -125,6 +130,8 @@ namespace ACE.Server.Pathfinding
             /// </summary>
             public Position DestinationPosition;
             public bool UsePortals;
+            public bool StopsAtRoadEnd;
+            public bool DestinationOnTerrain;
             public HashSet<RoadNetwork.PortalLink> RefusedPortals = new HashSet<RoadNetwork.PortalLink>();
 
             /// <summary>
@@ -172,6 +179,43 @@ namespace ACE.Server.Pathfinding
         private static readonly ConcurrentDictionary<uint, Follow> Follows = new ConcurrentDictionary<uint, Follow>();
 
         /// <summary>
+        /// A portal's name and where it leads indoors, with the places outdoors it stands.
+        /// </summary>
+        private class Dungeon
+        {
+            public string Name;
+            public uint Landblock;
+            public List<Position> Entrances;
+        }
+
+        /// <summary>
+        /// The dungeons by the names /teledungeon knows them by, from the database on first use.
+        /// </summary>
+        private static readonly Lazy<List<Dungeon>> Dungeons = new Lazy<List<Dungeon>>(() =>
+        {
+            using (var context = new ACE.Database.Models.World.WorldDbContext())
+            {
+                var portals = (from weenie in context.Weenie
+                               join name in context.WeeniePropertiesString on weenie.ClassId equals name.ObjectId
+                               join destination in context.WeeniePropertiesPosition on weenie.ClassId equals destination.ObjectId
+                               where weenie.Type == (int)WeenieType.Portal && name.Type == (int)PropertyString.Name
+                                   && destination.PositionType == (int)PositionType.Destination && (destination.ObjCellId & 0xFFFF) >= 0x100
+                               select new { weenie.ClassId, Name = name.Value, destination.ObjCellId }).ToList();
+
+                var wcids = portals.Select(p => p.ClassId).ToList();
+                var entrances = context.LandblockInstance.Where(i => wcids.Contains(i.WeenieClassId) && (i.ObjCellId & 0xFFFF) < 0x100).ToList()
+                    .ToLookup(i => i.WeenieClassId, i => new Position(i.ObjCellId, i.OriginX, i.OriginY, i.OriginZ, i.AnglesX, i.AnglesY, i.AnglesZ, i.AnglesW));
+
+                return portals.Select(p => new Dungeon
+                {
+                    Name = p.Name.TrimStart("Portal to ").TrimEnd(" Portal"),
+                    Landblock = p.ObjCellId >> 16,
+                    Entrances = entrances[p.ClassId].ToList()
+                }).ToList();
+            }
+        }, LazyThreadSafetyMode.PublicationOnly);
+
+        /// <summary>
         /// A follow left over from an earlier login (the player logged out or was removed while following) doesn't count.
         /// </summary>
         public static bool IsFollowing(Player player) => Follows.TryGetValue(player.Guid.Full, out var follow) && ReferenceEquals(follow.Player, player);
@@ -201,8 +245,8 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
-        /// Plans the cheapest route over the roads to a point of interest (a part-name works when it is unambiguous),
-        /// tells the player about it, and walks it unless previewOnly.
+        /// Plans the cheapest route over the roads to map coordinates, a point of interest or a dungeon's entrance (a
+        /// part-name works when it is unambiguous), tells the player about it, and walks it unless previewOnly.
         /// </summary>
         public static void StartTo(Player player, string place, bool previewOnly, bool usePortals)
         {
@@ -212,35 +256,16 @@ namespace ACE.Server.Pathfinding
                 return;
             }
 
-            DatabaseManager.World.CacheAllPointsOfInterest();
-            var names = DatabaseManager.World.GetPointsOfInterestCache().Select(k => k.Key).ToList();
-            var matches = names.Where(n => n.Equals(place, StringComparison.OrdinalIgnoreCase)).ToList();
-            if (matches.Count == 0)
-                matches = names.Where(n => n.Contains(place, StringComparison.OrdinalIgnoreCase)).ToList();
-
-            if (matches.Count == 0)
-            {
-                Tell(player, $"There is no place called \"{place}\".");
+            if (!TryFindDestination(player, place, out var name, out var destination, out var onTerrain))
                 return;
-            }
 
-            var textInfo = CultureInfo.InvariantCulture.TextInfo;
-            if (matches.Count > 1)
-            {
-                Tell(player, $"Which place? {string.Join(", ", matches.OrderBy(n => n).Take(8).Select(textInfo.ToTitleCase))}");
-                return;
-            }
-
-            var name = textInfo.ToTitleCase(matches[0]);
-            var poi = DatabaseManager.World.GetCachedPointOfInterest(matches[0]);
-            var destination = new Position(DatabaseManager.World.GetCachedWeenie(poi.WeenieClassId).GetPosition(PositionType.Destination));
             if (destination.Indoors)
             {
                 Tell(player, $"{name} is indoors; roads only lead outdoors.");
                 return;
             }
 
-            var follow = new Follow { Player = player, Destination = name, DestinationPosition = destination, UsePortals = usePortals };
+            var follow = new Follow { Player = player, Destination = name, DestinationPosition = destination, DestinationOnTerrain = onTerrain, UsePortals = usePortals };
             var route = FindRoute(follow);
             if (route == null)
             {
@@ -248,7 +273,7 @@ namespace ACE.Server.Pathfinding
                 var distance = GetDistanceToDestination(follow);
                 if (distance > RoadNetwork.MaxDirectWalk)
                 {
-                    Tell(player, $"No road route to {name} from here.");
+                    Tell(player, $"No road route to {name} from here. {GetPointer(follow)}");
                     return;
                 }
 
@@ -263,13 +288,117 @@ namespace ACE.Server.Pathfinding
             }
 
             var portals = route.PortalCount == 0 ? "" : $", {route.PortalCount} portal{(route.PortalCount > 1 ? "s" : "")}, the first {route.Portal.Portal.Name}";
-            Tell(player, $"Route to {name}: {route.RoadLength:0} m of road{portals}, {route.StartLeg:0} m to reach it and {route.EndLeg:0} m from its end to the place.");
+            var end = route.EndLeg > MaxRouteOffRoad
+                ? $". The last {route.EndLeg:0} m, to {destination.GetMapCoordStr()}, are offroad and you must walk them yourself"
+                : $" and {route.EndLeg:0} m from its end to the place";
+            Tell(player, $"Route to {name}: {route.RoadLength:0} m of road{portals}, {route.StartLeg:0} m to reach it{end}.");
             if (previewOnly)
                 return;
 
             Stop(player);
             Follows[player.Guid.Full] = follow;
             WalkRoute(follow, route);
+        }
+
+        /// <summary>
+        /// Where the words say to go: map coordinates (as 42.1N 33.6E), else a point of interest or a dungeon's
+        /// entrance, by full name before part-name. False after telling the player why there is none.
+        /// </summary>
+        /// <param name="onTerrain">True if the destination has no height yet and is to be put on the terrain</param>
+        private static bool TryFindDestination(Player player, string place, out string name, out Position destination, out bool onTerrain)
+        {
+            onTerrain = false;
+
+            var words = place.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 2 && CommandParameterHelpers.TryParsePosition(words, out _, out destination, loadLandblock: false))
+            {
+                onTerrain = true;
+                name = destination.GetMapCoordStr();
+                return true;
+            }
+
+            name = null;
+            destination = null;
+
+            DatabaseManager.World.CacheAllPointsOfInterest();
+            var places = DatabaseManager.World.GetPointsOfInterestCache().Select(k => k.Key).ToList();
+
+            bool IsName(string other) => other.Equals(place, StringComparison.OrdinalIgnoreCase);
+            bool HasName(string other) => other.Contains(place, StringComparison.OrdinalIgnoreCase);
+
+            var matches = places.Where(IsName).ToList();
+            var dungeons = new List<Dungeon>();
+            if (matches.Count == 0)
+            {
+                dungeons = Dungeons.Value.Where(d => IsName(d.Name)).ToList();
+                if (dungeons.Count == 0)
+                {
+                    matches = places.Where(HasName).ToList();
+                    if (matches.Count == 0)
+                        dungeons = Dungeons.Value.Where(d => HasName(d.Name)).ToList();
+                }
+            }
+
+            var textInfo = CultureInfo.InvariantCulture.TextInfo;
+            if (matches.Count == 1)
+            {
+                name = textInfo.ToTitleCase(matches[0]);
+                var poi = DatabaseManager.World.GetCachedPointOfInterest(matches[0]);
+                destination = new Position(DatabaseManager.World.GetCachedWeenie(poi.WeenieClassId).GetPosition(PositionType.Destination));
+                return true;
+            }
+
+            if (matches.Count > 1)
+            {
+                Tell(player, $"Which place? {string.Join(", ", matches.OrderBy(n => n).Take(8).Select(textInfo.ToTitleCase))}");
+                return false;
+            }
+
+            if (dungeons.Count == 0)
+            {
+                Tell(player, $"There is no place or dungeon called \"{place}\".");
+                return false;
+            }
+
+            // several portals can lead into one dungeon: its entrance is the nearest one placed outdoors
+            var here = player.Location.ToGlobal();
+            var found = dungeons.GroupBy(d => d.Landblock)
+                .Select(group => (group.First().Name, Entrance: group.SelectMany(d => d.Entrances).OrderBy(e => Vector3.DistanceSquared(here, e.ToGlobal())).FirstOrDefault()))
+                .ToList();
+            var reachable = found.Where(d => d.Entrance != null).OrderBy(d => d.Name).ToList();
+
+            if (reachable.Count == 0)
+            {
+                Tell(player, $"{found[0].Name} has no entrance outdoors.");
+                return false;
+            }
+
+            if (reachable.Count > 1)
+            {
+                var more = reachable.Count > 8 ? $"; and {reachable.Count - 8} more" : "";
+                Tell(player, $"Which dungeon? Use its name or coordinates: {string.Join("; ", reachable.Take(8).Select(d => $"{d.Name} ({d.Entrance.GetMapCoordStr()})"))}{more}");
+                return false;
+            }
+
+            name = reachable[0].Name;
+            destination = new Position(reachable[0].Entrance);
+            return true;
+        }
+
+        /// <summary>
+        /// The destination's name and coordinates, and how far and which way it is from the player.
+        /// </summary>
+        private static string GetPointer(Follow follow)
+        {
+            var here = follow.Player.Location.ToGlobal();
+            var place = follow.DestinationPosition.ToGlobal();
+            var coords = follow.DestinationPosition.GetMapCoordStr();
+            var label = follow.Destination == coords ? coords : $"{follow.Destination} ({coords})";
+
+            // clockwise from north, in eighths of a turn
+            var eighth = (int)MathF.Round(MathF.Atan2(place.X - here.X, place.Y - here.Y) / (MathF.PI / 4));
+
+            return $"{label} is {GetDistanceToDestination(follow):0} m to the {CompassPoints[(eighth + CompassPoints.Length) % CompassPoints.Length]}.";
         }
 
         private static float GetDistanceToDestination(Follow follow)
@@ -282,22 +411,36 @@ namespace ACE.Server.Pathfinding
         private static void WalkDirect(Follow follow)
         {
             follow.PendingPortal = null;
+            follow.StopsAtRoadEnd = false;
             follow.Route.Clear();
             follow.Waypoints = new Queue<Position>(new[] { follow.DestinationPosition });
             WalkNext(follow);
         }
 
-        private static RoadNetwork.RoadRoute FindRoute(Follow follow)
+        private static RoadNetwork.RoadRoute FindRoute(Follow follow, bool underWay = false)
         {
             var player = follow.Player;
             Func<RoadNetwork.PortalLink, bool> canUsePortal = link => !follow.RefusedPortals.Contains(link) && link.Portal.GetRestriction(player) == null
                 && (player.IgnorePortalRestrictions || player.VerifyGameplayMode(link.Portal));
 
-            return GetNetwork(player).FindRoute(player.Location.ToGlobal(), follow.DestinationPosition.ToGlobal(), MaxRouteOffRoad, MaxRouteOffRoad, follow.UsePortals ? canUsePortal : null);
+            var network = GetNetwork(player);
+            RoadNetwork.RoadRoute Find(float maxOffRoad) => network.FindRoute(player.Location.ToGlobal(), follow.DestinationPosition.ToGlobal(),
+                MaxRouteOffRoad, maxOffRoad, follow.UsePortals ? canUsePortal : null);
+
+            var route = Find(MaxRouteOffRoad);
+            var distance = GetDistanceToDestination(follow);
+            if (route != null || distance <= RoadNetwork.MaxDirectWalk)
+                return route;
+
+            // with no road near a far place, a route is still worth starting if it gets at least halfway there; one under
+            // way goes on to where the road ends for it
+            route = Find(float.MaxValue);
+            return underWay || route?.EndLeg <= distance / 2 ? route : null;
         }
 
         /// <summary>
-        /// Walks the route's points, to the portal if it takes one, else to the place.
+        /// Walks the route's points, to the portal if it takes one, else to the place, or only to the road's end when the
+        /// place is too far from it.
         /// </summary>
         private static void WalkRoute(Follow follow, RoadNetwork.RoadRoute route)
         {
@@ -311,7 +454,8 @@ namespace ACE.Server.Pathfinding
             if (route.Portal != null && route.Portal.Location.Indoors)
                 guides[guides.Count - 1] = route.Portal.Location;
 
-            follow.Waypoints = new Queue<Position>(route.Portal == null ? guides.Append(follow.DestinationPosition) : guides);
+            follow.StopsAtRoadEnd = route.Portal == null && route.EndLeg > MaxRouteOffRoad;
+            follow.Waypoints = new Queue<Position>(route.Portal == null && !follow.StopsAtRoadEnd ? guides.Append(follow.DestinationPosition) : guides);
             WalkNext(follow);
         }
 
@@ -331,7 +475,7 @@ namespace ACE.Server.Pathfinding
                 return;
             }
 
-            var route = FindRoute(follow);
+            var route = FindRoute(follow, underWay: true);
             if (route != null)
             {
                 WalkRoute(follow, route);
@@ -341,7 +485,7 @@ namespace ACE.Server.Pathfinding
             // a place within walking distance has no road route, it is walked to
             if (distance > RoadNetwork.MaxDirectWalk)
             {
-                End(follow, $"No road route to {follow.Destination} from here.");
+                End(follow, $"No road route to {follow.Destination} from here. {GetPointer(follow)}");
                 return;
             }
 
@@ -455,9 +599,14 @@ namespace ACE.Server.Pathfinding
         }, LazyThreadSafetyMode.PublicationOnly);
 
         /// <summary>
-        /// Builds the road network and joins the portals to it at server start, so no command waits for them.
+        /// Builds the road network, joins the portals to it and lists the dungeons at server start, so no command waits
+        /// for them.
         /// </summary>
-        public static void Prebuild() => _ = Network.Value;
+        public static void Prebuild()
+        {
+            _ = Network.Value;
+            _ = Dungeons.Value;
+        }
 
         /// <summary>
         /// The portals placed on the ground (and the building portals listed) that lead to the ground, and that need
@@ -623,7 +772,7 @@ namespace ACE.Server.Pathfinding
                 var guide = follow.Waypoints.Dequeue();
 
                 // guides get their terrain height one at a time, as landing on the terrain loads the landblock
-                if (!guide.Indoors && !ReferenceEquals(guide, follow.DestinationPosition))
+                if (!guide.Indoors && (follow.DestinationOnTerrain || !ReferenceEquals(guide, follow.DestinationPosition)))
                     guide.PositionZ = guide.GetTerrainZ();
 
                 follow.Route = new Queue<Position>(GetRoute(player.Location, guide) ?? new List<Position> { guide });
@@ -821,7 +970,9 @@ namespace ACE.Server.Pathfinding
         {
             if (follow.Trace == null)
             {
-                End(follow, $"Arrived at {follow.Destination}.");
+                End(follow, follow.StopsAtRoadEnd
+                    ? $"The road ends here for you; the rest of the way is offroad and you must walk it yourself. {GetPointer(follow)}"
+                    : $"Arrived at {follow.Destination}.");
                 return;
             }
 

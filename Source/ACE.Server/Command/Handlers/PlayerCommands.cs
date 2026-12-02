@@ -2040,10 +2040,11 @@ namespace ACE.Server.Command.Handlers
         }
 
         [CommandHandler("FollowRoad", AccessLevel.Player, CommandHandlerFlag.RequiresWorld, 0,
-            "Follows the road you are on or next to, in the direction you face, or the roads to a place. Use it again to stop.",
-            "[place | plan place | noportal place]\n" +
+            "Follows the road you are on or next to, in the direction you face, or the roads to a destination. Use it again to stop.",
+            "[destination | plan destination | noportal destination]\n" +
             "/followroad: follow the road ahead of you\n" +
             "/followroad Holtburg: walk to Holtburg over the roads, taking portals you can use where they shorten the way\n" +
+            "/followroad Mite Maze, /followroad 42.1N 33.6E: to a dungeon's entrance or coordinates; far from any road you walk the last part\n" +
             "/followroad plan Holtburg: show the route without walking it\n" +
             "/followroad noportal Holtburg: the same without portals (also works with plan)")]
         public static void HandleFollowRoad(Session session, params string[] parameters)
@@ -2066,7 +2067,7 @@ namespace ACE.Server.Command.Handlers
 
             if (preview && place.Length == 0)
             {
-                session.Network.EnqueueSend(new GameMessageSystemChat("Which place? Use /followroad plan <place>.", ChatMessageType.WorldBroadcast));
+                session.Network.EnqueueSend(new GameMessageSystemChat("Which place? Use /followroad plan <destination>.", ChatMessageType.WorldBroadcast));
                 return;
             }
 

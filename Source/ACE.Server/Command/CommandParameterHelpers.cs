@@ -555,8 +555,9 @@ namespace ACE.Server.Command
         /// <param name="errorMessage">the problem encountered while trying to parse</param>
         /// <param name="position">the resultant ACE.Entity.Position</param>
         /// <param name="startingElement">the first zero based element index of the 2 contiguous elements in the parameter array</param>
+        /// <param name="loadLandblock">false leaves the position without a height, loading nothing, and refuses coordinates off the map</param>
         /// <returns>the parsing was successful or not</returns>
-        public static bool TryParsePosition(string[] parameters, out string errorMessage, out Position position, int startingElement = 0)
+        public static bool TryParsePosition(string[] parameters, out string errorMessage, out Position position, int startingElement = 0, bool loadLandblock = true)
         {
             errorMessage = string.Empty;
             position = null;
@@ -604,10 +605,18 @@ namespace ACE.Server.Command
                 coordEW *= -1.0f;
             }
 
+            // written so that NaN fails too
+            if (!loadLandblock && !(coordNS >= -101.9f && coordNS <= 102f && coordEW >= -101.9f && coordEW <= 102f))
+            {
+                errorMessage = "Coordinates are off the map.";
+                return false;
+            }
+
             try
             {
                 position = new Position(new Vector2(coordEW, coordNS));
-                position.AdjustMapCoords();
+                if (loadLandblock)
+                    position.AdjustMapCoords();
             }
             catch (Exception e)
             {
