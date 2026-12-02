@@ -4,6 +4,7 @@ using System.Linq;
 
 using ACE.Common;
 using ACE.DatLoader.Entity;
+using ACE.DatLoader.Entity.AnimationHooks;
 using ACE.Entity;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
@@ -168,7 +169,7 @@ namespace ACE.Server.WorldObjects
                 return CombatType.Missile;
         }
 
-        public DamageEvent DamageTarget(Creature target, WorldObject damageSource)
+        public DamageEvent DamageTarget(Creature target, WorldObject damageSource, AttackHook attackHook = null)
         {
             if (target.Health.Current <= 0)
                 return null;
@@ -185,7 +186,7 @@ namespace ACE.Server.WorldObjects
                 return null;
             }
 
-            var damageEvent = DamageEvent.CalculateDamage(this, target, damageSource);
+            var damageEvent = DamageEvent.CalculateDamage(this, target, damageSource, null, attackHook);
 
             target.OnAttackReceived(this, (damageSource == null || damageSource.ProjectileSource == null) ? CombatType.Melee : CombatType.Missile, damageEvent.IsCritical, damageEvent.Evaded);
 

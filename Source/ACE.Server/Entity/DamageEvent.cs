@@ -211,6 +211,14 @@ namespace ACE.Server.Entity
             if (defender.Invincible || defender.IsDead || defender.IsOnNoDamageLandblock)
                 return 0.0f;
 
+            // early retail: a swing above the top of the target misses (only melee swings pass an attack hook for players)
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && playerAttacker != null && AttackHook != null
+                && AttackHook.AttackCone.Height * attacker.PhysicsObj.Scale > defender.Height)
+            {
+                Evaded = true;
+                return 0.0f;
+            }
+
             // overpower
             if (attacker.Overpower != null)
                 Overpower = Creature.GetOverpower(attacker, defender);

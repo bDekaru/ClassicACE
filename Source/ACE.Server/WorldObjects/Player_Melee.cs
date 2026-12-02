@@ -392,6 +392,7 @@ namespace ACE.Server.WorldObjects
                 //actionChain.AddDelaySeconds(swingTime);
                 actionChain.AddDelaySeconds(attackFrames[i].time * animLength - prevTime);
                 prevTime = attackFrames[i].time * animLength;
+                var attackHook = attackFrames[i].attackHook;
 
                 actionChain.AddAction(this, () =>
                 {
@@ -402,7 +403,7 @@ namespace ACE.Server.WorldObjects
                         return;
                     }
 
-                    var damageEvent = DamageTarget(creature, weapon);
+                    var damageEvent = DamageTarget(creature, weapon, attackHook);
 
                     if (damageEvent != null && damageEvent.HasDamage)
                     {
@@ -432,7 +433,7 @@ namespace ACE.Server.WorldObjects
                         foreach (var cleaveHit in cleave)
                         {
                             // target procs don't happen for cleaving
-                            DamageTarget(cleaveHit, weapon);
+                            DamageTarget(cleaveHit, weapon, attackHook);
                         }
                     }
                 });
