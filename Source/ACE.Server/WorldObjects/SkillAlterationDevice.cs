@@ -114,46 +114,21 @@ namespace ACE.Server.WorldObjects
             AlterSkill(player, skill, skillBase);
         }
 
+        private static readonly Skill[] PrimarySkillCandidates = { Skill.Axe, Skill.Dagger, Skill.Spear, Skill.Sword, Skill.UnarmedCombat, Skill.Bow, Skill.ThrownWeapon, Skill.WarMagic, Skill.LifeMagic };
+
         private CreatureSkill GetHighestValidPrimarySkill(Player player)
         {
-            CreatureSkill highestSkill;
+            CreatureSkill highestSkill = null;
 
-            var axe = player.GetCreatureSkill(Skill.Axe);
-            var dagger = player.GetCreatureSkill(Skill.Dagger);
-            //var mace = player.GetCreatureSkill(Skill.Mace);
-            var spear = player.GetCreatureSkill(Skill.Spear);
-            //var staff = player.GetCreatureSkill(Skill.Staff);
-            var sword = player.GetCreatureSkill(Skill.Sword);
-            var unarmed = player.GetCreatureSkill(Skill.UnarmedCombat);
-            var bow = player.GetCreatureSkill(Skill.Bow);
-            //var crossbow = player.GetCreatureSkill(Skill.Crossbow);
-            var thrown = player.GetCreatureSkill(Skill.ThrownWeapon);
-            var war = player.GetCreatureSkill(Skill.WarMagic);
-            var life = player.GetCreatureSkill(Skill.LifeMagic);
+            foreach (var candidate in PrimarySkillCandidates)
+            {
+                var skill = player.GetCreatureSkill(candidate);
+                if (skill.AdvancementClass < SkillAdvancementClass.Trained || skill.IsSecondary)
+                    continue;
 
-            highestSkill = axe;
-            if (dagger.Current > highestSkill.Current)
-                highestSkill = dagger;
-            //if (mace.Current > highestSkill.Current)
-            //    highestSkill = mace;
-            if (spear.Current > highestSkill.Current)
-                highestSkill = spear;
-            //if (staff.Current > highestSkill.Current)
-            //    highestSkill = staff;
-            if (sword.Current > highestSkill.Current)
-                highestSkill = sword;
-            if (unarmed.Current > highestSkill.Current)
-                highestSkill = unarmed;
-            if (bow.Current > highestSkill.Current)
-                highestSkill = bow;
-            //if (crossbow.Current > highestSkill.Current)
-            //    highestSkill = crossbow;
-            if (thrown.Current > highestSkill.Current)
-                highestSkill = thrown;
-            if (war.Current > highestSkill.Current)
-                highestSkill = war;
-            if (life.Current > highestSkill.Current)
-                highestSkill = life;
+                if (highestSkill == null || skill.Base > highestSkill.Base)
+                    highestSkill = skill;
+            }
 
             return highestSkill;
         }
@@ -257,9 +232,9 @@ namespace ACE.Server.WorldObjects
 
                     // ensure primary skill is trained or specialized
                     var primarySkill = GetHighestValidPrimarySkill(player);
-                    if (primarySkill.AdvancementClass < SkillAdvancementClass.Trained)
+                    if (primarySkill == null)
                     {
-                        player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your {primarySkill.Skill.ToSentence()} skill must be trained or specialized in order to be altered in this way!", ChatMessageType.WorldBroadcast));
+                        player.Session.Network.EnqueueSend(new GameMessageSystemChat("You have no trained or specialized primary skill for this skill to be a secondary of!", ChatMessageType.WorldBroadcast));
                         return false;
                     }
 

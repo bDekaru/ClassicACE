@@ -209,6 +209,7 @@ namespace ACE.Server.Entity
         private List<Position> PositionsForExplorationMarkers;
         private int ExplorationMarkerCount;
         private int ExplorationMarkerCurrentIndex;
+        public int? ExplorationSiteLevel { get; private set; }
         public void InitializeExplorationMarkers()
         {
             if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
@@ -216,10 +217,13 @@ namespace ACE.Server.Entity
 
             ExplorationMarkersInitialized = false;
             ExplorationMarkerCount = 0;
+            ExplorationSiteLevel = null;
 
             var explorationSites = DatabaseManager.World.GetExplorationSitesByLandblock(Id.Landblock);
             if (explorationSites.Count == 0)
                 return;
+
+            ExplorationSiteLevel = explorationSites[0].Level;
 
             var instances = GetLandblockInstances(false);
             if (instances.Count == 0)

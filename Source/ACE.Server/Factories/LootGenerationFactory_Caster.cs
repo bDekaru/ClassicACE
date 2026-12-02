@@ -39,7 +39,7 @@ namespace ACE.Server.Factories
             mutationFilter.TryMutate(wo, profile.Tier, profile.LootQualityMod);
 
             // this part was not handled by mutation filter
-            if (wo.WieldRequirements == WieldRequirement.RawSkill)
+            if (wo.WieldRequirements == WieldRequirement.RawSkill || wo.WieldRequirements == WieldRequirement.Skill)
             {
                 if (wo.W_DamageType == DamageType.Nether)
                     wo.WieldSkillType = (int)Skill.VoidMagic;

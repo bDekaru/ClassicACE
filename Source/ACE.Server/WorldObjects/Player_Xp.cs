@@ -219,7 +219,7 @@ namespace ACE.Server.WorldObjects
 
                     if (highTierMod != 1 || lowTierMod != 1)
                     {
-                        var highTierWeight = (xpSourceTier ?? 1) % 1;
+                        var highTierWeight = tier % 1;
                         var lowTierWeight = 1 - highTierWeight;
 
                         var highTierAmount = (long)(amount * highTierWeight * highTierMod);
@@ -428,9 +428,9 @@ namespace ACE.Server.WorldObjects
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
                 long xpLeft = amount;
-                if (HasVitae && IsHardcore && xpType == XpType.Kill)
-                    xpLeft = UpdateXpVitae(amount); // Only kill xp reduces hardcore vitae penalty.
-                else if (HasVitae && xpType != XpType.Allegiance)
+                if (HasVitae && IsHardcore && (xpType == XpType.Kill || xpType == XpType.Fellowship))
+                    xpLeft = UpdateXpVitae(amount); // Only kill xp, own or shared by the fellowship, reduces hardcore vitae penalty.
+                else if (HasVitae && !IsHardcore && xpType != XpType.Allegiance)
                     xpLeft = UpdateXpVitae(amount);
 
                 vitaeRedirectedAmount = amount - xpLeft;
@@ -469,7 +469,7 @@ namespace ACE.Server.WorldObjects
             {
                 if (xpType == XpType.Fellowship && sourceString == "")
                     Session.Network.EnqueueSend(new GameMessageSystemChat($"Your fellowship shared {amount:N0} experience with you!{xpMessage}", ChatMessageType.Broadcast));
-                if (xpType == XpType.Fellowship)
+                else if (xpType == XpType.Fellowship)
                     Session.Network.EnqueueSend(new GameMessageSystemChat($"Your fellow {sourceString} shared {amount:N0} experience with you!{xpMessage}", ChatMessageType.Broadcast));
                 else if (xpType == XpType.Kill && xpMessage != "")
                     Session.Network.EnqueueSend(new GameMessageSystemChat($"You've earned {amount:N0} experience!{xpMessage}", ChatMessageType.Broadcast));

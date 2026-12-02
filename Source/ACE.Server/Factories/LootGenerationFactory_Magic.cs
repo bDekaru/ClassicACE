@@ -329,7 +329,7 @@ namespace ACE.Server.Factories
             if (roll.IsMeleeWeapon || roll.IsMissileWeapon)
             {
                 skill = wo.WeaponSkill;
-                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && wo.WieldRequirements == WieldRequirement.RawSkill && wo.WieldDifficulty > wo.ItemSkillLevelLimit)
+                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && (wo.WieldRequirements == WieldRequirement.RawSkill || wo.WieldRequirements == WieldRequirement.Skill) && wo.WieldDifficulty > wo.ItemSkillLevelLimit)
                     wo.ItemSkillLevelLimit = wo.WieldDifficulty + ThreadSafeRandom.Next(5, 20);
             }
             else if (roll.IsArmor)

@@ -578,7 +578,7 @@ namespace ACE.Server.Entity
             // but with a significant boost to the amount of xp, based on # of fellowship members
             else if (EvenShare)
             {
-                var totalAmount = (ulong)Math.Round(amount * GetMemberSharePercent());
+                var totalAmount = (ulong)Math.Round(amount * GetMemberSharePercent(fellowshipMembers.Count));
 
                 foreach (var member in fellowshipMembers.Values)
                 {
@@ -665,11 +665,9 @@ namespace ACE.Server.Entity
             }
         }
 
-        internal double GetMemberSharePercent()
+        internal double GetMemberSharePercent(int memberCount)
         {
-            var fellowshipMembers = GetFellowshipMembers();
-
-            switch (fellowshipMembers.Count)
+            switch (memberCount)
             {
                 case 1:
                     return 1.0;

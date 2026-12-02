@@ -2,6 +2,7 @@ using System;
 using log4net;
 using ACE.Common;
 using ACE.Entity.Enum;
+using ACE.Server.Entity.Actions;
 using ACE.Server.WorldObjects;
 using ACE.Server.WorldObjects.Entity;
 
@@ -113,7 +114,16 @@ namespace ACE.Server.Entity
                 // send PP to player as skill XP, which gets spent from the CP sent
                 if (pp > 0)
                 {
-                    player.HandleActionRaiseSkill(skill.Skill, pp);
+                    // GrantXP credits the XP on the next action, so the raise waits a tick like AwardSkillXP.
+                    var raiseChain = new ActionChain();
+                    raiseChain.AddDelayForOneTick();
+                    raiseChain.AddAction(player, () =>
+                    {
+                        var raise = Math.Min(pp, skill.ExperienceLeft);
+                        if (raise > 0)
+                            player.HandleActionRaiseSkill(skill.Skill, raise);
+                    });
+                    raiseChain.EnqueueChain();
                 }
             }
         }

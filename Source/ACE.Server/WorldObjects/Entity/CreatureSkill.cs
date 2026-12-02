@@ -264,6 +264,10 @@ namespace ACE.Server.WorldObjects.Entity
                     Ranks = (ushort)(primaryRanks > 5 ? primaryRanks - 5 : 0);
                 else
                     Ranks = (ushort)(primaryRanks > 10 ? primaryRanks - 10 : 0);
+
+                var skillXPTable = Player.GetSkillXPTable(AdvancementClass);
+                if (skillXPTable != null && Ranks > skillXPTable.Count - 1)
+                    Ranks = (ushort)(skillXPTable.Count - 1);
             }
 
             if (Ranks != oldValue && creature is Player player)
