@@ -465,15 +465,7 @@ namespace ACE.Server.WorldObjects
             {
                 // use init + ranks, same as acclient DetermineSpellRange -> InqSkillLevel
                 // this is much lower than base, and omits things like attribute formula + base augs + enlightenment
-                var magicSchool = spell.School;
-                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                {
-                    var amulet = GetEquippedLeyLineAmulet();
-                    if (amulet != null && amulet.LeyLineEffectId == (uint)LeyLineEffect.GrantCastableSpell && LeyLineAmulet.PossibleAcquireSpells.Contains(SpellLevelProgression.GetLevel1SpellId((SpellId)spell.Id)))
-                        magicSchool = (MagicSchool)amulet.LeyLineSchool;
-                }
-
-                var playerSkill = GetCreatureSkill(magicSchool);
+                var playerSkill = GetCreatureSkill(spell.School);
                 magicSkill = playerSkill.InitLevel + playerSkill.Ranks;
             }
 
@@ -524,23 +516,6 @@ namespace ACE.Server.WorldObjects
             if (magicSkill > 0 && magicSkill >= (int)difficulty - 50)
             {
                 var chance = SkillCheck.GetMagicSkillChance((int)magicSkill, (int)difficulty);
-
-                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                {
-                    var amulet = GetEquippedLeyLineAmulet();
-                    if (amulet != null && (amulet.LeyLineTriggerChance ?? 0) > 0 && (amulet.LeyLineEffectId == (uint)LeyLineEffect.LowerFizzleChance))
-                    {
-                        SpellId triggerSpellLevel1Id = (SpellId)(amulet.LeyLineTriggerSpellId ?? 0);
-                        if (triggerSpellLevel1Id != SpellId.Undef)
-                        {
-                            var triggerSpellLvl1 = new Spell(triggerSpellLevel1Id);
-                            if (triggerSpellLvl1 != null && triggerSpellLvl1.Category == spell.Category)
-                            {
-                                chance *= 1.3f;
-                            }
-                        }
-                    }
-                }
 
                 var rng = ThreadSafeRandom.Next(0.0f, 1.0f);
                 if (chance > rng)
@@ -871,24 +846,6 @@ namespace ACE.Server.WorldObjects
 
             var itemCaster = isWeaponSpell ? caster : null;
 
-            LeyLineAmulet amulet = null;
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                amulet = GetEquippedLeyLineAmulet();
-                if (amulet != null && (amulet.LeyLineTriggerChance ?? 0) > 0 && (amulet.LeyLineEffectId == (uint)LeyLineEffect.LessManaUsage))
-                {
-                    SpellId triggerSpellLevel1Id = (SpellId)(amulet.LeyLineTriggerSpellId ?? 0);
-                    if (triggerSpellLevel1Id != SpellId.Undef)
-                    {
-                        var triggerSpellLvl1 = new Spell(triggerSpellLevel1Id);
-                        if (triggerSpellLvl1 != null && triggerSpellLvl1.Category == spell.Category)
-                        {
-                            manaUsed = (uint)(manaUsed * 0.7f);
-                        }
-                    }
-                }
-            }
-
             if (!isWeaponSpell)
                 UpdateVitalDelta(Mana, -(int)manaUsed);
             else
@@ -930,62 +887,7 @@ namespace ACE.Server.WorldObjects
                 case CastingPreCheckStatus.Success:
 
                     if (!spell.IsFellowshipSpell)
-                    {
-                        if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                        {
-                            if (amulet != null && (amulet.LeyLineTriggerChance ?? 0) > 0 && (amulet.LeyLineEffectId == (uint)LeyLineEffect.MirrorSpell || amulet.LeyLineEffectId == (uint)LeyLineEffect.CastExtraSpellOther || amulet.LeyLineEffectId == (uint)LeyLineEffect.CastExtraSpellSelf || amulet.LeyLineEffectId == (uint)LeyLineEffect.ExtraSpellIntensity))
-                            {
-                                var currentTime = Time.GetUnixTime();
-                                if (amulet.LeyLineTriggerChance == 1.0f || amulet.NextLeyLineTriggerTime <= currentTime)
-                                {
-                                    var rng = ThreadSafeRandom.Next(0.0f, 1.0f);
-                                    if (amulet.LeyLineTriggerChance > rng)
-                                    {
-                                        amulet.NextLeyLineTriggerTime = currentTime + LeyLineAmulet.LeyLineTriggerInterval;
-
-                                        SpellId triggerSpellLevel1Id = (SpellId)(amulet.LeyLineTriggerSpellId ?? 0);
-                                        if (triggerSpellLevel1Id != SpellId.Undef)
-                                        {
-                                            var triggerSpellLvl1 = new Spell(triggerSpellLevel1Id);
-                                            if (triggerSpellLvl1 != null && triggerSpellLvl1.Category == spell.Category)
-                                            {
-                                                if (amulet.LeyLineEffectId == (uint)LeyLineEffect.ExtraSpellIntensity)
-                                                {
-                                                    spell.IntensityMod = 1.3f;
-                                                }
-                                                else
-                                                {
-                                                    SpellId castSpellLevel1Id = (SpellId)(amulet.LeyLineCastSpellId ?? 0);
-                                                    if (castSpellLevel1Id != SpellId.Undef)
-                                                    {
-                                                        SpellId castSpellId = SpellLevelProgression.GetSpellAtLevel(castSpellLevel1Id, (int)spell.Level - 1, true);
-                                                        if (castSpellId != SpellId.Undef)
-                                                        {
-                                                            var castSpell = new Spell(castSpellId);
-                                                            castSpell.OverrideSchool = (MagicSchool)amulet.LeyLineSchool;
-                                                            var extraSpellChain = new ActionChain();
-                                                            extraSpellChain.AddDelaySeconds(0.3);
-                                                            extraSpellChain.AddAction(this, () =>
-                                                            {
-                                                                if (amulet.LeyLineEffectId == (uint)LeyLineEffect.CastExtraSpellSelf)
-                                                                    CreatePlayerSpell(this, castSpell, isWeaponSpell);
-                                                                else
-                                                                    CreatePlayerSpell(target, castSpell, isWeaponSpell);
-                                                            });
-
-                                                            extraSpellChain.EnqueueChain();
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
                         CreatePlayerSpell(target, spell, isWeaponSpell);
-                    }
                     else
                     {
                         var fellows = GetFellowshipTargets();
@@ -1115,16 +1017,8 @@ namespace ACE.Server.WorldObjects
             var caster = casterItem ?? GetEquippedWand();
             var isWeaponSpell = casterItem != null && IsWeaponSpell(spell.Id, casterItem);
 
-            var magicSchool = spell.School;
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                var amulet = GetEquippedLeyLineAmulet();
-                if (amulet != null && amulet.LeyLineEffectId == (uint)LeyLineEffect.GrantCastableSpell && LeyLineAmulet.PossibleAcquireSpells.Contains(SpellLevelProgression.GetLevel1SpellId((SpellId)spell.Id)))
-                    magicSchool = (MagicSchool)amulet.LeyLineSchool;
-            }
-
             // Grab player's skill level in the spell's Magic School
-            var magicSkill = GetCreatureSkill(magicSchool).Current;
+            var magicSkill = GetCreatureSkill(spell.School).Current;
             if (isWeaponSpell && caster.ItemSpellcraft != null)
                 magicSkill = (uint)caster.ItemSpellcraft;
 
@@ -1303,16 +1197,8 @@ namespace ACE.Server.WorldObjects
             var caster = casterItem ?? GetEquippedWand();
             var isWeaponSpell = casterItem != null && IsWeaponSpell(spell.Id, casterItem);
 
-            var magicSchool = spell.School;
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                var amulet = GetEquippedLeyLineAmulet();
-                if (amulet != null && amulet.LeyLineEffectId == (uint)LeyLineEffect.GrantCastableSpell && LeyLineAmulet.PossibleAcquireSpells.Contains(SpellLevelProgression.GetLevel1SpellId((SpellId)spell.Id)))
-                    magicSchool = (MagicSchool)amulet.LeyLineSchool;
-            }
-
             // get player's current magic skill
-            var magicSkill = GetCreatureSkill(magicSchool).Current;
+            var magicSkill = GetCreatureSkill(spell.School).Current;
             if (isWeaponSpell && caster.ItemSpellcraft != null)
                 magicSkill = (uint)caster.ItemSpellcraft;
 
@@ -1557,14 +1443,6 @@ namespace ACE.Server.WorldObjects
         {
             if (!SquelchManager.Squelches.Contains(source, msgType))
                 Session.Network.EnqueueSend(new GameMessageSystemChat(msg, msgType));
-        }
-
-        public void AlignLeyLineAmulet(Hotspot manaField)
-        {
-            var amulet = GetEquippedLeyLineAmulet();
-
-            if (amulet != null)
-                amulet.AlignLeyLineAmulet(manaField);
         }
     }
 }

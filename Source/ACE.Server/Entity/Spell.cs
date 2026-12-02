@@ -82,8 +82,6 @@ namespace ACE.Server.Entity
 
             if (loadDB && (_spell == null || _spellBase == null))
                 log.DebugFormat("Spell.Init(spellID = {0}, loadDB = {1}) failed! {2} {3}", spellID, loadDB, (_spell == null ? "_spell was null" : ""), (_spellBase == null ? "_spellBase was null" : ""));
-
-            IntensityMod = 1.0f;
         }
 
         /// <summary>
@@ -178,10 +176,6 @@ namespace ACE.Server.Entity
 
                     skillMod *= alchemySkillMod;
                 }
-
-                var amulet = player.GetEquippedLeyLineAmulet();
-                if (amulet != null && (amulet.LeyLineTriggerChance ?? 0) > 0 && (amulet.LeyLineEffectId == (uint)LeyLineEffect.LowerCompBurnChanceAllSpells) && School == (MagicSchool)amulet.LeyLineSchool)
-                    componentBurnChanceMod *= 0.7f;
             }
 
             //Console.WriteLine($"TryBurnComponents.SkillMod: {skillMod}");

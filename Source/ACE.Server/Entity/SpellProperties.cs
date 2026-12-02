@@ -32,9 +32,8 @@ namespace ACE.Server.Entity
         /// <summary>
         /// The magic school this spell belongs to
         /// </summary>
-        public MagicSchool School { get => OverrideSchool == MagicSchool.None ? _spellBase.School : OverrideSchool; }
+        public MagicSchool School { get => _spellBase.School; }
         public MagicSchool BaseSchool { get => _spellBase.School; }
-        public MagicSchool OverrideSchool = MagicSchool.None;
 
         /// <summary>
         /// The spell icon ID for display in client
@@ -116,7 +115,7 @@ namespace ACE.Server.Entity
             get
             {
                 if (OverrideDuration.HasValue)
-                    return OverrideDuration.Value * IntensityMod;
+                    return OverrideDuration.Value;
 
                 if (_spell?.DotDuration != null)
                 {
@@ -126,7 +125,7 @@ namespace ACE.Server.Entity
                         return _spell.DotDuration.Value;
                 }
                 else
-                    return _spellBase.Duration * IntensityMod;
+                    return _spellBase.Duration;
             }
             set { OverrideDuration = value; }
         }
@@ -241,8 +240,6 @@ namespace ACE.Server.Entity
         /// </summary>
         public uint ManaMod { get => _spellBase.ManaMod; }
 
-        public float IntensityMod; // CustomDM
-
         //==================================
         // Spell fields - from the server DB
         //==================================
@@ -272,14 +269,14 @@ namespace ACE.Server.Entity
         /// </summary>
         public int BaseIntensity { get => _spell.BaseIntensity ?? 0; }
 
-        public int MinDamage { get => (int)(BaseIntensity * IntensityMod); }
+        public int MinDamage { get => BaseIntensity; }
 
         /// <summary>
         /// The maximum additional daamage for this spell
         /// </summary>
         public int Variance { get => _spell.Variance ?? 0; }
 
-        public int MaxDamage { get => (int)(BaseIntensity * IntensityMod) + Variance; }
+        public int MaxDamage { get => BaseIntensity + Variance; }
 
         /// <summary>
         /// The weenie class ID associated for this spell, ie. the projectile weenie class id
@@ -384,7 +381,7 @@ namespace ACE.Server.Entity
         /// <summary>
         /// The percentage of DrainPercentage to damage a target for life projectiles
         /// </summary>
-        public float DamageRatio { get => (_spell.DamageRatio ?? 1.0f) * IntensityMod; }
+        public float DamageRatio { get => _spell.DamageRatio ?? 1.0f; }
 
         /// <summary>
         /// DamageType used by LifeMagic spells that specifies Health, Mana, or Stamina for the Boost type spells
@@ -394,14 +391,14 @@ namespace ACE.Server.Entity
         /// <summary>
         /// The minimum amount of vital boost from a life spell
         /// </summary>
-        public int Boost { get => (int)((_spell.Boost ?? 0) * IntensityMod); }
+        public int Boost { get => _spell.Boost ?? 0; }
 
         /// <summary>
         /// Boost + BoostVariance = the maximum amount of vital boost from a life spell
         /// </summary>
         public int BoostVariance { get => _spell.BoostVariance ?? 0; }
 
-        public int MaxBoost { get => (int)((_spell.Boost ?? 0) * IntensityMod) + BoostVariance; }
+        public int MaxBoost { get => Boost + BoostVariance; }
 
         /// <summary>
         /// The source vital for a life spell
@@ -416,7 +413,7 @@ namespace ACE.Server.Entity
         /// <summary>
         /// The propotion of source vital to transfer to destination vital
         /// </summary>
-        public float Proportion { get => (_spell.Proportion ?? 1.0f) * IntensityMod; }
+        public float Proportion { get => _spell.Proportion ?? 1.0f; }
 
         /// <summary>
         /// The percent of source vital loss for a life magic transfer spell
@@ -432,7 +429,7 @@ namespace ACE.Server.Entity
         /// <summary>
         /// The maximum amount of vital transferred by a life magic spell
         /// </summary>
-        public int TransferCap { get => (int)((_spell.TransferCap ?? 0) * IntensityMod); }
+        public int TransferCap { get => _spell.TransferCap ?? 0; }
 
         /// <summary>
         /// The maximum destination vital boost for a life magic transfer spell?

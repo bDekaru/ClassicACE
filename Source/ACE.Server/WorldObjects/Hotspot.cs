@@ -187,7 +187,7 @@ namespace ACE.Server.WorldObjects
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && WeenieClassId == 8127) // Menhir Mana Field
             {
                 if (player != null)
-                    player.AlignLeyLineAmulet(this);
+                    player.RechargeAtMenhirRing(this);
             }
 
             switch (DamageType)

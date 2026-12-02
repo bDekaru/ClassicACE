@@ -33,9 +33,6 @@ namespace ACE.Server.WorldObjects
         private double houseRentWarnTimestamp;
         private const double houseRentWarnInterval = 3600;
 
-        private double leyLineAmuletsTickTimestamp;
-        private const double leyLineAmuletsTickInterval = 1800;
-
         private double vitaeTickTimestamp;
         private const double vitaeTickInterval = 300;
 
@@ -142,13 +139,6 @@ namespace ACE.Server.WorldObjects
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                if (leyLineAmuletsTickTimestamp == 0 || currentUnixTime > leyLineAmuletsTickTimestamp)
-                {
-                    LeyLineAmuletsTick(currentUnixTime);
-
-                    leyLineAmuletsTickTimestamp = Time.GetFutureUnixTime(leyLineAmuletsTickInterval);
-                }
-
                 DoTHotTick(currentUnixTime);
 
                 if (PvPInciteTickTimestamp == 0)
@@ -976,22 +966,6 @@ namespace ACE.Server.WorldObjects
         public override void EnqueueAction(IAction action)
         {
             actionQueue.EnqueueAction(action);
-        }
-
-        public void LeyLineAmuletsTick(double currentUnixTime)
-        {
-            if (EquippedObjectsLoaded && InventoryLoaded)
-            {
-                var list = EquippedObjects.Values.Where(i => i.WeenieType == WeenieType.LeyLineAmulet).ToList();
-                list = list.Concat(Inventory.Values).Where(i => i.WeenieType == WeenieType.LeyLineAmulet).ToList();
-
-                foreach (var item in list)
-                {
-                    LeyLineAmulet amulet = item as LeyLineAmulet;
-                    if(amulet != null)
-                        amulet.CheckAlignmentDecay(this, currentUnixTime);
-                }
-            }
         }
 
         private static List<string> PvPInciteMessages = new List<string>

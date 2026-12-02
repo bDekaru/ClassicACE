@@ -1067,10 +1067,7 @@ namespace ACE.Server.WorldObjects
             RemovePosition(PositionType.LinkedPortalTwo);
 
             if (!keepSpells)
-            {
                 RemoveAllSpells();
-                LeyLineSeed = null;
-            }
 
             // Reset Quest Timers
             QuestManager.EraseAll();

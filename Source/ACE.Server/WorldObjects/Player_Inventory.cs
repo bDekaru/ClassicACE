@@ -338,7 +338,7 @@ namespace ACE.Server.WorldObjects
 
         public override bool CanActivateItemSpells(WorldObject item, bool silent = false)
         {
-            if (item.ItemCurMana > 0 || item.WeenieType == WeenieType.LeyLineAmulet)
+            if (item.ItemCurMana > 0)
             {
                 // check activation requirements
                 var result = item.CheckUseRequirements(this, silent);
@@ -349,12 +349,6 @@ namespace ACE.Server.WorldObjects
                         Session.Network.EnqueueSend(result.Message);
 
                     return false;
-                }
-
-                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                {
-                    if (item is LeyLineAmulet leyLineAmulet)
-                        leyLineAmulet.OnActivate(this);
                 }
 
                 // handle special case
@@ -1766,11 +1760,6 @@ namespace ACE.Server.WorldObjects
                                 equipChain.AddAction(this, () => Unequip(EquipMask.Shield));
                                 equipChain.AddDelaySeconds(0.1);
                             }
-                            else if (wieldedLocation == EquipMask.Cloak && GetEquippedLeyLineAmulet != null)
-                            {
-                                equipChain.AddAction(this, () => Unequip(EquipMask.Cloak));
-                                equipChain.AddDelaySeconds(0.1);
-                            }
                             else if (wieldedLocation == EquipMask.TrinketOne && GetEquippedTrinket() != null)
                             {
                                 equipChain.AddAction(this, () => Unequip(EquipMask.TrinketOne));
@@ -1818,11 +1807,6 @@ namespace ACE.Server.WorldObjects
                     if (HasIncompatibleOffhand(item, wieldedLocation))
                     {
                         equipChain.AddAction(this, () => Unequip(EquipMask.Shield));
-                        equipChain.AddDelaySeconds(0.1);
-                    }
-                    else if (wieldedLocation == EquipMask.Cloak && GetEquippedLeyLineAmulet != null)
-                    {
-                        equipChain.AddAction(this, () => Unequip(EquipMask.Cloak));
                         equipChain.AddDelaySeconds(0.1);
                     }
                     else if (wieldedLocation == EquipMask.TrinketOne && GetEquippedTrinket() != null)

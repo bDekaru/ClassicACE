@@ -102,10 +102,10 @@ namespace ACE.Server.WorldObjects
         /// based upon the caster's magic skill vs target's magic defense skill
         /// </summary>
         /// <returns>TRUE if spell is resisted</returns>
-        public static bool MagicDefenseCheck(uint casterMagicSkill, uint targetMagicDefenseSkill, out float resistChance, float chanceMod = 1.0f, float magicDefenseCapBonus = 0.0f)
+        public static bool MagicDefenseCheck(uint casterMagicSkill, uint targetMagicDefenseSkill, out float resistChance, float magicDefenseCapBonus = 0.0f)
         {
             // uses regular 0.03 factor, and not magic casting 0.07 factor
-            var chance = 1.0 - (SkillCheck.GetSkillChance((int)casterMagicSkill, (int)targetMagicDefenseSkill) * chanceMod);
+            var chance = 1.0 - SkillCheck.GetSkillChance((int)casterMagicSkill, (int)targetMagicDefenseSkill);
             var rng = ThreadSafeRandom.Next(0.0f, 1.0f);
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
@@ -141,21 +141,10 @@ namespace ACE.Server.WorldObjects
 
             var casterCreature = caster as Creature;
 
-            LeyLineAmulet amulet = null;
-
             if (casterCreature != null)
             {
                 // Retrieve caster's skill level in the Magic School
-                var magicSchool = spell.School;
-
-                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                {
-                    amulet = casterCreature.GetEquippedLeyLineAmulet();
-                    if (amulet != null && amulet.LeyLineEffectId == (uint)LeyLineEffect.GrantCastableSpell && LeyLineAmulet.PossibleAcquireSpells.Contains(SpellLevelProgression.GetLevel1SpellId((SpellId)spell.Id)))
-                        magicSchool = (MagicSchool)amulet.LeyLineSchool;
-                }
-
-                magicSkill = casterCreature.GetCreatureSkill(magicSchool).Current;
+                magicSkill = casterCreature.GetCreatureSkill(spell.School).Current;
             }
             else if (caster.ItemSpellcraft != null || Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
@@ -196,28 +185,11 @@ namespace ACE.Server.WorldObjects
             // Retrieve target's Magic Defense Skill
             var difficulty = targetCreature.GetEffectiveMagicDefense();
 
-            float resistChanceMod = 1.0f;
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                if (amulet != null && (amulet.LeyLineTriggerChance ?? 0) > 0 && (amulet.LeyLineEffectId == (uint)LeyLineEffect.LowerResistChance))
-                {
-                    SpellId triggerSpellLevel1Id = (SpellId)(amulet.LeyLineTriggerSpellId ?? 0);
-                    if (triggerSpellLevel1Id != SpellId.Undef)
-                    {
-                        var triggerSpellLvl1 = new Spell(triggerSpellLevel1Id);
-                        if (triggerSpellLvl1 != null && triggerSpellLvl1.Category == spell.Category)
-                        {
-                            resistChanceMod = 1.3f;
-                        }
-                    }
-                }
-            }
-
             var player = this as Player;
             var targetPlayer = target as Player;
 
             //Console.WriteLine($"{target.Name}.ResistSpell({Name}, {spell.Name}): magicSkill: {magicSkill}, difficulty: {difficulty}");
-            bool resisted = MagicDefenseCheck(magicSkill, difficulty, out float resistChance, resistChanceMod, targetPlayer != null ? (float)targetPlayer.CachedMagicDefenseCapBonus : 5.0f);
+            bool resisted = MagicDefenseCheck(magicSkill, difficulty, out float resistChance, targetPlayer != null ? (float)targetPlayer.CachedMagicDefenseCapBonus : 5.0f);
 
             if (targetCreature.Invincible)
                 resisted = true;
@@ -2721,7 +2693,6 @@ namespace ACE.Server.WorldObjects
                             spell.IsEmpoweredSpell = true;
 
                             newSpell.CopyMetaspellsFrom(spell);
-                            newSpell.IntensityMod = spell.IntensityMod;
                             spell = newSpell;
 
                             empowerSpell.StatModKey--;
@@ -2871,7 +2842,6 @@ namespace ACE.Server.WorldObjects
                     {
                         newSpell.CopyMetaspellsFrom(spell);
                         newSpell.EnchainedTargetGuids.Add(newTarget.Guid.Full);
-                        newSpell.IntensityMod = spell.IntensityMod;
                     }
 
                     var actionChain = new ActionChain();

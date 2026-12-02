@@ -138,8 +138,6 @@ namespace ACE.Server.Factories
                     return new CraftTool(weenie, guid);
                 case WeenieType.LightSource:
                     return new LightSource(weenie, guid);
-                case WeenieType.LeyLineAmulet:
-                    return new LeyLineAmulet(weenie, guid);
                 case WeenieType.SpellConduit:
                     return new SpellConduit(weenie, guid);
                 case WeenieType.SpellTransferScroll:
@@ -261,8 +259,6 @@ namespace ACE.Server.Factories
                     return new CraftTool(biota);
                 case WeenieType.LightSource:
                     return new LightSource(biota);
-                case WeenieType.LeyLineAmulet:
-                    return new LeyLineAmulet(biota);
                 case WeenieType.SpellConduit:
                     return new SpellConduit(biota);
                 case WeenieType.SpellTransferScroll:

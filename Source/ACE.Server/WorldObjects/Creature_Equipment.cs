@@ -218,11 +218,6 @@ namespace ACE.Server.WorldObjects
             return EquippedObjects.Values.FirstOrDefault(e => e.CurrentWieldedLocation == EquipMask.TrinketOne);
         }
 
-        public LeyLineAmulet GetEquippedLeyLineAmulet()
-        {
-            return EquippedObjects.Values.FirstOrDefault(e => e.CurrentWieldedLocation == EquipMask.Cloak) as LeyLineAmulet;
-        }
-
         /// <summary>
         /// Returns the ammo slot item for bows / atlatls,
         /// or the missile weapon for thrown weapons

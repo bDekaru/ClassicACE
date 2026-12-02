@@ -240,12 +240,6 @@ namespace ACE.Server.WorldObjects
 
         public void DeactivateItemSpells(WorldObject item, bool silent = false)
         {
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                if (item is LeyLineAmulet leyLineAmulet)
-                    leyLineAmulet.OnDeactivate(this as Player);
-            }
-
             if (item.Biota.PropertiesSpellBook != null)
             {
                 foreach (var spell in item.Biota.PropertiesSpellBook)
