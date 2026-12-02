@@ -1,5 +1,6 @@
 
 using ACE.Common;
+using ACE.Common.Extensions;
 using ACE.Database;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
@@ -8,6 +9,7 @@ using ACE.Server.Factories.Enum;
 using ACE.Server.Managers;
 using ACE.Server.Network.GameMessages.Messages;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace ACE.Server.WorldObjects
@@ -84,14 +86,14 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            // Avoid giving the same contracts the player already has active.
-            var nonRepeatList = explorationList.Where(c => c.Landblock != Exploration1LandblockId && c.Landblock != Exploration2LandblockId && c.Landblock != Exploration3LandblockId).ToList();
-            if (nonRepeatList.Count >= 3) // Only remove repeated contracts if there are enough different ones to fill a new contract.
-                explorationList = nonRepeatList;
+            // Sites never given come first, then the ones given longest ago. The sort is stable, so ties stay shuffled.
+            var timesGiven = QuestManager.GetQuests().ToDictionary(q => q.QuestName, q => q.LastTimeCompleted, StringComparer.OrdinalIgnoreCase);
+            explorationList.Shuffle();
+            explorationList = explorationList.OrderBy(c => timesGiven.GetValueOrDefault(GetExplorationSiteQuestName(c.Landblock))).ToList();
 
-            var roll = ThreadSafeRandom.Next(0, explorationList.Count - 1);
-            var entry = explorationList[roll];
-            explorationList.RemoveAt(roll);
+            var entry = explorationList[0];
+            explorationList.RemoveAt(0);
+            QuestManager.Stamp(GetExplorationSiteQuestName(entry.Landblock));
 
             var modifiedCreatureCount = Math.Clamp(entry.CreatureCount, 10, 50);
             var explorationKillAmount = (int)ThreadSafeRandom.Next(modifiedCreatureCount, modifiedCreatureCount * 2.0f);
@@ -130,9 +132,9 @@ namespace ACE.Server.WorldObjects
 
             if (explorationList.Count != 0 && !fromAcademy)
             {
-                roll = ThreadSafeRandom.Next(0, explorationList.Count - 1);
-                entry = explorationList[roll];
-                explorationList.RemoveAt(roll);
+                entry = explorationList[0];
+                explorationList.RemoveAt(0);
+                QuestManager.Stamp(GetExplorationSiteQuestName(entry.Landblock));
                 modifiedCreatureCount = Math.Clamp(entry.CreatureCount, 10, 50);
                 explorationKillAmount = (int)ThreadSafeRandom.Next(modifiedCreatureCount, modifiedCreatureCount * 2.0f);
                 explorationMarkerAmount = Math.Clamp(1 + (int)Math.Floor(explorationKillAmount / 20f), 1, 5);
@@ -175,9 +177,9 @@ namespace ACE.Server.WorldObjects
 
             if (explorationList.Count != 0 && !fromAcademy)
             {
-                roll = ThreadSafeRandom.Next(0, explorationList.Count - 1);
-                entry = explorationList[roll];
-                explorationList.RemoveAt(roll);
+                entry = explorationList[0];
+                explorationList.RemoveAt(0);
+                QuestManager.Stamp(GetExplorationSiteQuestName(entry.Landblock));
                 modifiedCreatureCount = Math.Clamp(entry.CreatureCount, 10, 50);
                 explorationKillAmount = (int)ThreadSafeRandom.Next(modifiedCreatureCount, modifiedCreatureCount * 2.0f);
                 explorationMarkerAmount = Math.Clamp(1 + (int)Math.Floor(explorationKillAmount / 20f), 1, 5);
@@ -225,6 +227,8 @@ namespace ACE.Server.WorldObjects
                 GiveFromEmote(sourceObject, (uint)Factories.Enum.WeenieClassName.explorationContract); // Give new contract.
             }
         }
+
+        private static string GetExplorationSiteQuestName(int landblock) => $"ExplorationSite_{landblock:X4}";
 
         public void RewardExplorationAssignments(WorldObject sourceObject = null, bool confirmed = false)
         {
