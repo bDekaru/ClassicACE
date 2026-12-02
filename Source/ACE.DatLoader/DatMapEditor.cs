@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 
 using ACE.DatLoader.FileTypes;
 
@@ -446,6 +447,29 @@ namespace ACE.DatLoader
                 _store.Set(infoId, info.Pack());
 
             return true;
+        }
+
+        /// <summary>Moves down by <paramref name="drop"/> the landblock's listed objects that lie within <paramref name="radius"/> (horizontally) of one with <paramref name="centerObjectId"/>.</summary>
+        /// <returns>The number of objects moved.</returns>
+        public int LowerObjectsAround(uint cellIdInLandblock, uint centerObjectId, IReadOnlyCollection<uint> objectIds, float radius, float drop)
+        {
+            var infoId = LandblockInfoId(cellIdInLandblock);
+
+            if (!_store.TryGet(infoId, out var data))
+                return 0;
+
+            var info = FileTypes.LandblockInfo.Parse(data);
+            var centers = info.Objects.Where(o => o.Id == centerObjectId).Select(o => new Vector2(o.Frame.Origin.X, o.Frame.Origin.Y)).ToList();
+            var moved = info.Objects.Where(o => objectIds.Contains(o.Id) && centers.Any(c => Vector2.Distance(c, new Vector2(o.Frame.Origin.X, o.Frame.Origin.Y)) <= radius)).ToList();
+
+            if (moved.Count == 0)
+                return 0;
+
+            foreach (var stab in moved)
+                stab.Frame.Init(stab.Frame.Origin - new Vector3(0, 0, drop), stab.Frame.Orientation);
+
+            _store.Set(infoId, info.Pack());
+            return moved.Count;
         }
 
         private static bool RemoveObjectsInCell(uint cell, uint landblockPrefix, FileTypes.LandblockInfo info, IReadOnlyCollection<uint> objectIds)

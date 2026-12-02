@@ -240,6 +240,22 @@ namespace ACE.DatLoader.Tests
         }
 
         [TestMethod]
+        public void LowerObjectsAround_OnlyListedObjectsNearTheCenterObject()
+        {
+            var info = new FileTypes.LandblockInfo { Id = 0xAAAAFFFE };
+            info.Objects.Add(StabAt(0x02000001, 5f, 5f));    // the center
+            info.Objects.Add(StabAt(0x02000002, 7f, 5f));    // listed, near
+            info.Objects.Add(StabAt(0x02000002, 100f, 5f));  // listed, far
+            info.Objects.Add(StabAt(0x02000003, 5f, 5f));    // not listed
+
+            var target = Store(R(0xAAAAFFFE, info.Pack()));
+            Assert.AreEqual(2, new DatMapEditor(target).LowerObjectsAround(0xAAAA0000, 0x02000001, new uint[] { 0x02000001, 0x02000002 }, 3f, 0.5f));
+
+            var parsed = FileTypes.LandblockInfo.Parse(Read(target, 0xAAAAFFFE));
+            CollectionAssert.AreEqual(new[] { -0.5f, -0.5f, 0f, 0f }, parsed.Objects.Select(o => o.Frame.Origin.Z).ToArray());
+        }
+
+        [TestMethod]
         public void RemoveBuilding_FindsItByVisibleCell()
         {
             var target = Store(R(0xAAAAFFFE, Info(0xAAAAFFFE, 3, 0, 2)));

@@ -312,6 +312,10 @@ namespace ACE.DatBuilder
             // The rest go (an empty record, three landblocks of Shadow Spires event pieces and a Sho house). No world spawn is in their cells.
             foreach (var landblock in new uint[] { 0x24580000, 0xC0810000, 0xDB470000, 0xF4D80000, 0xF95D0000 })
                 map.RemoveLandblockInfo(landblock);
+
+            // The portal pedestals are 0.51 tall, above the 0.4 the server's navigation mesh climbs: sunk so portals on them can be walked to. Their portals in the world DB are 0.15 lower too.
+            foreach (var landblock in new uint[] { 0x16B20000, 0x21AF0000, 0x2BB40000, 0x4BB70000, 0x5C9D0000, 0x65D50000, 0x81640000, 0x905C0000, 0x9B7B0000, 0xA6B40000, 0xB96B0000, 0xC2800000, 0xC98D0000, 0xDE510000, 0xE33D0000 })
+                map.LowerObjectsAround(landblock, portalPedestals[0], portalPedestals, 3.5f, 0.15f);
         }
     }
 }
