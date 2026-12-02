@@ -416,7 +416,10 @@ namespace ACE.Server.Command.Handlers
 
                 var startCredits = (int)heritageGroup.SkillCredits;
 
-                var levelCredits = GetAdditionalCredits(player.Level ?? 1);
+                // CustomDM has its own level credit schedule, kept in the dat.
+                var levelCredits = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM
+                    ? (int)DatManager.PortalDat.XpTable.CharacterLevelSkillCreditList.Take((player.Level ?? 1) + 1).Sum(c => c)
+                    : GetAdditionalCredits(player.Level ?? 1);
 
                 var questCredits = 0;
 
@@ -499,12 +502,12 @@ namespace ACE.Server.Command.Handlers
                     continue;
                 }
 
-                if (specCreditsSpent > 70)
+                if (specCreditsSpent > SkillAlterationDevice.MaxSpecializedCredits)
                 {
                     // if the player has already spent more skill credits than they should have,
                     // unfortunately this situation requires a partial reset..
 
-                    Console.WriteLine($"{player.Name} (0x{player.Guid}) has spent {specCreditsSpent} skill credits on specialization, {specCreditsSpent - 70} over the limit of 70. To fix this situation, specialized skill reset will need to be applied{fixStr}");
+                    Console.WriteLine($"{player.Name} (0x{player.Guid}) has spent {specCreditsSpent} skill credits on specialization, {specCreditsSpent - SkillAlterationDevice.MaxSpecializedCredits} over the limit of {SkillAlterationDevice.MaxSpecializedCredits}. To fix this situation, specialized skill reset will need to be applied{fixStr}");
                     foundIssues = true;
 
                     if (fix)
@@ -657,7 +660,7 @@ namespace ACE.Server.Command.Handlers
         }
 
         /// <summary>
-        /// This method is only required if the player is found to be over the spec skill limit of 70 credits
+        /// This method is only required if the player is found to be over the spec skill credit limit
         /// </summary>
         private static void UnspecializeSkills(OfflinePlayer player)
         {

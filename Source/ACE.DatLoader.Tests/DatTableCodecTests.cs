@@ -1071,7 +1071,7 @@ namespace ACE.DatLoader.Tests
             Assert.AreEqual(79, rows.Templates.Count);
             Assert.AreEqual(13, rows.Overrides.Count);
             Assert.AreEqual(330u, rows.Chargen.AttributeCredits);
-            Assert.AreEqual(50u, rows.Chargen.SkillCredits);
+            Assert.AreEqual(46u, rows.Chargen.SkillCredits);
 
             Assert.AreEqual(DatTables.Hash(rows), DatTables.Hash(DatTables.ToRows(UnpackCharGen(rebuilt.Pack()))));
             AssertSameLists(UnpackCharGen(bytes), rebuilt);
@@ -1176,7 +1176,7 @@ namespace ACE.DatLoader.Tests
             var sql = DatTables.ChargenInsertScript(rows);
 
             StringAssert.StartsWith(sql, "DELETE FROM `dat_chargen_template_skill`;");
-            StringAssert.Contains(sql, "INSERT INTO `dat_chargen` (`id`, `attribute_Credits`, `skill_Credits`) VALUES (1, 330, 50);");
+            StringAssert.Contains(sql, "INSERT INTO `dat_chargen` (`id`, `attribute_Credits`, `skill_Credits`) VALUES (1, 330, 46);");
             Assert.AreEqual(1 + rows.Overrides.Count + rows.Templates.Count + rows.TemplateSkills.Count, sql.Split('\n').Count(l => l.StartsWith("INSERT")));
             Assert.AreEqual(4, sql.Split('\n').Count(l => l.StartsWith("DELETE")));
             StringAssert.Contains(DatTables.ChargenCreateScript, "CREATE TABLE IF NOT EXISTS `dat_chargen_template_skill`");

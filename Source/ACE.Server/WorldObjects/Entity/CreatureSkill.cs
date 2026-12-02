@@ -263,7 +263,7 @@ namespace ACE.Server.WorldObjects.Entity
                 if (AdvancementClass == SkillAdvancementClass.Specialized)
                     Ranks = (ushort)(primaryRanks > 5 ? primaryRanks - 5 : 0);
                 else
-                    Ranks = (ushort)(primaryRanks > 10 ? primaryRanks - 10 : 0);
+                    Ranks = (ushort)(primaryRanks > 15 ? primaryRanks - 15 : 0);
 
                 var skillXPTable = Player.GetSkillXPTable(AdvancementClass);
                 if (skillXPTable != null && Ranks > skillXPTable.Count - 1)

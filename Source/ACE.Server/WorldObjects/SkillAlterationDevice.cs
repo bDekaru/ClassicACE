@@ -38,6 +38,8 @@ namespace ACE.Server.WorldObjects
             set { if (value == 0) RemoveProperty(PropertyInt.SkillToBeAltered); else SetProperty(PropertyInt.SkillToBeAltered, (int)value); }
         }
 
+        public static int MaxSpecializedCredits => Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? 64 : 70;
+
         /// <summary>
         /// A new biota be created taking all of its values from weenie.
         /// </summary>
@@ -154,7 +156,7 @@ namespace ACE.Server.WorldObjects
                         return false;
                     }
 
-                    // ensure player won't exceed limit of 70 specialized credits after operation
+                    // ensure player won't exceed the specialized credit limit after operation
                     var specializedCost = skillBase.SpecializedCost;
 
                     if (DatManager.PortalDat.CharGen.HeritageGroups.TryGetValue((uint)player.Heritage, out var heritageGroup))
@@ -166,7 +168,7 @@ namespace ACE.Server.WorldObjects
                             specializedCost = heritageAdjustedCost.PrimaryCost;
                     }
 
-                    if (GetTotalSpecializedCredits(player) + specializedCost > 70)
+                    if (GetTotalSpecializedCredits(player) + specializedCost > MaxSpecializedCredits)
                     {
                         player.Session.Network.EnqueueSend(new GameEventWeenieErrorWithString(player.Session, WeenieErrorWithString.TooManyCreditsInSpecializedSkills, skill.Skill.ToSentence()));
                         return false;

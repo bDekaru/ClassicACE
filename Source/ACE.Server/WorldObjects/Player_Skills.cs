@@ -1195,6 +1195,7 @@ namespace ACE.Server.WorldObjects
             else if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
                 AlwaysTrained.Remove(Skill.Salvaging);
+                AlwaysTrained.Remove(Skill.MagicDefense); // It costs credits in CustomDM, so it can be untrained.
 
                 PlayerSkills.Remove(Skill.TwoHandedCombat);
                 PlayerSkills.Remove(Skill.HeavyWeapons);
