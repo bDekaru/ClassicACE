@@ -16,6 +16,7 @@ namespace ACE.Database.Models.World
         public string Reference { get; set; }
         public string MacroRegion{ get; set; }
         public string MicroRegion { get; set; }
+        public byte HeritageInfluence { get; set; }
         public DateTime LastModified { get; set; }
     }
 }

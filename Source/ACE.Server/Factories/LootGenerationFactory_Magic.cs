@@ -279,7 +279,7 @@ namespace ACE.Server.Factories
             if (rng < 0.05)
             {
                 if(roll.Heritage == TreasureHeritageGroup.Invalid)
-                    roll.Heritage = (TreasureHeritageGroup)ThreadSafeRandom.Next(1, 3);
+                    roll.Heritage = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? HeritageChance.Roll(profile.UnknownChances, roll) : (TreasureHeritageGroup)ThreadSafeRandom.Next(1, 3);
 
                 switch (roll.Heritage)
                 {

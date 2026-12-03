@@ -114,6 +114,19 @@ namespace ACE.Server.Factories
 
         public static Database.Models.World.TreasureDeath GetTweakedDeathTreasureProfile(uint deathTreasureId, object tweakedFor)
         {
+            var profile = GetEraTweakedDeathTreasureProfile(deathTreasureId, tweakedFor);
+
+            if (profile == null || Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM || (tweakedFor as WorldObject)?.CurrentLandblock is not { } landblock)
+                return profile;
+
+            // The profile may be the cached database row, which must not be modified.
+            var localProfile = profile as TreasureDeathExtended ?? new TreasureDeathExtended(profile);
+            localProfile.UnknownChances = HeritageChance.GetProfile(landblock.HeritageInfluence);
+            return localProfile;
+        }
+
+        private static Database.Models.World.TreasureDeath GetEraTweakedDeathTreasureProfile(uint deathTreasureId, object tweakedFor)
+        {
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.EoR)
                 return DatabaseManager.World.GetCachedDeathTreasure(deathTreasureId); // not tweaked.
             else

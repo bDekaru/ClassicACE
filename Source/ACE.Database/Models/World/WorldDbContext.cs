@@ -298,6 +298,11 @@ public partial class WorldDbContext : DbContext
 
             entity.Property(e => e.MicroRegion)
                 .HasColumnName("micro_Region");
+
+            entity.Property(e => e.HeritageInfluence)
+                .HasColumnName("heritage_Influence")
+                .HasDefaultValueSql("'7'")
+                .HasComment("HeritageInfluence flags: 1 Aluvian, 2 Gharundim, 4 Sho");
         });
         modelBuilder.Entity<DatCharacterTitle>(entity =>
         {

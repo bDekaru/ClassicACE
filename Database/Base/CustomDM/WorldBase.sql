@@ -368,6 +368,7 @@ CREATE TABLE `landblock_description` (
   `reference` text NOT NULL,
   `macro_Region` text NOT NULL,
   `micro_Region` text NOT NULL,
+  `heritage_Influence` tinyint unsigned NOT NULL DEFAULT '7' COMMENT 'HeritageInfluence flags: 1 Aluvian, 2 Gharundim, 4 Sho',
   `last_Modified` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `landblock_idx` (`landblock`)

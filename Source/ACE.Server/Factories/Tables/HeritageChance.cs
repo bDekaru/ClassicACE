@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 
 using ACE.Common;
+using ACE.Entity.Enum;
 using ACE.Server.Factories.Enum;
 using ACE.Server.Factories.Entity;
 
@@ -217,6 +218,30 @@ namespace ACE.Server.Factories.Tables
                     heritageProfile19,
                     heritageProfile20
                 };
+            }
+        }
+
+        /// <summary>
+        /// The heritage profile that rolls only the cultures with influence on a landblock, in equal shares (CustomDM)
+        /// </summary>
+        public static int GetProfile(HeritageInfluence influence)
+        {
+            switch (influence)
+            {
+                case HeritageInfluence.Aluvian:
+                    return 1;
+                case HeritageInfluence.Gharundim:
+                    return 2;
+                case HeritageInfluence.Sho:
+                    return 3;
+                case HeritageInfluence.Aluvian | HeritageInfluence.Gharundim:
+                    return 10;
+                case HeritageInfluence.Aluvian | HeritageInfluence.Sho:
+                    return 11;
+                case HeritageInfluence.Gharundim | HeritageInfluence.Sho:
+                    return 12;
+                default:
+                    return 19;
             }
         }
 

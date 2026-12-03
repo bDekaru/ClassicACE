@@ -1811,6 +1811,14 @@ namespace ACE.Server.Entity
             }
         }
 
+        private HeritageInfluence? heritageInfluence;
+
+        /// <summary>
+        /// The cultures with influence on this landblock (CustomDM, from landblock_description)
+        /// </summary>
+        public HeritageInfluence HeritageInfluence => heritageInfluence ??=
+            (HeritageInfluence)(DatabaseManager.World.GetLandblockDescriptionsByLandblock(Id.Landblock).FirstOrDefault()?.HeritageInfluence ?? (byte)HeritageInfluence.All);
+
         private bool? isDungeon;
 
         /// <summary>
