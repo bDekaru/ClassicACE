@@ -183,6 +183,8 @@ namespace ACE.Server.WorldObjects
             var position = new Position((float)(NSCoordinates ?? 0), (float)(EWCoordinates ?? 0f));
             position.AdjustMapCoords();
 
+            player.ShowTreasureMap(this, position);
+
             var distance = Math.Abs(position.GetLargestOffset(player.Location));
             if (distance > 5000)
             {

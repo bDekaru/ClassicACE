@@ -115,8 +115,8 @@ namespace ACE.DatBuilder
             Log.Add($"{id:X8} {what}: removed");
         }
 
-        /// <summary>Writes many records with the step's date, logging one line for all of them. Unless they are replacements, their ids must not be in the EoR portal dat.</summary>
-        public void Write(IEnumerable<KeyValuePair<uint, byte[]>> records, string what, bool replacement = false)
+        /// <summary>Writes many records with the step's date (or <paramref name="date"/>, for records made from something dated later), logging one line for all of them. Unless they are replacements, their ids must not be in the EoR portal dat.</summary>
+        public void Write(IEnumerable<KeyValuePair<uint, byte[]>> records, string what, bool replacement = false, uint? date = null)
         {
             if (!replacement)
             {
@@ -124,7 +124,7 @@ namespace ACE.DatBuilder
                 CheckNew(records.Select(r => r.Key), what);
             }
 
-            Writer.RecordDate = Step.Time;
+            Writer.RecordDate = date ?? Step.Time;
             int added = 0, replaced = 0;
 
             foreach (var record in records)
@@ -139,13 +139,13 @@ namespace ACE.DatBuilder
         }
 
         /// <summary>Writes the record with the step's date. Unless it is a replacement, its id must not be in the EoR portal dat.</summary>
-        public void Write(uint id, byte[] record, string what, bool replacement = false)
+        public void Write(uint id, byte[] record, string what, bool replacement = false, ushort? version = null)
         {
             if (!replacement)
                 CheckNew(new[] { id }, what);
 
             Writer.RecordDate = Step.Time;
-            var outcome = Writer.Save(id, record);
+            var outcome = Writer.Save(id, record, version: version);
 
             Log.Add($"{id:X8} {what}: {(outcome == DatSaveOutcome.Added ? "added" : "replaced")} ({record.Length:N0} bytes)");
         }

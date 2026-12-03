@@ -1,0 +1,10 @@
+[
+  {
+    "Name": "ID_TreasureMap_Tab",
+    "Text": "Treasure"
+  },
+  {
+    "Name": "ID_TreasureMap_Empty",
+    "Text": "You are not following a treasure map."
+  }
+]

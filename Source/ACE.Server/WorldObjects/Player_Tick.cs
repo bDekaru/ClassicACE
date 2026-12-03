@@ -196,6 +196,8 @@ namespace ACE.Server.WorldObjects
 
             GagsTick();
 
+            TreasureMapTick();
+
             PhysicsObj.ObjMaint.DestroyObjects();
 
             // Check if we're due for our periodic SavePlayer

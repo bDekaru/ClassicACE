@@ -140,14 +140,7 @@ namespace ACE.DatBuilder
                 else
                 {
                     result.Conversion = new DatCellConversionReport();
-                    var store = new DatCellStore(DatCellConverter.ConvertToStore(retail, surfaceMap, result.Conversion, portal));
-                    var sources = new DatMapSources(sourceDats, surfaceMap);
-
-                    store.RequireDate = true;
-
-                    var editor = new DatMapEditor(store);
-                    trace?.Attach(store);
-                    recipe.MapOperations(editor, sources);
+                    var (store, editor, sources) = EditedStore(recipe, sourceDats, surfaceMap, result.Conversion, portal, trace);
                     result.MapTrace = trace?.ToText(store);
                     result.SourceReports = sources.Reports;
                     result.MapNotes = editor.Notes;
@@ -177,6 +170,20 @@ namespace ACE.DatBuilder
             built.ReleaseHash = DatReleaseHash.Compute(output);
 
             return built;
+        }
+
+        /// <summary>The recipe's converted cells with its map edits applied, as they are before they are written.</summary>
+        public static (DatCellStore Store, DatMapEditor Editor, DatMapSources Sources) EditedStore(DatCellBuildRecipe recipe, string sourceDats,
+            Dictionary<ushort, ushort> surfaceMap, DatCellConversionReport report, string portal, DatMapTrace trace = null)
+        {
+            var store = new DatCellStore(DatCellConverter.ConvertToStore(Path.Combine(sourceDats, recipe.RetailCellDat), surfaceMap, report, portal)) { RequireDate = true };
+            var sources = new DatMapSources(sourceDats, surfaceMap);
+            var editor = new DatMapEditor(store);
+
+            trace?.Attach(store);
+            recipe.MapOperations(editor, sources);
+
+            return (store, editor, sources);
         }
     }
 }

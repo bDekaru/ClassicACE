@@ -42,6 +42,23 @@ namespace ACE.DatBuilder
             return layout;
         }
 
+        /// <summary>A deep copy of an element, made through its codec.</summary>
+        public static ElementDesc Clone(ElementDesc element, MasterProperty master)
+        {
+            var stream = new MemoryStream();
+
+            using (var writer = new BinaryWriter(stream, System.Text.Encoding.Default, true))
+                element.Pack(writer);
+
+            stream.Position = 0;
+            var copy = new ElementDesc();
+
+            using (var reader = new BinaryReader(stream))
+                copy.Unpack(reader, id => master.m_properties[id].m_propertyType);
+
+            return copy;
+        }
+
         /// <exception cref="InvalidDataException">An edit names an element, state or media item the layout does not have.</exception>
         public static void Apply(LayoutDesc layout, List<DatLayoutMediaEdit> edits)
         {

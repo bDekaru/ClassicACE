@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -44,7 +45,7 @@ namespace ACE.DatBuilder
 
         public static DatRecordStep[] CustomDM(string date)
         {
-            return new[] { ChargenHeritageUi(date), ChargenText(date, CustomDMChargenTextFile), TextStringEdits(date, CustomDMTextStringsFile), OptionStringEdits(date), HungerTicks(date) };
+            return new[] { ChargenHeritageUi(date), ChargenText(date, CustomDMChargenTextFile), TextStringEdits(date, CustomDMTextStringsFile), OptionStringEdits(date), HungerTicks(date) }.Concat(TreasureMapTab.Steps(date)).ToArray();
         }
 
         /// <summary>The bucket counts the client's hash tables are sized from; the size byte of a dat table is an index into this list.</summary>
@@ -52,6 +53,13 @@ namespace ACE.DatBuilder
         {
             11, 23, 47, 89, 191, 383, 761, 1531, 3067, 6143, 12287, 24571, 49139, 98299, 196597, 393209, 786431, 1572859, 3145721, 6291449, 12582893, 25165811, 50331599
         };
+
+        /// <summary>A layout's elements or properties as the client's packed hash table needs them: it rejects the record when one is not in bucket order, like a string table.</summary>
+        public static Dictionary<uint, T> InBucketOrder<T>(IEnumerable<T> entries, Func<T, uint> id, byte sizeByte)
+        {
+            var buckets = HashBucketCounts[sizeByte];
+            return entries.OrderBy(e => id(e) % buckets).ToDictionary(id);
+        }
 
         /// <summary>The client adds the entries of a record to its hash table in file order and rejects the whole record when an entry's bucket is lower than the previous one's, so new entries go in at their bucket position, not at the end.</summary>
         public static void InsertInBucketOrder(StringTable table, StringTableData entry)
@@ -136,10 +144,7 @@ namespace ACE.DatBuilder
                     foreach (var meterId in VitalsMeterIds)
                     {
                         var meter = layout.Elements.Values.SelectMany(e => e.Children.Values).Single(e => e.ElementId == meterId);
-                        var buckets = HashBucketCounts[meter.ChildrenBucketSize];
-
-                        // The client rejects a table whose entries are not in bucket order, like a string table.
-                        meter.Children = meter.Children.Values.Append(HungerTick()).OrderBy(e => e.ElementId % buckets).ToDictionary(e => e.ElementId);
+                        meter.Children = InBucketOrder(meter.Children.Values.Append(HungerTick()), e => e.ElementId, meter.ChildrenBucketSize);
                     }
 
                     c.Write(id, layout.Pack(), "vitals layout with hunger ticks", true);

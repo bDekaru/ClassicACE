@@ -286,3 +286,13 @@ CustomDM items can require skill 43, which the server resolves to the player's h
 - **Show skill 43 in item requirements as "any Magic"** (CustomDM)
   - `0x5c96c0`, 5 bytes: SkillSystem::InqSkillName jumps to the cave
   - `0x80ad50`, 46 bytes: cave: for skill 43 sets the name to the string at 0x80AD74 and returns true; otherwise runs the two replaced instructions and returns to 0x5C96C5
+
+## Treasure tab of the map window (`treasure-map-tab`)
+
+The server sends game event 0x400 when a treasure map is used, and again to empty the tab once the map is no longer carried. The cave finds the elements of the map window's treasure page, shows the parchment instead of the empty line, gives the four tiles their images and places, moves the X and writes the map's name. Needs the code-space entry and the language and portal dats with the treasure map tab.
+
+- **Show the treasure map the server sends on the map window's treasure tab** (CustomDM)
+  - `0x55bcd0`, 6 bytes: UIQueueManager::ProcessNetBlobData: jumps to the cave, which takes event 0x400 and gives the others back
+  - `0x4a1fa0`, 5 bytes: gmMapUI::PostInit: the cave keeps the panel at 0x906FEC
+  - `0x4a1e00`, 6 bytes: gmMapUI::~gmMapUI: the cave forgets the panel
+  - `0x80ad80`, 403 bytes: cave: PostInit stub, destructor stub at +0x20, event handler at +0x40

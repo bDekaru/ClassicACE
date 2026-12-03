@@ -106,5 +106,6 @@ namespace ACE.Server.Network.GameEvent
         MagicPurgeBadEnchantments              = 0x0312,
         SendClientContractTrackerTable         = 0x0314,
         SendClientContractTracker              = 0x0315,
+        TreasureMap                            = 0x0400, // custom, CustomDM client patch
     }
 }
