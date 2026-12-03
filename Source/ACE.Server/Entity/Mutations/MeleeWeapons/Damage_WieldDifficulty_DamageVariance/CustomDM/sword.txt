@@ -31,15 +31,15 @@ Tier Chances: 1, 0, 0, 0, 0, 0
 
     - Chance: 14%:
         Damage += 7
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
     - Chance: 5%:
         Damage += 8
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
 Sword Mutation #2:
 
@@ -47,63 +47,63 @@ Tier Chances: 0, 1, 0, 0, 0, 0
 
     - Chance: 56%:
         Damage += 7
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
     - Chance: 18%:
         Damage += 8
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
     - Chance: 8.7%:
         Damage += 9
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 5.7%:
         Damage += 10
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 3.9%:
         Damage += 11
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 3.5%:
         Damage += 12
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 1.7%:
         Damage += 13
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 1%:
         Damage += 16
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 1%:
         Damage += 15
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 0.5%:
         Damage += 16
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
 Sword Mutation #3:
 
@@ -111,75 +111,75 @@ Tier Chances: 0, 0, 1, 0, 0, 0
 
     - Chance: 1.1%:
         Damage += 9
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 1.7%:
         Damage += 10
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 2.3%:
         Damage += 11
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 3.3%:
         Damage += 12
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 5%:
         Damage += 13
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 8.6%:
         Damage += 14
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 11%:
         Damage += 15
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 17%:
         Damage += 16
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 26%:
         Damage += 17
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 13%:
         Damage += 18
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 7.7%:
         Damage += 19
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 3.3%:
         Damage += 20
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
 Sword Mutation #4:
 
@@ -187,51 +187,51 @@ Tier Chances: 0, 0, 0, 1, 0, 0
 
     - Chance: 26%:
         Damage += 17
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 13%:
         Damage += 18
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 6.7%:
         Damage += 19
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 3.4%:
         Damage += 20
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 27%:
         Damage += 21
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 14%:
         Damage += 22
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 6.7%:
         Damage += 23
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 3.2%:
         Damage += 24
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
 Sword Mutation #5:
 
@@ -239,51 +239,51 @@ Tier Chances: 0, 0, 0, 0, 1, 0
 
     - Chance: 26.1%:
         Damage += 21
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 13%:
         Damage += 22
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 6.6%:
         Damage += 23
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 3.3%:
         Damage += 24
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 27.1%:
         Damage += 25
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 13%:
         Damage += 26
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 6.6%:
         Damage += 27
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 4.3%:
         Damage += 28
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
 Sword Mutation #6:
 
@@ -291,75 +291,75 @@ Tier Chances: 0, 0, 0, 0, 0, 1
 
     - Chance: 18%:
         Damage += 25
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 8.9%:
         Damage += 26
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 4.4%:
         Damage += 27
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 3.3%:
         Damage += 28
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 17%:
         Damage += 29
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 8.7%:
         Damage += 30
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 4.3%:
         Damage += 31
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 2.1%:
         Damage += 32
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 17%:
         Damage += 33
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
     - Chance: 9.7%:
         Damage += 34
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
     - Chance: 4.4%:
         Damage += 35
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
     - Chance: 2.2%:
         Damage += 36
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
 Sword Mutation #7:
 

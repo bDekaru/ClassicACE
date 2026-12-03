@@ -1,0 +1,27 @@
+{
+  "id": "any-magic-skill-name",
+  "title": "Name of the any-magic skill requirement",
+  "description": "CustomDM items can require skill 43, which the server resolves to the player's highest magic skill. The skill table has no entry 43, so the appraisal showed a blank name. SkillSystem::InqSkillName (0x5C96C0) now names it. Needs the code-space entry.",
+  "items": [
+    {
+      "change": "Show skill 43 in item requirements as \"any Magic\"",
+      "variants": [
+        "CustomDM"
+      ],
+      "edits": [
+        {
+          "address": "0x5c96c0",
+          "was": "568b742408",
+          "now": "e98b162400",
+          "note": "SkillSystem::InqSkillName jumps to the cave"
+        },
+        {
+          "address": "0x80ad50",
+          "was": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "now": "837c24042b75138b4c24086874ad8000b8c0344000ffd0b001c3568b742408e951e9dbff616e79204d6167696300",
+          "note": "cave: for skill 43 sets the name to the string at 0x80AD74 and returns true; otherwise runs the two replaced instructions and returns to 0x5C96C5"
+        }
+      ]
+    }
+  ]
+}

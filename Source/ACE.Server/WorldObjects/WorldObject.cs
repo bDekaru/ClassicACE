@@ -1633,6 +1633,21 @@ namespace ACE.Server.WorldObjects
                     else
                         requirementEstimatedTier = 6;
                 }
+                else if (wieldRequirements == WieldRequirement.Attrib || wieldRequirements == WieldRequirement.Skill)
+                {
+                    // CustomDM's gates at levels 15, 30, 50, 70 and 90.
+                    int[] tierGates;
+                    if (wieldRequirements == WieldRequirement.Attrib)
+                        tierGates = new[] { 145, 195, 230, 255, 275 };
+                    else if (wieldSkillType == (int)Skill.Shield)
+                        tierGates = new[] { 110, 185, 240, 275, 305 };
+                    else if (wieldSkillType == (int)Skill.Bow || wieldSkillType == (int)Skill.ThrownWeapon || wieldSkillType == (int)Skill.WarMagic || wieldSkillType == (int)Skill.LifeMagic || wieldSkillType == (int)Skill.VoidMagic)
+                        tierGates = new[] { 175, 245, 310, 345, 375 };
+                    else
+                        tierGates = new[] { 195, 275, 345, 390, 420 };
+
+                    requirementEstimatedTier = 1 + tierGates.Count(gate => wieldDifficulty >= gate);
+                }
                 else if (wieldRequirements == WieldRequirement.RawSkill)
                 {
                     if (wieldSkillType == (int)Skill.Axe || wieldSkillType == (int)Skill.Dagger || wieldSkillType == (int)Skill.Spear || wieldSkillType == (int)Skill.Sword || wieldSkillType == (int)Skill.ThrownWeapon || wieldSkillType == (int)Skill.UnarmedCombat)
@@ -1665,7 +1680,7 @@ namespace ACE.Server.WorldObjects
                         else
                             requirementEstimatedTier = 6;
                     }
-                    else if (wieldSkillType == (int)Skill.WarMagic || wieldSkillType == (int)Skill.LifeMagic)
+                    else if (wieldSkillType == (int)Skill.WarMagic || wieldSkillType == (int)Skill.LifeMagic || wieldSkillType == (int)Skill.VoidMagic)
                     {
                         if (wieldDifficulty < 225)
                             requirementEstimatedTier = 1;

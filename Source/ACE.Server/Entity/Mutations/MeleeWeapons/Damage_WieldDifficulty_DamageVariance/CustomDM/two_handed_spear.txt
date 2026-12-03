@@ -19,15 +19,15 @@ Tier Chances: 1, 0, 0, 0, 0, 0
 
     - Chance: 14%:
         Damage += 3
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
     - Chance: 5%:
         Damage += 4
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
 two_handed_spear Mutation #2:
 
@@ -35,39 +35,39 @@ Tier Chances: 0, 1, 0, 0, 0, 0
 
     - Chance: 57%:
         Damage += 3
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
     - Chance: 18%:
         Damage += 4
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
     - Chance: 13%:
         Damage += 5
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 6.7%:
         Damage += 8
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 3.3%:
         Damage += 7
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 2%:
         Damage += 8
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
 two_handed_spear Mutation #3:
 
@@ -75,39 +75,39 @@ Tier Chances: 0, 0, 1, 0, 0, 0
 
     - Chance: 4.2%:
         Damage += 5
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 6.8%:
         Damage += 6
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 13%:
         Damage += 7
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 26%:
         Damage += 8
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 38%:
         Damage += 9
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 12%:
         Damage += 10
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
 two_handed_spear Mutation #4:
 
@@ -115,27 +115,27 @@ Tier Chances: 0, 0, 0, 1, 0, 0
 
     - Chance: 37%:
         Damage += 9
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 12%:
         Damage += 10
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 38%:
         Damage += 11
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 13%:
         Damage += 12
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
 two_handed_spear Mutation #5:
 
@@ -143,27 +143,27 @@ Tier Chances: 0, 0, 0, 0, 1, 0
 
     - Chance: 38%:
         Damage += 11
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 12%:
         Damage += 12
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 37%:
         Damage += 13
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 13%:
         Damage += 14
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
 two_handed_spear Mutation #6:
 
@@ -171,39 +171,39 @@ Tier Chances: 0, 0, 0, 0, 0, 1
 
     - Chance: 25%:
         Damage += 13
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 8.5%:
         Damage += 14
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 24.1%:
         Damage += 15
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 8.2%:
         Damage += 16
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 25%:
         Damage += 17
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
     - Chance: 9.2%:
         Damage += 18
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
 two_handed_spear Mutation #7:
 

@@ -407,13 +407,7 @@ namespace ACE.Server.Factories
                             }
 
                             if (skill == Skill.None)
-                            {
-                                var skillRoll = ThreadSafeRandom.Next(0, 1);
-                                if (skillRoll == 0)
-                                    skill = Skill.WarMagic;
-                                else
-                                    skill = Skill.LifeMagic;
-                            }
+                                skill = Skill.VoidMagic; // "any Magic": the player's highest magic skill
 
                             wo.ItemSkillLevelLimit = (int)(wo.ItemSkillLevelLimit * 3f / 4f);
                         }

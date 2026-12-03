@@ -16,9 +16,9 @@ Tier chances: 1, 0, 0, 0, 0, 0
 
     - Chance: 30%:
         ArmorLevel += 30
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 8
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 120
 
     - Chance 100%:
         ArmorLevel += Random(-5, 5)
@@ -29,27 +29,27 @@ Tier chances: 0, 1, 0, 0, 0, 0
 
     - Chance 40%:
         ArmorLevel += 40
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 15
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 145
 
     - Chance 30%:
         ArmorLevel += 50
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 15
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 145
 
     - Chance 20%:
         ArmorLevel += 60
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 15
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 145
 
     - Chance 10%:
         ArmorLevel += 70
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 15
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 145
 
     - Chance 100%:
         ArmorLevel += Random(-5, 5)
@@ -60,45 +60,45 @@ Tier chances: 0, 0, 1, 0, 0, 0
 
     - Chance 5%:
         ArmorLevel += 50
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 15
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 145
 
     - Chance 10%:
         ArmorLevel += 60
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 15
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 145
 
     - Chance 20%:
         ArmorLevel += 70
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 15
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 145
 
     - Chance 30%:
         ArmorLevel += 80
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 15
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 145
 
     - Chance 20%:
         ArmorLevel += 90
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 30
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 195
 
     - Chance 10%:
         ArmorLevel += 100
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 30
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 195
 
     - Chance 5%:
         ArmorLevel += 110
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 30
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 195
 
     - Chance 100%:
         ArmorLevel += Random(-5, 5)
@@ -109,45 +109,45 @@ Tier chances: 0, 0, 0, 1, 0, 0
 
     - Chance 5%:
         ArmorLevel += 80
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 30
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 195
 
     - Chance 10%:
         ArmorLevel += 90
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 30
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 195
 
     - Chance 20%:
         ArmorLevel += 100
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 30
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 195
 
     - Chance 30%:
         ArmorLevel += 110
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 30
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 195
 
     - Chance 20%:
         ArmorLevel += 140
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 50
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 230
 
     - Chance 10%:
         ArmorLevel += 150
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 50
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 230
 
     - Chance 5%:
         ArmorLevel += 160
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 50
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 230
 
     - Chance 100%:
         ArmorLevel += Random(-5, 5)
@@ -158,45 +158,45 @@ Tier chances: 0, 0, 0, 0, 1, 0
 
     - Chance 7%:
         ArmorLevel += 120
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 50
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 230
 
     - Chance 11%:
         ArmorLevel += 130
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 50
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 230
 
     - Chance 19%:
         ArmorLevel += 140
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 50
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 230
 
     - Chance 27%:
         ArmorLevel += 150
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 50
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 230
 
     - Chance 18%:
         ArmorLevel += 160
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 50
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 230
 
     - Chance 11%:
         ArmorLevel += 170
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 70
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 255
 
     - Chance 7%:
         ArmorLevel += 180
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 70
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 255
 
     - Chance 100%:
         ArmorLevel += Random(-5, 5)
@@ -207,51 +207,51 @@ Tier chances: 0, 0, 0, 0, 0, 1
 
     - Chance 5%:
         ArmorLevel += 150
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 70
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 255
 
     - Chance 10%:
         ArmorLevel += 160
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 70
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 255
 
     - Chance 10%:
         ArmorLevel += 170
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 70
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 255
 
     - Chance 20%:
         ArmorLevel += 180
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 70
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 255
 
     - Chance 20%:
         ArmorLevel += 185
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 90
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 275
 
     - Chance 17%:
         ArmorLevel += 195
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 90
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 275
 
     - Chance 11%:
         ArmorLevel += 205
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 90
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 275
 
     - Chance 7%:
         ArmorLevel += 215
-        WieldRequirements = Level
-        WieldSkillType = 1
-        WieldDifficulty = 90
+        WieldRequirements = Attrib
+        WieldSkillType = 5
+        WieldDifficulty = 275
 
     - Chance 100%:
         ArmorLevel += Random(-5, 5)

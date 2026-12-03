@@ -278,3 +278,11 @@ The server sends the player's food pools (PropertyFloat 10010 to 10012, 0 to 360
   - `0x4c0e86`, 5 bytes: gmVitalsUI::RecvNotice_PlayerDescReceived calls Update through the cave
   - `0x4c0e4f`, 8 bytes: gmVitalsUI::Update: before it releases the player's qualities, jumps to the cave
   - `0x80ac70`, 213 bytes: cave: keeps the panel (this) at 0x906FE8 for Update; from 0x80AC80 places the tick of each meter, releases the qualities and returns to 0x4C0E57
+
+## Name of the any-magic skill requirement (`any-magic-skill-name`)
+
+CustomDM items can require skill 43, which the server resolves to the player's highest magic skill. The skill table has no entry 43, so the appraisal showed a blank name. SkillSystem::InqSkillName (0x5C96C0) now names it. Needs the code-space entry.
+
+- **Show skill 43 in item requirements as "any Magic"** (CustomDM)
+  - `0x5c96c0`, 5 bytes: SkillSystem::InqSkillName jumps to the cave
+  - `0x80ad50`, 46 bytes: cave: for skill 43 sets the name to the string at 0x80AD74 and returns true; otherwise runs the two replaced instructions and returns to 0x5C96C5

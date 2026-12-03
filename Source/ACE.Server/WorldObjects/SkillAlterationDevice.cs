@@ -438,7 +438,8 @@ namespace ACE.Server.WorldObjects
             if (itemWieldReq != WieldRequirement.RawSkill && itemWieldReq != WieldRequirement.Skill)
                 return false;
 
-            return player.ConvertToMoASkill((Skill)(wieldSkillType ?? 0)) == SkillToBeAltered;
+            // GetCreatureSkill resolves CustomDM's "any Magic" requirement to the highest magic skill
+            return player.GetCreatureSkill(player.ConvertToMoASkill((Skill)(wieldSkillType ?? 0)), false)?.Skill == SkillToBeAltered;
         }
 
         private bool CheckActivationRequirements(Player player, WorldObject equippedItem)

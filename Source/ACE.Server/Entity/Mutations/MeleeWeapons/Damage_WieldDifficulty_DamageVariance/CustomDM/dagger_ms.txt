@@ -14,15 +14,15 @@ Tier Chances: 0, 1, 0, 0, 0, 0
 
     - Chance: 18.3%:
         Damage += 1
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 6.5%:
         Damage += 2
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
 DaggerMS Mutation #3:
 
@@ -30,27 +30,27 @@ Tier Chances: 0, 0, 1, 0, 0, 0
 
     - Chance: 12%:
         Damage += 1
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 38%:
         Damage += 2
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 38%:
         Damage += 3
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 12%:
         Damage += 4
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
 DaggerMS Mutation #4:
 
@@ -58,21 +58,21 @@ Tier Chances: 0, 0, 0, 1, 0, 0
 
     - Chance: 38%:
         Damage += 3
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 12%:
         Damage += 4
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 50%:
         Damage += 5
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
 DaggerMS Mutation #5:
 
@@ -80,21 +80,21 @@ Tier Chances: 0, 0, 0, 0, 1, 0
 
     - Chance: 51%:
         Damage += 5
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 37%:
         Damage += 6
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 12%:
         Damage += 7
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
 DaggerMS Mutation #6:
 
@@ -102,27 +102,27 @@ Tier Chances: 0, 0, 0, 0, 0, 1
 
     - Chance: 25%:
         Damage += 6
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 8.4%:
         Damage += 7
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 33.5%:
         Damage += 8
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 33.1%:
         Damage += 9
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
 DaggerMS Mutation #7:
 

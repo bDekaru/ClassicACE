@@ -54,21 +54,21 @@ Tier chances: 0, 0, 0, 0, 0, 1
 
     - Chance 8%:
         ElementalDamageMod = 1.06
-        WieldDifficulty = 330
+        WieldDifficulty = 345
 
     - Chance 15%:
         ElementalDamageMod = 1.07
-        WieldDifficulty = 330
+        WieldDifficulty = 345
 
     - Chance 8%:
         ElementalDamageMod = 1.08
-        WieldDifficulty = 330
+        WieldDifficulty = 345
 
     - Chance 4%:
         ElementalDamageMod = 1.09
-        WieldDifficulty = 355
+        WieldDifficulty = 375
 
     - Chance 2%:
         ElementalDamageMod = 1.1
-        WieldDifficulty = 355
+        WieldDifficulty = 375
 

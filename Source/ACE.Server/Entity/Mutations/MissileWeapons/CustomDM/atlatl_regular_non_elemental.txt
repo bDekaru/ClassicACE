@@ -22,15 +22,15 @@ Tier chances: 1, 0, 0, 0, 0, 0
 
     - Chance 15%:
         DamageMod = 1.9
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 120
 
     - Chance 5%:
         DamageMod = 2.0
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 120
 
 Atlatl Mutation #2:
 
@@ -38,39 +38,39 @@ Tier chances: 0, 1, 0, 0, 0, 0
 
     - Chance 56%:
         DamageMod = 1.9
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 120
 
     - Chance 18%:
         DamageMod = 2.0
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 120
 
     - Chance 13%:
         DamageMod = 2.03
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 175
 
     - Chance 7.6%:
         DamageMod = 2.05
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 175
 
     - Chance 3.3%:
         DamageMod = 2.07
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 175
 
     - Chance 2.1%:
         DamageMod = 2.1
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 175
 
 Atlatl Mutation #3:
 
@@ -78,51 +78,51 @@ Tier chances: 0, 0, 1, 0, 0, 0
 
     - Chance 10%:
         DamageMod = 2.03
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 175
 
     - Chance 20%:
         DamageMod = 2.05
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 175
 
     - Chance 15%:
         DamageMod = 2.07
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 175
 
     - Chance 5%:
         DamageMod = 2.1
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 175
 
     - Chance 10%:
         DamageMod = 2.13
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 270
+        WieldDifficulty = 245
 
     - Chance 20%:
         DamageMod = 2.15
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 270
+        WieldDifficulty = 245
 
     - Chance 15%:
         DamageMod = 2.17
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 270
+        WieldDifficulty = 245
 
     - Chance 5%:
         DamageMod = 2.2
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 270
+        WieldDifficulty = 245
 
 Atlatl Mutation #4:
 
@@ -130,51 +130,51 @@ Tier chances: 0, 0, 0, 1, 0, 0
 
     - Chance 10%:
         DamageMod = 2.13
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 270
+        WieldDifficulty = 245
 
     - Chance 20%:
         DamageMod = 2.15
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 270
+        WieldDifficulty = 245
 
     - Chance 15%:
         DamageMod = 2.17
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 270
+        WieldDifficulty = 245
 
     - Chance 5%:
         DamageMod = 2.2
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 270
+        WieldDifficulty = 245
 
     - Chance 10%:
         DamageMod = 2.23
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 290
+        WieldDifficulty = 310
 
     - Chance 20%:
         DamageMod = 2.25
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 290
+        WieldDifficulty = 310
 
     - Chance 15%:
         DamageMod = 2.27
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 290
+        WieldDifficulty = 310
 
     - Chance 5%:
         DamageMod = 2.3
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 290
+        WieldDifficulty = 310
 
 Atlatl Mutation #5:
 
@@ -182,24 +182,24 @@ Tier chances: 0, 0, 0, 0, 1, 1
 
     - Chance 15%:
         DamageMod = 2.23
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 290
+        WieldDifficulty = 310
 
     - Chance 35%:
         DamageMod = 2.25
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 290
+        WieldDifficulty = 310
 
     - Chance 35%:
         DamageMod = 2.27
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 290
+        WieldDifficulty = 310
 
     - Chance 15%:
         DamageMod = 2.3
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 290
+        WieldDifficulty = 310

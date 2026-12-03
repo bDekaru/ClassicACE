@@ -25,15 +25,15 @@ Tier Chances: 1, 0, 0, 0, 0, 0
 
     - Chance: 14%:
         Damage += 5
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
     - Chance: 5%:
         Damage += 6
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
 Unarmed Mutation #2:
 
@@ -41,51 +41,51 @@ Tier Chances: 0, 1, 0, 0, 0, 0
 
     - Chance: 56%:
         Damage += 5
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
     - Chance: 18%:
         Damage += 6
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 125
+        WieldDifficulty = 140
 
     - Chance: 10%:
         Damage += 7
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 7%:
         Damage += 8
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 4.7%:
         Damage += 9
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 2.3%:
         Damage += 12
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 1.3%:
         Damage += 11
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 0.7%:
         Damage += 12
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
 Unarmed Mutation #3:
 
@@ -93,57 +93,57 @@ Tier Chances: 0, 0, 1, 0, 0, 0
 
     - Chance: 1.7%:
         Damage += 7
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 2.6%:
         Damage += 8
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 4.4%:
         Damage += 9
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 7.5%:
         Damage += 10
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 12%:
         Damage += 11
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 21%:
         Damage += 12
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 250
+        WieldDifficulty = 195
 
     - Chance: 31%:
         Damage += 13
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 13%:
         Damage += 14
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 6.8%:
         Damage += 15
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
 Unarmed Mutation #4:
 
@@ -151,39 +151,39 @@ Tier Chances: 0, 0, 0, 1, 0, 0
 
     - Chance: 31%:
         Damage += 13
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 13.1%:
         Damage += 14
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 6.6%:
         Damage += 15
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 300
+        WieldDifficulty = 275
 
     - Chance: 30.1%:
         Damage += 16
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 13.2%:
         Damage += 17
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 6%:
         Damage += 18
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
 Unarmed Mutation #5:
 
@@ -191,39 +191,39 @@ Tier Chances: 0, 0, 0, 0, 1, 0
 
     - Chance: 31.1%:
         Damage += 16
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 13.1%:
         Damage += 17
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 5.7%:
         Damage += 18
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 325
+        WieldDifficulty = 345
 
     - Chance: 31.1%:
         Damage += 19
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 13.1%:
         Damage += 20
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 5.9%:
         Damage += 21
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
 Unarmed Mutation #6:
 
@@ -231,57 +231,57 @@ Tier Chances: 0, 0, 0, 0, 0, 1
 
     - Chance: 21%:
         Damage += 19
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 9%:
         Damage += 20
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 3.8%:
         Damage += 21
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 350
+        WieldDifficulty = 390
 
     - Chance: 20.1%:
         Damage += 22
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 8.8%:
         Damage += 23
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 3.8%:
         Damage += 24
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 370
+        WieldDifficulty = 420
 
     - Chance: 20%:
         Damage += 25
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
     - Chance: 8.7%:
         Damage += 26
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
     - Chance: 4.8%:
         Damage += 27
-        WieldRequirements = RawSkill
+        WieldRequirements = Skill
         WieldSkillType = WeaponSkill
-        WieldDifficulty = 400
+        WieldDifficulty = 430
 
 Unarmed Mutation #7:
 
