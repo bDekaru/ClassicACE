@@ -31,6 +31,11 @@ namespace ACE.Server.Pathfinding.Geometry
         public float AgentMaxStepDown;
 
         /// <summary>
+        /// The highest ledge drop linked (see LedgeDropFinder).
+        /// </summary>
+        public float MaxLedgeDropHeight;
+
+        /// <summary>
         /// Regions smaller than MinRegionArea (in m²) are removed; ones smaller than MergedRegionArea are merged into
         /// their neighbors.
         /// </summary>

@@ -1244,14 +1244,18 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// The mesh this creature routes on, by its size: the smallest mesh it fits, as a smaller mesh's routes lead
         /// through gaps and under openings it can't pass. Sized by the collision spheres, which are what collide with
-        /// walls and ceilings.
+        /// walls and ceilings, and by the ledges it steps up and down.
         /// </summary>
         public AgentSize GetPathfindingAgentSize()
         {
             if (PhysicsObj == null)
                 return AgentSize.Small;
 
-            return Pathfinder.GetAgentSize(PhysicsObj.GetWallCollisionRadius(), PhysicsObj.GetWallCollisionHeight());
+            // a ledge is climbed when the foot sphere hits it and its top is within 1.5 x StepUpHeight
+            var footRadius = PhysicsObj.PartArray != null && PhysicsObj.PartArray.GetNumSphere() > 0 ? PhysicsObj.PartArray.GetSphere()[0].Radius * PhysicsObj.Scale : Physics.PhysicsGlobals.DummySphere.Radius;
+            var climb = Math.Min(footRadius, 1.5f * PhysicsObj.GetStepUpHeight());
+
+            return Pathfinder.GetAgentSize(PhysicsObj.GetWallCollisionRadius(), PhysicsObj.GetWallCollisionHeight(), climb, PhysicsObj.GetStepDownHeight());
         }
 
         /// <summary>

@@ -544,14 +544,14 @@ namespace ACE.Server.Pathfinding
             graph?.GetLabel(GetGraphSpot(graph.Summaries, graph.Interiors, position), level, profile) ?? ReachabilityLabel.Unknown;
 
         /// <summary>
-        /// The graph spot of a position: indoors the piece of its cell nearest its height, outdoors the surface under it.
+        /// The graph spot of a position: indoors the piece of its cell nearest it, outdoors the surface under it.
         /// </summary>
         private static GraphSpot GetGraphSpot(TileSummary[] summaries, InteriorSummary[] interiors, ACE.Entity.Position position)
         {
             var landblock = (int)(position.Cell >> 16);
             if (position.Indoors)
             {
-                var (group, piece) = interiors[landblock]?.FindPiece((ushort)position.Cell, position.Pos.Z) ?? (null, TileSummary.NoPiece);
+                var (group, piece) = interiors[landblock]?.FindPiece((ushort)position.Cell, position.Pos) ?? (null, TileSummary.NoPiece);
                 return new GraphSpot(landblock, group?.Index ?? 0, piece);
             }
 

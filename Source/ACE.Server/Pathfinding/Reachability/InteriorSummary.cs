@@ -5,8 +5,8 @@ using System.Numerics;
 namespace ACE.Server.Pathfinding.Reachability
 {
     /// <summary>
-    /// The pieces of an interior cell that has walkable floor, with the heights they span in it. A piece in no cell (a
-    /// rim around an open roof) is listed in its openings' cells, at the opening's height.
+    /// The pieces of an interior cell that has walkable floor, with the box (landblock-local) they span in it. A piece in
+    /// no cell (a rim around an open roof) is listed in its openings' cells, at the opening's position.
     /// </summary>
     public struct SummaryCellPiece
     {
@@ -15,8 +15,8 @@ namespace ACE.Server.Pathfinding.Reachability
         /// </summary>
         public ushort Cell;
         public ushort Piece;
-        public float MinZ;
-        public float MaxZ;
+        public Vector3 Min;
+        public Vector3 Max;
     }
 
     /// <summary>
@@ -42,19 +42,20 @@ namespace ACE.Server.Pathfinding.Reachability
         public List<SummaryCellPiece> Cells { get; } = new List<SummaryCellPiece>();
 
         /// <summary>
-        /// The piece at a height in a cell (cell id 0xBBBB): the one whose heights there are nearest. NoPiece if the
-        /// cell has none.
+        /// The piece at a position in a cell (cell id 0xBBBB): the one whose heights there are nearest, then, as pieces
+        /// can share a height, the one nearest across. NoPiece if the cell has none.
         /// </summary>
-        public ushort GetPiece(ushort cell, float z)
+        public ushort GetPiece(ushort cell, Vector3 position)
         {
             var best = TileSummary.NoPiece;
-            var bestDistance = float.MaxValue;
+            var bestDistance = (height: float.MaxValue, across: float.MaxValue);
 
             var i = Cells.BinarySearch(new SummaryCellPiece { Cell = cell, Piece = 0 }, CellOrder);
             for (i = i < 0 ? ~i : i; i < Cells.Count && Cells[i].Cell == cell; i++)
             {
-                var distance = z < Cells[i].MinZ ? Cells[i].MinZ - z : z > Cells[i].MaxZ ? z - Cells[i].MaxZ : 0f;
-                if (distance < bestDistance)
+                var outside = Vector3.Max(Vector3.Max(Cells[i].Min - position, position - Cells[i].Max), Vector3.Zero);
+                var distance = (height: outside.Z, across: outside.X * outside.X + outside.Y * outside.Y);
+                if (distance.CompareTo(bestDistance) < 0)
                 {
                     best = Cells[i].Piece;
                     bestDistance = distance;
@@ -87,8 +88,8 @@ namespace ACE.Server.Pathfinding.Reachability
             {
                 writer.Write(cell.Cell);
                 writer.Write(cell.Piece);
-                writer.Write(cell.MinZ);
-                writer.Write(cell.MaxZ);
+                foreach (var value in new[] { cell.Min.X, cell.Min.Y, cell.Min.Z, cell.Max.X, cell.Max.Y, cell.Max.Z })
+                    writer.Write(value);
             }
         }
 
@@ -113,7 +114,7 @@ namespace ACE.Server.Pathfinding.Reachability
             var cellCount = SummaryFile.ReadCount(reader, label, ushort.MaxValue);
             for (var i = 0; i < cellCount; i++)
             {
-                var cell = new SummaryCellPiece { Cell = reader.ReadUInt16(), Piece = SummaryFile.ReadPiece(reader, label, pieceCount), MinZ = reader.ReadSingle(), MaxZ = reader.ReadSingle() };
+                var cell = new SummaryCellPiece { Cell = reader.ReadUInt16(), Piece = SummaryFile.ReadPiece(reader, label, pieceCount), Min = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()), Max = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle()) };
                 if (i > 0 && CellOrder.Compare(group.Cells[i - 1], cell) >= 0)
                     throw new InvalidDataException($"{label} has its cells out of order");
                 group.Cells.Add(cell);
@@ -131,7 +132,7 @@ namespace ACE.Server.Pathfinding.Reachability
         /// <summary>
         /// Bump when the summaries built from the same input change, so they are built again.
         /// </summary>
-        public const int Version = 5;
+        public const int Version = 6;
 
         private const uint FileMagic = 0x49524341; // "ACRI"
 
@@ -148,13 +149,13 @@ namespace ACE.Server.Pathfinding.Reachability
         public List<GroupSummary> Groups { get; } = new List<GroupSummary>();
 
         /// <summary>
-        /// The group and piece at a height in a cell (cell id 0xBBBB): null and NoPiece if the cell has no piece.
+        /// The group and piece at a position in a cell (cell id 0xBBBB): null and NoPiece if the cell has no piece.
         /// </summary>
-        public (GroupSummary group, ushort piece) FindPiece(ushort cell, float z)
+        public (GroupSummary group, ushort piece) FindPiece(ushort cell, Vector3 position)
         {
             foreach (var group in Groups)
             {
-                var piece = group.GetPiece(cell, z);
+                var piece = group.GetPiece(cell, position);
                 if (piece != TileSummary.NoPiece)
                     return (group, piece);
             }

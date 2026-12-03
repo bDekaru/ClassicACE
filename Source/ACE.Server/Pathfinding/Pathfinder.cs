@@ -102,7 +102,7 @@ namespace ACE.Server.Pathfinding
         /// Radius: how far the walkable area keeps from walls, and from drops no deeper than MaxStepDown (see
         /// ObstacleErosion). A creature's radius is that of its collision spheres (Setup.Sphere x scale), which is what
         /// collides with walls. Small covers ~69% of monster spawns (drudges, olthoi, humans), Medium ~22% (tuskers,
-        /// burun, mattekars) and Large ~8% (guruks and other big creatures); the ~1% wider than Large route on it anyway.
+        /// burun, mattekars) and Large ~8% (guruks and other big creatures); the few wider than Large (under 1%) route on it anyway.
         ///
         /// Height: the clearance needed overhead, which closes every opening lower than it on that mesh. Chosen from
         /// the world's openings: building doorways are nearly all 2.5m tall and dungeon corridors mostly 3.0m, and
@@ -127,8 +127,8 @@ namespace ACE.Server.Pathfinding
         /// is eroded by ceil(radius / cellSize) cells, so a radius that isn't a whole number of cells is rounded
         /// up (0.65m on 0.2m cells erodes 0.8m). Each mesh gets a cell size its agent radius divides into:
         ///
-        ///   Interior: Small 0.65/7 (~0.093m) x 7 = 0.65m, Medium 0.1 x 10 = 1.0m, Large 0.125 x 14 = 1.75m.
-        ///   Outdoor:  Small 0.16 x 4 = 0.64m, Medium 0.2 x 5 = 1.0m, Large 0.25 x 7 = 1.75m.
+        ///   Interior: Small 0.65/7 (~0.093m) x 7 = 0.65m, Medium 0.1 x 10 = 1.0m, Large 0.12 x 15 = 1.8m.
+        ///   Outdoor:  Small 0.16 x 4 = 0.64m, Medium 0.2 x 5 = 1.0m, Large 0.3 x 6 = 1.8m.
         ///
         /// Outdoor cell sizes must divide the landblock (192m) into a whole number of cells, as a tile must be; the
         /// only one that fits 0.65m exactly is 0.05m (16x the voxels), so Small erodes 1cm less there. Interiors keep
@@ -141,7 +141,7 @@ namespace ACE.Server.Pathfinding
 
         private static readonly AgentProfile MediumProfile = new AgentProfile(1.0f, 2.9f, 0.6f, 2.8f, 0.1f, 10, 0.2f, 5);
 
-        private static readonly AgentProfile LargeProfile = new AgentProfile(1.75f, 3.4f, 0.8f, 4.0f, 0.125f, 14, 0.25f, 7);
+        private static readonly AgentProfile LargeProfile = new AgentProfile(1.8f, 3.4f, 0.8f, 4.0f, 0.12f, 15, 0.3f, 6);
 
         /// <summary>
         /// Every agent size, each with its own meshes.
@@ -167,16 +167,24 @@ namespace ACE.Server.Pathfinding
         public static float GetAgentHeight(AgentSize agentSize) => GetProfile(agentSize).Height;
 
         /// <summary>
-        /// The smallest mesh a creature of this collision radius and height fits. A creature too wide or too tall
-        /// for every mesh routes on Large, the closest fit.
+        /// The smallest mesh a creature of this collision radius and height fits, that also climbs no higher than it
+        /// does and has no drop it walks down meant to be fallen. With no such mesh, the smallest its radius and height
+        /// fit, and for a creature too wide or too tall for every mesh Large, the closest fit.
         /// </summary>
-        public static AgentSize GetAgentSize(float radius, float height)
+        public static AgentSize GetAgentSize(float radius, float height, float climb, float stepDown)
         {
-            if (FitsAgentSize(radius, height, AgentSize.Small))
-                return AgentSize.Small;
+            foreach (var agentSize in AgentSizes)
+            {
+                var profile = GetProfile(agentSize);
+                if (FitsAgentSize(radius, height, agentSize) && climb >= profile.MaxClimb - AgentSizeTolerance && stepDown <= profile.MaxStepDown + AgentSizeTolerance)
+                    return agentSize;
+            }
 
-            if (FitsAgentSize(radius, height, AgentSize.Medium))
-                return AgentSize.Medium;
+            foreach (var agentSize in AgentSizes)
+            {
+                if (FitsAgentSize(radius, height, agentSize))
+                    return agentSize;
+            }
 
             return AgentSize.Large;
         }
@@ -226,9 +234,12 @@ namespace ACE.Server.Pathfinding
         private static readonly DtQueryDefaultFilter ReachableFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Island, Array.Empty<float>());
 
         /// <summary>
-        /// Every poly except islands and narrow floor, for wandering.
+        /// Random points don't spread over ledge drops: what is placed there could be down a shaft nobody gets out of.
+        /// Wandering also keeps off islands and narrow floor, its fallback off islands, and on an island neither.
         /// </summary>
-        private static readonly DtQueryDefaultFilter WanderFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Island | NavPolyFlags.Narrow, Array.Empty<float>());
+        private static readonly DtQueryDefaultFilter WanderFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Island | NavPolyFlags.Narrow | NavPolyFlags.LedgeDrop, Array.Empty<float>());
+        private static readonly DtQueryDefaultFilter WanderFallbackFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Island | NavPolyFlags.LedgeDrop, Array.Empty<float>());
+        private static readonly DtQueryDefaultFilter IslandWanderFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.LedgeDrop, Array.Empty<float>());
 
         /// <summary>
         /// Per landblock (0xAAAA0000), its interior cell groups.
@@ -623,12 +634,12 @@ namespace ACE.Server.Pathfinding
                     return null;
 
                 // the search spreads out from the start poly, so on an island it has to be allowed to stay on it
-                var filter = startOnIsland ? AllPolysFilter : WanderFilter;
+                var filter = startOnIsland ? IslandWanderFilter : WanderFilter;
                 var status = query.FindRandomPointWithinCircle(startRef, startPt, radius, filter, ThreadSafeRcRand.Instance, out long randomRef, out var randomPt);
 
                 // and from narrow floor it fails with a filter that keeps off it
                 if (status.Failed() && !startOnIsland)
-                    status = query.FindRandomPointWithinCircle(startRef, startPt, radius, ReachableFilter, ThreadSafeRcRand.Instance, out randomRef, out randomPt);
+                    status = query.FindRandomPointWithinCircle(startRef, startPt, radius, WanderFallbackFilter, ThreadSafeRcRand.Instance, out randomRef, out randomPt);
 
                 if (status.Failed() || randomRef == 0)
                     return null;

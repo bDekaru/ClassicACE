@@ -96,7 +96,7 @@ namespace ACE.Server.Pathfinding
             var data = tile.data;
             var component = AddSummaryPieces(mesh, tile, Vector3.Zero, summary.Pieces, summary.LedgeDrops);
 
-            var heights = new Dictionary<(uint cell, ushort piece), (float min, float max)>();
+            var bounds = new Dictionary<(uint cell, ushort piece), (Vector3 min, Vector3 max)>();
             var vertices = new Vector3[DtDetour.DT_VERTS_PER_POLYGON];
             uint lastCell = 0;
             for (var i = 0; i < data.header.polyCount; i++)
@@ -106,13 +106,13 @@ namespace ACE.Server.Pathfinding
 
                 var poly = data.polys[i];
                 var middle = Vector3.Zero;
-                float minZ = float.MaxValue, maxZ = float.MinValue;
+                Vector3 polyMin = new Vector3(float.MaxValue), polyMax = new Vector3(float.MinValue);
                 for (var j = 0; j < poly.vertCount; j++)
                 {
                     vertices[j] = GetLocalVertex(data, poly.verts[j], Vector3.Zero);
                     middle += vertices[j];
-                    minZ = Math.Min(minZ, vertices[j].Z);
-                    maxZ = Math.Max(maxZ, vertices[j].Z);
+                    polyMin = Vector3.Min(polyMin, vertices[j]);
+                    polyMax = Vector3.Max(polyMax, vertices[j]);
                 }
                 middle /= poly.vertCount;
 
@@ -127,13 +127,13 @@ namespace ACE.Server.Pathfinding
 
                     lastCell = cell;
                     var key = (cell, (ushort)component[i]);
-                    var (min, max) = heights.TryGetValue(key, out var known) ? known : (float.MaxValue, float.MinValue);
-                    heights[key] = (Math.Min(min, minZ), Math.Max(max, maxZ));
+                    var (min, max) = bounds.TryGetValue(key, out var known) ? known : (polyMin, polyMax);
+                    bounds[key] = (Vector3.Min(min, polyMin), Vector3.Max(max, polyMax));
                 }
             }
 
             // a cell without floor of its own (a doorway cell, a ramp over a gap) takes its nearest cell's pieces
-            var cellPieces = heights.GroupBy(h => h.Key.cell).ToDictionary(g => g.Key, g => g.Select(h => (piece: h.Key.piece, h.Value.min, h.Value.max)).ToList());
+            var cellPieces = bounds.GroupBy(b => b.Key.cell).ToDictionary(g => g.Key, g => g.Select(b => (piece: b.Key.piece, b.Value.min, b.Value.max)).ToList());
             var queue = new Queue<uint>(cellPieces.Keys);
             while (queue.Count > 0)
             {
@@ -166,19 +166,19 @@ namespace ACE.Server.Pathfinding
             }
 
             // a piece only at openings can lie outside every cell (a rim around an open roof): its openings' cells list
-            // it, or a spot on it would answer for the floor below. At the opening's height, as the piece's whole range
+            // it, or a spot on it would answer for the floor below. At the opening's position, as the piece's whole range
             // could take over spots on a floor in the cell
             var listed = cellPieces.Values.SelectMany(c => c.Select(p => p.piece)).ToHashSet();
             foreach (var opening in summary.Openings.Where(d => !listed.Contains(d.Piece)))
             {
-                var (cellId, sill) = (group.Openings[opening.Opening].CellId, group.Openings[opening.Opening].Position.Z);
-                var pieces = cellPieces.TryGetValue(cellId, out var known) ? known : new List<(ushort piece, float min, float max)>();
+                var (cellId, sill) = (group.Openings[opening.Opening].CellId, group.Openings[opening.Opening].Position);
+                var pieces = cellPieces.TryGetValue(cellId, out var known) ? known : new List<(ushort piece, Vector3 min, Vector3 max)>();
                 // a new list: cells without floor of their own share their neighbor's
                 if (!pieces.Any(p => p.piece == opening.Piece))
                     cellPieces[cellId] = pieces.Append((opening.Piece, sill, sill)).ToList();
             }
 
-            summary.Cells.AddRange(cellPieces.SelectMany(c => c.Value.Select(p => new SummaryCellPiece { Cell = (ushort)c.Key, Piece = p.piece, MinZ = p.min, MaxZ = p.max })));
+            summary.Cells.AddRange(cellPieces.SelectMany(c => c.Value.Select(p => new SummaryCellPiece { Cell = (ushort)c.Key, Piece = p.piece, Min = p.min, Max = p.max })));
             summary.Cells.Sort(GroupSummary.CellOrder);
         }
     }

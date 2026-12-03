@@ -32,12 +32,14 @@ namespace ACE.Server.Pathfinding.Geometry
         /// <summary>
         /// Bump when the ledge drops or drop edges found from the same mesh change, so cached meshes are rebuilt.
         /// </summary>
-        public const int Version = 8; // 2: clearance tested up the whole body and along the path, 3: clearance from the agent's climb up, 4: landing tested from there down, 5: tested along a walking agent's fall, 6: the mesh reaches the ledge, 7: the real edge found, step-downs and the whole touchdown range tested, 8: drop edges flagged
+        public const int Version = 9; // 2: clearance tested up the whole body and along the path, 3: clearance from the agent's climb up, 4: landing tested from there down, 5: tested along a walking agent's fall, 6: the mesh reaches the ledge, 7: the real edge found, step-downs and the whole touchdown range tested, 8: drop edges flagged, 9: more landing candidates
 
         /// <summary>
-        /// The highest ledge drop a creature takes, from floor to floor.
+        /// The highest ledge drop a creature takes, from floor to floor. Higher indoors, where shafts and chasms are
+        /// meant to be jumped down.
         /// </summary>
-        public const float MaxLedgeDropHeight = 6.0f;
+        public const float MaxIndoorLedgeDropHeight = 40.0f;
+        public const float MaxOutdoorLedgeDropHeight = 6.0f;
 
         /// <summary>
         /// The spacing of the points tested along each boundary edge.
@@ -103,13 +105,13 @@ namespace ACE.Server.Pathfinding.Geometry
         /// </summary>
         private const float TileEdgeMargin = 0.05f;
 
-        private const int MaxLandingCandidates = 32;
+        private const int MaxLandingCandidates = 128;
 
         /// <summary>
         /// Finds the ledge drops of a single tile mesh, built from geom (in the same coordinates).
         /// </summary>
         /// <param name="agentMaxStepDown">The deepest drop the agent steps down instead of falling</param>
-        public static List<RcOffMeshConnection> Find(DtMeshData data, IRcInputGeomProvider geom, float agentRadius, float agentHeight, float agentMaxClimb, float agentMaxStepDown)
+        public static List<RcOffMeshConnection> Find(DtMeshData data, IRcInputGeomProvider geom, float agentRadius, float agentHeight, float agentMaxClimb, float agentMaxStepDown, float maxDropHeight)
         {
             var ledgeDrops = new List<RcOffMeshConnection>();
 
@@ -137,7 +139,7 @@ namespace ACE.Server.Pathfinding.Geometry
 
                 // the floor below, just past the lower floor's eroded edge
                 var landingDistance = ledgeEdge + agentRadius + LandingOvershoot;
-                if (!TryFindLanding(query, filter, landingCandidates, polyRef, start, Along(start, normal, landingDistance), minLedgeDrop, data.header.bmax, out var landing))
+                if (!TryFindLanding(query, filter, landingCandidates, polyRef, start, Along(start, normal, landingDistance), minLedgeDrop, maxDropHeight, data.header.bmax, out var landing))
                     continue;
 
                 // Where the agent comes down, from the start: a radius past the edge if it steps the drop down,
@@ -151,7 +153,7 @@ namespace ACE.Server.Pathfinding.Geometry
                 // Further out than the floor found above: the landing is there, and must be the same floor.
                 if (farthest > landingDistance)
                 {
-                    if (!TryFindLanding(query, filter, landingCandidates, polyRef, start, Along(start, normal, farthest), minLedgeDrop, data.header.bmax, out var farLanding) ||
+                    if (!TryFindLanding(query, filter, landingCandidates, polyRef, start, Along(start, normal, farthest), minLedgeDrop, maxDropHeight, data.header.bmax, out var farLanding) ||
                         Math.Abs(farLanding.Y - landing.Y) > SurfaceTolerance)
                         continue;
 
@@ -303,13 +305,13 @@ namespace ACE.Server.Pathfinding.Geometry
 
         /// <summary>
         /// Finds the floor the agent lands on below the probe point: the highest poly under it (within
-        /// LandingSearchRadius) that is between minLedgeDrop and MaxLedgeDropHeight below the start.
+        /// LandingSearchRadius) that is between minLedgeDrop and maxDropHeight below the start.
         /// </summary>
-        private static bool TryFindLanding(DtNavMeshQuery query, IDtQueryFilter filter, long[] candidates, long startRef, RcVec3f start, RcVec3f probe, float minLedgeDrop, RcVec3f tileMax, out RcVec3f landing)
+        private static bool TryFindLanding(DtNavMeshQuery query, IDtQueryFilter filter, long[] candidates, long startRef, RcVec3f start, RcVec3f probe, float minLedgeDrop, float maxDropHeight, RcVec3f tileMax, out RcVec3f landing)
         {
             landing = default;
 
-            var halfHeight = (MaxLedgeDropHeight - minLedgeDrop) * 0.5f;
+            var halfHeight = (maxDropHeight - minLedgeDrop) * 0.5f;
             var center = new RcVec3f(probe.X, start.Y - minLedgeDrop - halfHeight, probe.Z);
             var halfExtents = new RcVec3f(LandingSearchRadius, halfHeight, LandingSearchRadius);
 
@@ -331,7 +333,7 @@ namespace ACE.Server.Pathfinding.Geometry
                     continue;
 
                 var dropHeight = start.Y - point.Y;
-                if (dropHeight < minLedgeDrop || dropHeight > MaxLedgeDropHeight)
+                if (dropHeight < minLedgeDrop || dropHeight > maxDropHeight)
                     continue;
 
                 // Detour puts a point on the tile's max x or z edge in the next tile, so its end would not link here

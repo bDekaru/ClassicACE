@@ -399,7 +399,7 @@ namespace ACE.Server.Pathfinding
 
                 // partitioning is keyed by its number, as when the settings were the DotRecast toolset's
                 var text = FormattableString.Invariant(
-                    $"{geometryVersion}|{MaxVertsPerPoly}|{s.VertsPerPoly}|{(int)s.Partitioning}|{s.CellSize}|{s.CellHeight}|{s.AgentHeight}|{s.AgentRadius}|{s.AgentMaxClimb}|{s.AgentMaxSlope}|{s.AgentMaxStepDown}|{s.MinRegionArea}|{s.MergedRegionArea}|{s.EdgeMaxLen}|{s.EdgeMaxError}|{s.DetailSampleDist}|{s.DetailSampleMaxError}|{s.FilterLowHangingObstacles}|{s.FilterLedgeSpans}|{s.FilterWalkableLowHeightSpans}|ledgedrops|{LedgeDropFinder.Version}|{LedgeDropFinder.MaxLedgeDropHeight}|erosion|{ObstacleErosion.Version}");
+                    $"{geometryVersion}|{MaxVertsPerPoly}|{s.VertsPerPoly}|{(int)s.Partitioning}|{s.CellSize}|{s.CellHeight}|{s.AgentHeight}|{s.AgentRadius}|{s.AgentMaxClimb}|{s.AgentMaxSlope}|{s.AgentMaxStepDown}|{s.MinRegionArea}|{s.MergedRegionArea}|{s.EdgeMaxLen}|{s.EdgeMaxError}|{s.DetailSampleDist}|{s.DetailSampleMaxError}|{s.FilterLowHangingObstacles}|{s.FilterLedgeSpans}|{s.FilterWalkableLowHeightSpans}|ledgedrops|{LedgeDropFinder.Version}|{s.MaxLedgeDropHeight}|erosion|{ObstacleErosion.Version}");
 
                 if (key.outdoor)
                     text += FormattableString.Invariant($"|tiled|{OutdoorMeshGeometryVersion}|{Position.BlockLength}|{MeshGeometryCollector.SurfaceMargin}");
@@ -1020,6 +1020,7 @@ namespace ACE.Server.Pathfinding
                 AgentMaxClimb = profile.MaxClimb,
                 AgentMaxSlope = MaxWalkableSlope,
                 AgentMaxStepDown = profile.MaxStepDown,
+                MaxLedgeDropHeight = outdoor ? LedgeDropFinder.MaxOutdoorLedgeDropHeight : LedgeDropFinder.MaxIndoorLedgeDropHeight,
                 CellHeight = 0.1f,
                 CellSize = cellSize,
 

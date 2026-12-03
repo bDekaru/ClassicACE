@@ -404,7 +404,7 @@ namespace ACE.Server.Pathfinding
                 if (graph?.Interiors[landblock] == null)
                     return text + ", indoors, no interior summary";
 
-                var (group, interiorPiece) = graph.Interiors[landblock].FindPiece((ushort)position.Cell, position.Pos.Z);
+                var (group, interiorPiece) = graph.Interiors[landblock].FindPiece((ushort)position.Cell, position.Pos);
                 if (group == null)
                     return text + $", indoors, cell {position.Cell & 0xFFFF:X4} on no walkable piece";
 
