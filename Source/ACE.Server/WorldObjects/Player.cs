@@ -615,7 +615,7 @@ namespace ACE.Server.WorldObjects
                 }
             }
 
-            if ((PKLogoutActive || isHardcoreLogout) && !forceImmediate)
+            if ((PKLogoutActive || TreasureDigLogoutActive || isHardcoreLogout) && !forceImmediate)
             {
                 var timer = PropertyManager.GetLong("pk_timer").Item;
                 Session.Network.EnqueueSend(new GameMessageSystemChat($"You will logout in {timer} seconds...", ChatMessageType.Broadcast));

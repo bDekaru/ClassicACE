@@ -177,6 +177,13 @@ namespace ACE.Server.WorldObjects
             if (!(activator is Player player))
                 return;
 
+            // the treasure tab only keeps carried maps, and far away it is the one way to find the area
+            if (player.GetInventoryItem(Guid) == null)
+            {
+                player.Session.Network.EnqueueSend(new GameMessageSystemChat("You must be carrying the map to read it.", ChatMessageType.Broadcast));
+                return;
+            }
+
             player.SyncLocation();
             player.EnqueueBroadcast(new GameMessageUpdatePosition(player));
 
@@ -186,7 +193,9 @@ namespace ACE.Server.WorldObjects
             player.ShowTreasureMap(this, position);
 
             var distance = Math.Abs(position.GetLargestOffset(player.Location));
-            if (distance > 5000)
+
+            // players find the area by the map's picture: until they stand in it they only learn the region
+            if (!new TreasureMapView(this, position).Shows(player.Location))
             {
                 var animTime = DatManager.PortalDat.ReadFromDat<MotionTable>(player.MotionTableId).GetAnimationLength(MotionCommand.Reading);
                 var actionChain = new ActionChain();
@@ -194,43 +203,15 @@ namespace ACE.Server.WorldObjects
                 actionChain.AddDelaySeconds(animTime + 1);
                 actionChain.AddAction(player, () =>
                 {
-                    string directions;
-                    string name;
                     var entryLandblock = DatabaseManager.World.GetLandblockDescriptionsByLandblock((ushort)position.Landblock).FirstOrDefault();
-                    if (entryLandblock != null)
-                    {
-                        name = entryLandblock.Name;
-                        if (entryLandblock.MicroRegion != "")
-                            directions = $"{entryLandblock.Directions} {entryLandblock.Reference} in {entryLandblock.MicroRegion}";
-                        else if (entryLandblock.MacroRegion != "" && entryLandblock.MacroRegion != "Dereth")
-                            directions = $"{entryLandblock.Directions} {entryLandblock.Reference} in {entryLandblock.MacroRegion}";
-                        else
-                            directions = $"{entryLandblock.Directions} {entryLandblock.Reference}";
-                    }
+                    var region = !string.IsNullOrEmpty(entryLandblock?.MicroRegion) ? entryLandblock.MicroRegion : entryLandblock?.MacroRegion;
+
+                    string message;
+                    if (string.IsNullOrEmpty(region) || region == "Dereth")
+                        message = "You don't recognize the area this map shows.";
                     else
-                    {
-                        name = $"an unknown location({position.Landblock})";
-                        directions = "";
-                    }
+                        message = $"This map seems to show somewhere in {(region.StartsWith("The ") ? "the " + region.Substring(4) : region)}.";
 
-                    var useName = false;
-                    var prefix = " the";
-                    if (name != "")
-                    {
-                        if (directions.StartsWith($" in {name}"))
-                        {
-                            useName = false;
-                            prefix = "";
-                            directions = directions.Substring(3, directions.Length - 3);
-                        }
-                        else
-                        {
-                            prefix = " ";
-                            useName = true;
-                        }
-                    }
-
-                    var message = $"The treasure map points to{prefix}{(useName ? name : "")}{directions}.";
                     player.Session.Network.EnqueueSend(new GameMessageSystemChat(message, ChatMessageType.Broadcast));
 
                     player.EnqueueBroadcastMotion(new Motion(player.CurrentMotionState.Stance));
@@ -271,6 +252,8 @@ namespace ACE.Server.WorldObjects
                         player.Session.Network.EnqueueSend(new GameMessageSystemChat($"You cannot dig for treasure while in combat!", ChatMessageType.Broadcast));
                         return;
                     }
+
+                    player.LastTreasureDigTimestamp = Time.GetUnixTime();
 
                     if (!Damage.HasValue)
                         Damage = 0;
