@@ -70,7 +70,9 @@ namespace ACE.Server.WorldObjects
             var explorationList = DatabaseManager.World.GetExplorationSitesByLevelRange(minLevel, maxLevel, level);
 
             // the distance search is too slow for the world thread
-            var start = new ACE.Entity.Position(Location);
+            // the academy's exit is quest restricted, which the distance search doesn't take: measure from where it leads
+            var exit = fromAcademy ? CurrentLandblock?.GetWorldObjectsForPhysicsHandling().OfType<Portal>().FirstOrDefault()?.Destination : null;
+            var start = new ACE.Entity.Position(exit ?? Location);
             pendingExplorationAssignment = distances => AssignExplorationSites(explorationList, distances, sourceObject, fromAcademy);
             var sites = explorationList.Select(c => c.Landblock).ToList();
             Task.Run(() =>
