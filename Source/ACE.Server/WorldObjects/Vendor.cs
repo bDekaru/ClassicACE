@@ -226,6 +226,8 @@ namespace ACE.Server.WorldObjects
 
             wo.ExtraItemChecks();
 
+            SetShopSalvageProperties(wo);
+
             wo.CalculateObjDesc();
 
             //itemsForSale.Add(itemProfile, wo.Guid.Full);
@@ -589,6 +591,8 @@ namespace ACE.Server.WorldObjects
                     wo.GameplayModeIdentifierString = itemProfile.GameplayModeIdentifierString;
                 }
 
+                SetShopSalvageProperties(wo);
+
                 if ((wo.MaxStackSize ?? 0) > 0)
                 {
                     // stackable
@@ -607,6 +611,13 @@ namespace ACE.Server.WorldObjects
                 }
             }
             return results;
+        }
+
+        private void SetShopSalvageProperties(WorldObject wo)
+        {
+            var workmanship = GetProperty(PropertyInt.VendorSalvageWorkmanship);
+            if (workmanship != null && wo.ItemType == ItemType.TinkeringMaterial)
+                LootGenerationFactory.MutateShopSalvage(wo, workmanship.Value, GetProperty(PropertyInt.VendorSalvageBasePrice) ?? 1);
         }
 
         /// <summary>
@@ -746,7 +757,7 @@ namespace ACE.Server.WorldObjects
                 // detect rollover?
                 totalPrice += cost;
 
-                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && AlternateCurrency == null)
                 {
                     CreatureSkill appraisalSkill = player.GetCreatureSkill(Skill.Appraise);
                     if (appraisalSkill.AdvancementClass >= SkillAdvancementClass.Trained)

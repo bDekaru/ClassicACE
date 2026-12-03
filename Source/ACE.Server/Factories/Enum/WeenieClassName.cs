@@ -41891,6 +41891,7 @@ namespace ACE.Server.Factories.Enum
         blankExplorationContract = 50179,
         explorationContract = 50180,
         explorationMarker = 50181,
+        explorationScrip = 50346,
         pkTrophyLow = 50182,
         pkTrophyMid = 50183,
         pkTrophyHigh = 50184,

@@ -193,5 +193,35 @@ namespace ACE.Server.Factories.Tables.Wcids
             else
                 return 1.0f;
         }
+
+        private static readonly HashSet<WeenieClassName> ShopUtilityWcids = new HashSet<WeenieClassName>()
+        {
+            WeenieClassName.materialleather, WeenieClassName.materialsilk, WeenieClassName.materialivory, WeenieClassName.materialsandstone,
+            WeenieClassName.materialteak, WeenieClassName.materialebony, WeenieClassName.materialporcelain, WeenieClassName.materialsilver,
+            WeenieClassName.materialcopper, WeenieClassName.materialgold, WeenieClassName.materialpine, WeenieClassName.materiallinen,
+            WeenieClassName.materialmoonstone, WeenieClassName.materialpyreal, WeenieClassName.materialamber,
+        };
+
+        private static readonly HashSet<WeenieClassName> ShopRareWcids = new HashSet<WeenieClassName>()
+        {
+            WeenieClassName.materialperidot, WeenieClassName.materialyellowtopaz, WeenieClassName.materialzircon, WeenieClassName.materialcarnelian,
+            WeenieClassName.materialsmokyquartz, WeenieClassName.materialbloodstone, WeenieClassName.materialrosequartz, WeenieClassName.materialagate,
+            WeenieClassName.materiallapislazuli, WeenieClassName.materialredjade, WeenieClassName.materialcitrine, WeenieClassName.materiallavenderjade,
+            WeenieClassName.materialmalachite, WeenieClassName.materialhematite, WeenieClassName.materialazurite, WeenieClassName.materialsunstone,
+            WeenieClassName.materialblackopal, WeenieClassName.materialfireopal, WeenieClassName.materialtigereye,
+        };
+
+        /// <summary>
+        /// Price multiplier for salvage sold by vendors, independent of its loot value.
+        /// </summary>
+        public static int GetShopPriceMod(uint wcid)
+        {
+            if (ShopUtilityWcids.Contains((WeenieClassName)wcid))
+                return 1;
+            else if (ShopRareWcids.Contains((WeenieClassName)wcid))
+                return 5;
+            else
+                return 2;
+        }
     }
 }

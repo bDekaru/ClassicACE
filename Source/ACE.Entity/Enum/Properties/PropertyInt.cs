@@ -681,6 +681,8 @@ namespace ACE.Entity.Enum.Properties
         MaxReachedLevel                          = 10026,
         TinkerMaxCountOverride                   = 10027,
         TinkerWorkmanshipOverride                = 10028,
+        VendorSalvageWorkmanship                 = 10029,
+        VendorSalvageBasePrice                   = 10030,
     }
 
     public static class PropertyIntExtensions

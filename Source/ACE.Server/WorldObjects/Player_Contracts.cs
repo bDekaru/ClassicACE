@@ -340,14 +340,11 @@ namespace ACE.Server.WorldObjects
             {
                 Session.Network.EnqueueSend(new GameMessageSystemChat($"{sourceObject.Name} tells you, \"Here's your reward for the completed assignments:\"", ChatMessageType.Tell));
 
-                var rewardTier = Math.Clamp(RollTier(CalculateExtendedTier(Level ?? 1)) + 1, 1, 7);
-                int rewardAmount;
+                var rewardAmount = 0;
 
                 if (assignment1Complete)
                 {
-                    rewardAmount = ThreadSafeRandom.Next(3, 5);
-                    for (int i = 0; i < rewardAmount; i++)
-                        TryGiveRandomSalvage(sourceObject, rewardTier);
+                    rewardAmount += ThreadSafeRandom.Next(3, 5);
 
                     Exploration1LandblockId = 0;
                     Exploration1KillProgressTracker = 0;
@@ -357,9 +354,7 @@ namespace ACE.Server.WorldObjects
                 }
                 if (assignment2Complete)
                 {
-                    rewardAmount = ThreadSafeRandom.Next(3, 5);
-                    for (int i = 0; i < rewardAmount; i++)
-                        TryGiveRandomSalvage(sourceObject, rewardTier);
+                    rewardAmount += ThreadSafeRandom.Next(3, 5);
 
                     Exploration2LandblockId = 0;
                     Exploration2KillProgressTracker = 0;
@@ -369,9 +364,7 @@ namespace ACE.Server.WorldObjects
                 }
                 if (assignment3Complete)
                 {
-                    rewardAmount = ThreadSafeRandom.Next(3, 5);
-                    for (int i = 0; i < rewardAmount; i++)
-                        TryGiveRandomSalvage(sourceObject, rewardTier);
+                    rewardAmount += ThreadSafeRandom.Next(3, 5);
 
                     Exploration3LandblockId = 0;
                     Exploration3KillProgressTracker = 0;
@@ -379,6 +372,9 @@ namespace ACE.Server.WorldObjects
                     Exploration3Description = "";
                     Exploration3LandblockReached = false;
                 }
+
+                GiveFromEmote(sourceObject, (uint)Factories.Enum.WeenieClassName.explorationScrip, rewardAmount);
+                Session.Network.EnqueueSend(new GameMessageSystemChat($"{sourceObject.Name} tells you, \"Look for the Exploration Society Quartermasters, they will trade salvage for your scrip.\"", ChatMessageType.Tell));
             }
 
             if (sourceObject != null && ((hasAssignment1 && !assignment1Complete) || (hasAssignment2 && !assignment2Complete) || (hasAssignment3 && !assignment3Complete)))
@@ -440,24 +436,6 @@ namespace ACE.Server.WorldObjects
                 if (Exploration3KillProgressTracker == 0 && Exploration3MarkerProgressTracker == 0)
                     Session.Network.EnqueueSend(new GameMessageSystemChat("Your exploration assignment is now fulfilled!", ChatMessageType.Broadcast));
             }
-        }
-
-        public bool TryGiveRandomSalvage(WorldObject giver = null, int tier = 1, float qualityMod = 0.0f)
-        {
-            var salvage = LootGenerationFactory.CreateRandomLootObjects(tier, qualityMod, TreasureItemCategory.MundaneItem, TreasureItemType.Salvage);
-            var success = false;
-            if (salvage != null)
-            {
-                if (giver != null)
-                    success = TryCreateForGive(giver, salvage);
-                else
-                    success = TryCreateInInventoryWithNetworking(salvage, out _, true);
-            }
-
-            if (!success)
-                salvage.Destroy();
-
-            return success;
         }
     }
 }

@@ -7,6 +7,23 @@ namespace ACE.Server.Factories
 {
     public static partial class LootGenerationFactory
     {
+        /// <summary>
+        /// Turns a salvage weenie sold by a vendor with a set workmanship into a full bag,
+        /// its value being the price in the vendor's alternate currency.
+        /// </summary>
+        public static void MutateShopSalvage(WorldObject salvage, int workmanship, int basePrice)
+        {
+            const int numItemsInMaterial = 10;
+            var price = basePrice * SalvageWcids.GetShopPriceMod(salvage.WeenieClassId);
+
+            salvage.Name = "Salvage (100)";
+            salvage.Structure = 100;
+            salvage.ItemWorkmanship = workmanship * numItemsInMaterial;
+            salvage.NumItemsInMaterial = numItemsInMaterial;
+            salvage.StackUnitValue = price;
+            salvage.Value = price;
+        }
+
         private static void MutateSalvage(WorldObject salvage, int tier)
         {
             if (salvage.ItemType != ACE.Entity.Enum.ItemType.TinkeringMaterial)
