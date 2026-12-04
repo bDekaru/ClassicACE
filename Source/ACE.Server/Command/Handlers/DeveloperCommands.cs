@@ -4725,6 +4725,50 @@ namespace ACE.Server.Command.Handlers
             EndPathToWalk(walk, $"The route ended {gap:0.0}m from the destination.");
         }
 
+        [CommandHandler("exportnavmesh", AccessLevel.Developer, CommandHandlerFlag.RequiresWorld, "Writes the navmesh around you as mesh files for the test plugin to draw", "[radius] [agent size]")]
+        public static void HandleExportNavMesh(Session session, params string[] parameters)
+        {
+            var radius = 40f;
+            var agentSize = Pathfinder.PlayerAgentSize;
+
+            foreach (var parameter in parameters)
+            {
+                if (float.TryParse(parameter, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && float.IsFinite(value))
+                    radius = Math.Clamp(value, 1, 200);
+                else if (!Enum.TryParse(parameter, true, out agentSize) || !Enum.IsDefined(agentSize))
+                {
+                    CommandHandlerHelper.WriteOutputInfo(session, $"Unknown agent size {parameter}: {string.Join(", ", Enum.GetNames<AgentSize>())}.", ChatMessageType.Broadcast);
+                    return;
+                }
+            }
+
+            // the plugin reads these replies: it loads the meshes on "Navmesh export: <path>"
+            try
+            {
+                var location = session.Player.Location;
+                var manifest = Pathfinder.ExportMeshAround(location, agentSize, radius, out var polyCount, out var loadingTiles, out var unloadedTiles);
+
+                if (manifest == null)
+                {
+                    var status = Pathfinder.GetMeshLoadStatus(location, agentSize);
+                    CommandHandlerHelper.WriteOutputInfo(session, status == MeshLoadStatus.NotCovered || status == MeshLoadStatus.Empty || status == MeshLoadStatus.Failed
+                        ? $"No navmesh here ({status})."
+                        : "The navmesh here isn't loaded. Try again in a moment.", ChatMessageType.Broadcast);
+                    return;
+                }
+
+                var missing = (loadingTiles > 0 ? $", {loadingTiles} meshes still loading" : "")
+                    + (unloadedTiles > 0 ? $", {unloadedTiles} landblocks not loaded" : "");
+
+                CommandHandlerHelper.WriteOutputInfo(session, $"Navmesh export: {manifest}", ChatMessageType.Broadcast);
+                CommandHandlerHelper.WriteOutputInfo(session, $"Navmesh summary: {polyCount} {agentSize} polys within {radius:0}m{missing}.", ChatMessageType.Broadcast);
+            }
+            catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
+            {
+                CommandHandlerHelper.WriteOutputInfo(session, $"Navmesh export failed: {e.Message}", ChatMessageType.Broadcast);
+            }
+        }
+
         [CommandHandler("RebuildPathfinding", AccessLevel.Developer, CommandHandlerFlag.RequiresWorld, "Rebuilds the pathfinding meshes where you stand: the meshes of the building, cave or dungeon area you are in, or the outdoor meshes of your landblock when you are outside")]
         public static void HandleRebuildPathfinding(Session session, params string[] parameters)
         {
