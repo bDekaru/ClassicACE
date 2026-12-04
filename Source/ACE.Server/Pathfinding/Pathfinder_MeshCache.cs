@@ -107,6 +107,11 @@ namespace ACE.Server.Pathfinding
             public readonly int[] PassableOpeningComponents;
 
             /// <summary>
+            /// See FindComponentDrops.
+            /// </summary>
+            public readonly HashSet<(int from, int to)> ComponentDrops;
+
+            /// <summary>
             /// Loaded with a mesh, Loading for a placeholder, or Empty or Failed for a load that ended without one.
             /// </summary>
             public readonly MeshLoadStatus Status;
@@ -121,6 +126,7 @@ namespace ACE.Server.Pathfinding
                 Mesh = mesh;
                 PassableOpenings = passableOpenings.Select(d => d.opening).ToList();
                 PassableOpeningComponents = passableOpenings.Select(d => d.component).ToArray();
+                ComponentDrops = FindComponentDrops(mesh);
                 Status = MeshLoadStatus.Loaded;
             }
 

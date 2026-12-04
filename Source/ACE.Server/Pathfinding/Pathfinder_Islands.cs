@@ -239,6 +239,37 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
+        /// The pairs of mesh components (see FindComponents) where "to" can be reached from "from" over one or more
+        /// ledge drops; null if none.
+        /// </summary>
+        private static HashSet<(int from, int to)> FindComponentDrops(DtNavMesh mesh)
+        {
+            var tile = mesh.GetMaxTiles() > 0 ? mesh.GetTile(0) : null;
+            if (tile?.data?.header == null)
+                return null;
+
+            var component = FindComponents(mesh, tile).component;
+            var direct = FindLedgeDrops(mesh, tile)
+                .Where(d => d.from >= 0 && d.to >= 0 && component[d.from] != component[d.to])
+                .Select(d => (from: component[d.from], to: component[d.to]))
+                .ToHashSet();
+            if (direct.Count == 0)
+                return null;
+
+            var reaches = new HashSet<(int from, int to)>(direct);
+            for (var changed = true; changed;)
+            {
+                changed = false;
+                foreach (var (from, to) in reaches.ToList())
+                    foreach (var drop in direct)
+                        if (drop.from == to && reaches.Add((from, drop.to)))
+                            changed = true;
+            }
+
+            return reaches;
+        }
+
+        /// <summary>
         /// The connected components of a tile over its poly links, within the tile: the component of each poly (-1 for
         /// a ledge drop, which belongs to none), and for each component its area without opening aprons and whether it
         /// has opening apron polys.
@@ -295,8 +326,8 @@ namespace ACE.Server.Pathfinding
         /// <summary>
         /// The openings of a cell group an agent can get through on the group's mesh (built for that agent's size), from
         /// the opening aprons it has left (see OpeningApron), each with the mesh component its opening poly is in (see
-        /// FindComponents): two openings are connected inside the group only if they share one. Islands must be marked
-        /// first.
+        /// FindComponents): inside the group one opening leads to another only if they share one, or ledge drops lead
+        /// from the first's to the other's (see FindComponentDrops). Islands must be marked first.
         /// </summary>
         private static List<(CellGroupOpening opening, int component)> FindPassableOpenings(DtNavMesh mesh, CellGroup cellGroup, AgentSize agentSize)
         {
@@ -348,9 +379,11 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         /// <param name="components">The mesh component of each opening returned (see FindPassableOpenings), or null when
         /// that isn't known and every opening counts as connected</param>
-        private static List<CellGroupOpening> GetOpenings(MeshGroupKey key, CellGroup cellGroup, AgentSize agentSize, out int[] components)
+        /// <param name="drops">The mesh's component drops (see FindComponentDrops), or null</param>
+        private static List<CellGroupOpening> GetOpenings(MeshGroupKey key, CellGroup cellGroup, AgentSize agentSize, out int[] components, out HashSet<(int from, int to)> drops)
         {
             components = null;
+            drops = null;
 
             if (!Meshes.TryGetValue(GetMeshId(key.LandblockId, key.Index, agentSize), out var interiorMesh))
             {
@@ -362,6 +395,7 @@ namespace ACE.Server.Pathfinding
                 return cellGroup.Openings;
 
             components = interiorMesh.PassableOpeningComponents;
+            drops = interiorMesh.ComponentDrops;
             return interiorMesh.PassableOpenings;
         }
 

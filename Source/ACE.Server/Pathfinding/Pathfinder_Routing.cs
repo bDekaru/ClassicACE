@@ -442,14 +442,20 @@ namespace ACE.Server.Pathfinding
         /// mesh, the outdoor point (see GetOpeningOutsidePoint) on the outdoor mesh, whose opening apron reaches it.
         /// NearAt and FarAt are the same points in world coordinates. NearComponent and FarComponent are the mesh
         /// components of the opening at either end: on an interior side as FindPassableOpenings found them, outdoors the
-        /// outdoor area in front (see WorldGraph.GetOutdoorArea), -1 when not known.
+        /// outdoor area in front (see WorldGraph.GetOutdoorArea), -1 when not known. FarDrops are To's component drops
+        /// (see FindComponentDrops) the route may take, null outdoors.
         /// </summary>
-        private readonly record struct Crossing(MeshGroupKey From, MeshGroupKey To, Position Near, Vector3 NearAt, Position Far, Vector3 FarAt, int NearComponent, int FarComponent);
+        private readonly record struct Crossing(MeshGroupKey From, MeshGroupKey To, Position Near, Vector3 NearAt, Position Far, Vector3 FarAt, int NearComponent, int FarComponent, HashSet<(int from, int to)> FarDrops);
 
         /// <summary>
         /// True if two components (see Crossing) may be the same one: equal, or either not known.
         /// </summary>
         private static bool SameComponent(int a, int b) => a < 0 || b < 0 || a == b;
+
+        /// <summary>
+        /// True if a route on component from may get to component to: they may be the same one, or drops lead there.
+        /// </summary>
+        private static bool CanReachComponent(int from, int to, HashSet<(int from, int to)> drops) => SameComponent(from, to) || drops != null && drops.Contains((from, to));
 
         /// <summary>
         /// The crossings a route from the start's mesh group to the end's can take, by the group they leave, each with a
@@ -466,6 +472,8 @@ namespace ACE.Server.Pathfinding
         private static ILookup<MeshGroupKey, (Crossing crossing, float remaining)> PlanCrossings(WorldGraph graph, Position start, MeshGroupKey startGroup, Position end, MeshGroupKey endGroup, int endComponent, AgentSize agentSize, RouteProfile profile)
         {
             var detour = startGroup == endGroup;
+            // road routes never take ledge drops (see RoadRouteFilter)
+            var takesDrops = profile != RouteProfile.Road;
             var crossings = new List<Crossing>();
             var groups = new HashSet<MeshGroupKey> { startGroup, endGroup };
             if (detour && startGroup.IsOutdoor)
@@ -486,7 +494,9 @@ namespace ACE.Server.Pathfinding
                 landblockGroups.TouchingOpenings.TryGetValue(group.Index, out var touching);
                 var tileSummary = graph?.Summaries[group.LandblockId >> 16];
 
-                var openings = GetOpenings(group, cellGroup, agentSize, out var components);
+                var openings = GetOpenings(group, cellGroup, agentSize, out var components, out var drops);
+                if (!takesDrops)
+                    drops = null;
                 for (var d = 0; d < openings.Count; d++)
                 {
                     var opening = openings[d];
@@ -511,8 +521,8 @@ namespace ACE.Server.Pathfinding
 
                         var outsideAt = ToGlobal(group.LandblockId, GetOpeningOutsidePoint(opening, agentSize));
                         var outside = CreateOutdoorPosition(outsideAt);
-                        crossings.Add(new Crossing(group, MeshGroupKey.Outdoors, threshold, thresholdAt, outside, outsideAt, component, area));
-                        crossings.Add(new Crossing(MeshGroupKey.Outdoors, group, outside, outsideAt, threshold, thresholdAt, area, component));
+                        crossings.Add(new Crossing(group, MeshGroupKey.Outdoors, threshold, thresholdAt, outside, outsideAt, component, area, null));
+                        crossings.Add(new Crossing(MeshGroupKey.Outdoors, group, outside, outsideAt, threshold, thresholdAt, area, component, drops));
                         continue;
                     }
 
@@ -521,13 +531,15 @@ namespace ACE.Server.Pathfinding
                         if (!TryGetCellGroup(other, out var otherCellGroup))
                             continue;
 
-                        var otherOpenings = GetOpenings(other, otherCellGroup, agentSize, out var otherComponents);
+                        var otherOpenings = GetOpenings(other, otherCellGroup, agentSize, out var otherComponents, out var otherDrops);
+                        if (!takesDrops)
+                            otherDrops = null;
                         var otherIndex = otherOpenings.FindIndex(o => IsSameOpening(o, otherOpening));
                         if (otherIndex < 0)
                             continue;
 
                         var otherThreshold = new Position(otherOpening.CellId, otherOpening.Position, Quaternion.Identity);
-                        crossings.Add(new Crossing(group, other, threshold, thresholdAt, otherThreshold, ToGlobal(other.LandblockId, otherOpening.Position), component, otherComponents?[otherIndex] ?? -1));
+                        crossings.Add(new Crossing(group, other, threshold, thresholdAt, otherThreshold, ToGlobal(other.LandblockId, otherOpening.Position), component, otherComponents?[otherIndex] ?? -1, otherDrops));
 
                         if (groups.Add(other))
                             pending.Push(other);
@@ -601,8 +613,8 @@ namespace ACE.Server.Pathfinding
                     if (crossings[i].From == crossings[next].To && !(detour && crossings[next].To == endGroup && Vector3.Distance(crossings[i].FarAt, crossings[next].NearAt) >= SameOpeningDistance))
                         continue;
 
-                    // inside a group, only between openings on the same mesh component
-                    if (!SameComponent(crossings[i].FarComponent, crossings[next].NearComponent))
+                    // inside a group, only on to an opening on the same mesh component, or one drops lead to
+                    if (!CanReachComponent(crossings[i].FarComponent, crossings[next].NearComponent, crossings[i].FarDrops))
                         continue;
 
                     var through = nextRemaining + Vector3.Distance(crossings[i].NearAt, crossings[next].NearAt);
@@ -659,14 +671,14 @@ namespace ACE.Server.Pathfinding
         /// The crossings out of a group a leg from start could head for (see PlanCrossings): the most promising few by
         /// straight-line estimate of the whole route, best first, for FindRoute to compare by actual path length, in
         /// batches of MaxOpeningCandidates. None leads back onto a group's component the route has walked (visited, -1
-        /// for any of it): its estimate runs through that group's walls. Only openings on the start's mesh component are
-        /// used, -1 for any (see Crossing).
+        /// for any of it): its estimate runs through that group's walls. Only openings the start's mesh component leads to
+        /// are used, -1 for any (see Crossing and CanReachComponent).
         /// </summary>
-        private static List<(Crossing crossing, float remaining)> GetCrossingCandidates(ILookup<MeshGroupKey, (Crossing crossing, float remaining)> plan, Position start, int component, MeshGroupKey group, List<(MeshGroupKey group, int component)> visited, DoorRules? doors)
+        private static List<(Crossing crossing, float remaining)> GetCrossingCandidates(ILookup<MeshGroupKey, (Crossing crossing, float remaining)> plan, Position start, int component, HashSet<(int from, int to)> drops, MeshGroupKey group, List<(MeshGroupKey group, int component)> visited, DoorRules? doors)
         {
             var startAt = ToGlobal(start);
             var candidates = new List<(Crossing crossing, float remaining)>(MaxOpeningCandidates * MaxOpeningBatches);
-            var reachable = plan[group].Where(c => SameComponent(component, c.crossing.NearComponent) && !visited.Any(v => v.group == c.crossing.To && SameComponent(v.component, c.crossing.FarComponent)));
+            var reachable = plan[group].Where(c => CanReachComponent(component, c.crossing.NearComponent, drops) && !visited.Any(v => v.group == c.crossing.To && SameComponent(v.component, c.crossing.FarComponent)));
             if (doors is { BlockImpassable: true } blocking)
                 reachable = reachable.Where(c => GetCrossingDoors(c.crossing).All(door => CanPassDoor(door, blocking.CanOpenDoors)));
 
@@ -845,12 +857,13 @@ namespace ACE.Server.Pathfinding
             // as the end's (see PlanCrossings), the start's area only narrows the choice
             if (plan != null && !plan[group].Any(c => SameComponent(component, c.crossing.NearComponent)))
                 component = -1;
+            HashSet<(int from, int to)> drops = null;
 
             for (var i = 0; i < MaxRouteLegs; i++)
             {
                 // a detour starts in the end's group, and heads for the end only once it is back
                 var final = group == endGroup && (plan == null || i > 0);
-                var candidates = final ? null : GetCrossingCandidates(plan, current, component, group, visited, doors);
+                var candidates = final ? null : GetCrossingCandidates(plan, current, component, drops, group, visited, doors);
                 var targets = candidates?.Select(c => (c.crossing.Near, c.remaining)).ToList() ?? new List<(Position, float)> { (end, 0f) };
 
                 // a batch of targets at a time; if none reaches one, the partial route of the most promising batch stands
@@ -895,9 +908,15 @@ namespace ACE.Server.Pathfinding
 
                 // the group a detour starts in stays open, as the route comes back to it
                 if (group != endGroup)
+                {
                     visited.Add((group, crossing.NearComponent));
+                    // after a drop, the component the route came in on was walked too
+                    if (drops != null && component >= 0 && component != crossing.NearComponent)
+                        visited.Add((group, component));
+                }
                 current = crossing.Far;
                 component = crossing.FarComponent;
+                drops = crossing.FarDrops;
                 group = crossing.To;
             }
 
