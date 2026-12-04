@@ -2282,15 +2282,28 @@ namespace ACE.Server.Command.Handlers
         /// </summary>
         [CommandHandler("create", AccessLevel.Developer, CommandHandlerFlag.RequiresWorld, 1,
             "Creates an object or objects in the world.",
-            "<wcid or classname> (amount) (palette) (shade)\n" +
+            "<wcid or classname> (amount) (palette) (shade) (at <location>)\n" +
             "This will attempt to spawn the weenie you specify. If you include an amount to spawn, it will attempt to create that many of the object.\n" +
+            "at: spawns there instead of in front of you; map coordinates, or a cell and position as shown by @loc, e.g. at 0xA9B40019 [84.0 7.1 94.0]\n" +
             "Stackable items will spawn in stacks of their max stack size. All spawns will be limited by the physics engine placement, which may prevent the number you specify from actually spawning." +
             "Be careful with large numbers, especially with ethereal weenies.")]
         public static void HandleCreate(Session session, params string[] parameters)
         {
+            Position location = null;
+            var at = Array.FindIndex(parameters, p => p.Equals("at", StringComparison.OrdinalIgnoreCase));
+            if (at > 0)
+            {
+                if (!DeveloperCommands.TryParsePathToDestination(parameters[(at + 1)..], out location, out var error))
+                {
+                    session.Network.EnqueueSend(new GameMessageSystemChat(error, ChatMessageType.Broadcast));
+                    return;
+                }
+                parameters = parameters[..at];
+            }
+
             if (ParseCreateParameters(session, parameters, false, out Weenie weenie, out int numToSpawn, out int? palette, out float? shade, out _))
             {
-                TryCreateObject(session, weenie, numToSpawn, palette, shade);
+                TryCreateObject(session, weenie, numToSpawn, palette, shade, location: location);
             }
         }
 
@@ -2461,7 +2474,7 @@ namespace ACE.Server.Command.Handlers
         /// <summary>
         /// Attempts to spawn some # of weenies in the world for /create or /createliveops
         /// </summary>
-        private static void TryCreateObject(Session session, Weenie weenie, int numToSpawn, int? palette = null, float? shade = null, int? lifespan = null)
+        private static void TryCreateObject(Session session, Weenie weenie, int numToSpawn, int? palette = null, float? shade = null, int? lifespan = null, Position location = null)
         {
             var obj = CreateObjectForCommand(session, weenie);
 
@@ -2516,6 +2529,9 @@ namespace ACE.Server.Command.Handlers
 
                 if (lifespan != null)
                     w.Lifespan = lifespan;
+
+                if (location != null)
+                    w.Location = new Position(location);
 
                 w.EnterWorld();
             }

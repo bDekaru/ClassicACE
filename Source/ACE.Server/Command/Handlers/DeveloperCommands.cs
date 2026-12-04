@@ -4519,12 +4519,12 @@ namespace ACE.Server.Command.Handlers
         /// Parses map coordinates (42.1N 33.6E) or a cell and position as shown by @loc (0xA9B40019 [84.0 7.1 94.0],
         /// the brackets and a trailing rotation are optional).
         /// </summary>
-        private static bool TryParsePathToDestination(string[] parameters, out Position destination, out string error)
+        internal static bool TryParsePathToDestination(string[] parameters, out Position destination, out string error)
         {
             destination = null;
             error = null;
 
-            var first = parameters[0].ToLowerInvariant().TrimEnd(',');
+            var first = parameters.Length > 0 ? parameters[0].ToLowerInvariant().TrimEnd(',') : "";
             if (parameters.Length == 2 && (first.EndsWith("n") || first.EndsWith("s")))
                 return CommandParameterHelpers.TryParsePosition(parameters, out error, out destination);
 
