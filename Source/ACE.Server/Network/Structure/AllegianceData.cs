@@ -76,8 +76,8 @@ namespace ACE.Server.Network.Structure
                 if (!node.IsMonarch && node.Player.ExistedBeforeAllegianceXpChanges)
                     bitfield |= AllegianceIndex.MayPassupExperience;
 
-                gender = (Gender)player.Gender;
-                hg = (HeritageGroup)player.Heritage;
+                gender = (Gender)player.Gender.GetValueOrDefault();
+                hg = (HeritageGroup)player.Heritage.GetValueOrDefault();
                 rank = (ushort)node.Rank;
                 level = (uint)player.Level;
                 loyalty = (ushort)player.GetCurrentLoyalty();

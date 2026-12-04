@@ -67,8 +67,8 @@ namespace ACE.Server.Network.GameEvent.Events
                     Writer.Write((uint)0); //cpCached
                     Writer.Write((uint)0); //cpTithed
                     Writer.Write((uint)(AllegianceIndex.HasAllegianceAge | AllegianceIndex.HasPackedLevel | AllegianceIndex.LoggedIn)); //bitfield
-                    Writer.Write((byte)(Gender)player.Gender); //gender
-                    Writer.Write((byte)(HeritageGroup)player.Heritage); //hg
+                    Writer.Write((byte)(Gender)player.Gender.GetValueOrDefault()); //gender
+                    Writer.Write((byte)(HeritageGroup)player.Heritage.GetValueOrDefault()); //hg
                     Writer.Write((ushort)player.AllegianceRank); //rank
                     Writer.Write((uint)player.Level); //level
                     Writer.Write((ushort)player.GetCurrentLoyalty()); //loyalty

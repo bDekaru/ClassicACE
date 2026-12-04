@@ -590,7 +590,7 @@ namespace ACE.Server.WorldObjects
 
             Allegiance.AllegianceMotd = motd;
 
-            var rank = AllegianceTitle.GetTitle(HeritageGroup, (Gender)Gender, AllegianceNode.Rank);
+            var rank = AllegianceTitle.GetTitle(HeritageGroup, (Gender)Gender.GetValueOrDefault(), AllegianceNode.Rank);
             Allegiance.AllegianceMotdSetBy = $"{rank} {Name}";
 
             Allegiance.SaveBiotaToDatabase();
@@ -617,7 +617,7 @@ namespace ACE.Server.WorldObjects
 
             Allegiance.AllegianceMotd = null;
 
-            var rank = AllegianceTitle.GetTitle(HeritageGroup, (Gender)Gender, AllegianceNode.Rank);
+            var rank = AllegianceTitle.GetTitle(HeritageGroup, (Gender)Gender.GetValueOrDefault(), AllegianceNode.Rank);
             Allegiance.AllegianceMotdSetBy = $"{rank} {Name}";
 
             Allegiance.SaveBiotaToDatabase();

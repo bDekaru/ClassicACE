@@ -108,8 +108,6 @@ namespace ACE.Server.WorldObjects
                 {
                     log.Warn($"{Name} CombatMode: {CombatMode}, CurrentMotionState: {CurrentMotionState.Stance}.{CurrentMotionState.MotionState.ForwardCommand}, Physics: {(MotionStance)PhysicsObj.MovementManager.MotionInterpreter.InterpretedState.CurrentStyle}.{(MotionCommand)PhysicsObj.MovementManager.MotionInterpreter.InterpretedState.ForwardCommand}");
                     ApplyPhysicsMotion(new Motion(MotionStance.Magic));
-                    SendSpellCastingDoneEvent(WeenieError.YoureTooBusy, isCombatCasting);
-                    return;
                 }
             }
 
@@ -234,7 +232,10 @@ namespace ACE.Server.WorldObjects
                 if (PhysicsObj.MovementManager.MotionInterpreter.InterpretedState.TurnCommand == 0)
                     TurnTo_Magic(target);
                 else
+                {
+                    TurnTarget = target;
                     MagicState.PendingTurnRelease = true;
+                }
             }
         }
 
@@ -311,8 +312,6 @@ namespace ACE.Server.WorldObjects
                 {
                     log.Warn($"{Name} CombatMode: {CombatMode}, CurrentMotionState: {CurrentMotionState.Stance}.{CurrentMotionState.MotionState.ForwardCommand}, Physics: {(MotionStance)PhysicsObj.MovementManager.MotionInterpreter.InterpretedState.CurrentStyle}.{(MotionCommand)PhysicsObj.MovementManager.MotionInterpreter.InterpretedState.ForwardCommand}");
                     ApplyPhysicsMotion(new Motion(MotionStance.Magic));
-                    SendSpellCastingDoneEvent(WeenieError.YoureTooBusy, isCombatCasting);
-                    return;
                 }
             }
 
@@ -768,7 +767,10 @@ namespace ACE.Server.WorldObjects
                         if (PhysicsObj.MovementManager.MotionInterpreter.InterpretedState.TurnCommand == 0)
                             TurnTo_Magic(target);
                         else
+                        {
+                            TurnTarget = target;
                             MagicState.PendingTurnRelease = true;
+                        }
                     }
 
                     return;

@@ -596,13 +596,20 @@ namespace ACE.Server.WorldObjects
 
                 if (casterCheck || target == this || caster != target)
                 {
-                    var casterName = casterCheck ? "You" : caster.NameWithMaterial;
-                    var targetName = target.NameWithMaterial;
+                    var isCustomDM = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM;
+                    var casterName = casterCheck ? "You" : isCustomDM ? caster.NameWithMaterial : caster.Name;
+                    var targetName = isCustomDM ? target.NameWithMaterial : target.Name;
                     if (target == this)
                         targetName = casterCheck ? "yourself" : "you";
 
                     if(showMsg)
-                        player.SendChatMessage(player, $"{casterName} {(spell.IsQuickcastSpell ? "quickcast" : "cast")}{(casterCheck ? "" : "s")} {spell.NameWithMetaspellAdjectivesWithoutQuickcast} on {targetName}{suffix}.", ChatMessageType.Magic);
+                    {
+                        // outside CustomDM keep the retail line, which VTank parses to confirm the enchantment
+                        var message = isCustomDM
+                            ? $"{casterName} {(spell.IsQuickcastSpell ? "quickcast" : "cast")}{(casterCheck ? "" : "s")} {spell.NameWithMetaspellAdjectivesWithoutQuickcast} on {targetName}{suffix}."
+                            : $"{casterName} cast {spell.Name} on {targetName}{suffix}";
+                        player.SendChatMessage(player, message, ChatMessageType.Magic);
+                    }
                 }
             }
 

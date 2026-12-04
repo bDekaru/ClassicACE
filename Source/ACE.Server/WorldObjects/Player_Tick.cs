@@ -117,7 +117,7 @@ namespace ACE.Server.WorldObjects
                     houseRentWarnTimestamp = Time.GetFutureUnixTime(houseRentWarnInterval);
             }
 
-            if (currentUnixTime > vitaeTickTimestamp)
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && currentUnixTime > vitaeTickTimestamp)
             {
                 var vitae = EnchantmentManager.GetVitae();
 

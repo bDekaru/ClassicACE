@@ -887,6 +887,9 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public void ProcessItemsForPurchase(Player player, Dictionary<uint, WorldObject> items)
         {
+            // one queued task for all the deletes, so a large sale doesn't fill the serialized database queue
+            var biotaIdsToRemove = new List<uint>();
+
             foreach (var item in items.Values)
             {
                 var resellItem = true;
@@ -933,7 +936,9 @@ namespace ACE.Server.WorldObjects
                         // remove object from shard db, but keep a reference to it in memory
                         // for DestroyOnSell items, these will effectively be destroyed immediately
                         // for other items, if a player re-purchases, it will be added to the shard db again
-                        item.RemoveBiotaFromDatabase();
+                        if (item.BiotaOriginatedFromOrHasBeenSavedToDatabase())
+                            biotaIdsToRemove.Add(item.Biota.Id);
+                        item.RemoveBiotaFromDatabase(false);
                     }
                 }
                 else
@@ -941,6 +946,9 @@ namespace ACE.Server.WorldObjects
 
                 NumItemsBought++;
             }
+
+            if (biotaIdsToRemove.Count > 0)
+                DatabaseManager.Shard.RemoveBiotasInParallel(biotaIdsToRemove, null, null);
 
             ApproachVendor(player, VendorType.Sell);
         }

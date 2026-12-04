@@ -552,7 +552,7 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public static float GetCasterElementalDamageModifier(WorldObject weapon, Creature wielder, Creature target, DamageType damageType)
         {
-            if (wielder == null || !(weapon is Caster) || weapon.W_DamageType != damageType)
+            if (wielder == null || !(weapon is Caster) || (weapon.W_DamageType & damageType) == 0)
                 return 1.0f;
 
             var elementalDamageMod = weapon.ElementalDamageMod ?? 1.0f;
@@ -686,7 +686,7 @@ namespace ACE.Server.WorldObjects
                 return defaultModifier;
 
             // handle quest weapon fixed resistance cleaving
-            if (weapon.ResistanceModifierType != null && weapon.ResistanceModifierType == damageType)
+            if (weapon.ResistanceModifierType != null && (weapon.ResistanceModifierType & damageType) != 0)
             {
                 if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                     resistMod = 1.0f + (float)(weapon.ResistanceModifier ?? defaultModifier);       // 1.0 in the data, equivalent to a level 5 vuln

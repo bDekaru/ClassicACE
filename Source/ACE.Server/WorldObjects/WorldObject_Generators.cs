@@ -522,7 +522,9 @@ namespace ACE.Server.WorldObjects
 
         private double GetNextRegenerationTime(double generatorInitialDelay)
         {
-            if (RegenerationTimestamp != 0)
+            // CustomDM delays a generator's first start instead of its restarts
+            var startNow = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? RegenerationTimestamp != 0 : RegenerationTimestamp == 0;
+            if (startNow)
                 return Time.GetUnixTime();
 
             return Time.GetUnixTime() + generatorInitialDelay;

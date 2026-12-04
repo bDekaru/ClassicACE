@@ -252,55 +252,23 @@ namespace ACE.Server.WorldObjects
 
             var m_amount_before_extra = m_amount;
 
-            long extraNotSharedAmount = 0;
-
             if (m_amount < 0)
             {
                 log.Warn($"{Name}.EarnXP({amount}, {shareType})");
                 log.Warn($"modifier: {modifier}, enchantment: {enchantment}, m_amount: {m_amount}");
                 return;
             }
-            else
+
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && xpType == XpType.Kill
+                && CurrentLandblock != null && EventManager.HotDungeonLandblock == CurrentLandblock.Id.Raw >> 16)
             {
-                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                {
-                    float totalExtraXP = 0;
-                    float totalNotSharedExtraXP = 0;
-                    if (xpType == XpType.Quest || xpType == XpType.Exploration)
-                    {
-                        if (Level < (MaxReachedLevel ?? 1) && IsHardcore)
-                        {
-                            var extraXP = m_amount * (float)PropertyManager.GetDouble("relive_bonus_xp").Item;
-                            totalNotSharedExtraXP += extraXP;
+                var extraXP = m_amount * (float)PropertyManager.GetDouble("hot_dungeon_bonus_xp").Item;
+                m_amount += (long)Math.Round(extraXP);
 
-                            xpMessage = $"Relive Bonus: +{extraXP:N0}xp {xpMessage}";
-                        }
-                    }
-                    else if (xpType == XpType.Kill)
-                    {
-                        if (CurrentLandblock != null && EventManager.HotDungeonLandblock == CurrentLandblock.Id.Raw >> 16)
-                        {
-                            var extraXP = m_amount * (float)PropertyManager.GetDouble("hot_dungeon_bonus_xp").Item;
-                            totalExtraXP += extraXP;
-
-                            xpMessage = $"Hot Dungeon Bonus: +{extraXP:N0}xp {xpMessage}";
-                        }
-
-                        if (Level < (MaxReachedLevel ?? 1) && IsHardcore)
-                        {
-                            var extraXP = m_amount * (float)PropertyManager.GetDouble("relive_bonus_xp").Item;
-                            totalNotSharedExtraXP += extraXP;
-
-                            xpMessage = $"Relive Bonus: +{extraXP:N0}xp {xpMessage}";
-                        }
-                    }
-
-                    m_amount += (long)Math.Round(totalExtraXP);
-                    extraNotSharedAmount += (long)Math.Round(totalNotSharedExtraXP);
-                }
+                xpMessage = $"Hot Dungeon Bonus: +{extraXP:N0}xp {xpMessage}";
             }
 
-            GrantXP(m_amount, xpType, shareType, xpMessage, extraNotSharedAmount);
+            GrantXP(m_amount, xpType, shareType, xpMessage);
 
             if (xpType == XpType.Kill && CurrentLandblock != null)
             {
@@ -355,7 +323,7 @@ namespace ACE.Server.WorldObjects
         /// <param name="amount">The amount of XP to grant to the player</param>
         /// <param name="xpType">The source of the XP being granted</param>
         /// <param name="shareable">If TRUE, this XP can be shared with fellowship members</param>
-        public void GrantXP(long amount, XpType xpType, ShareType shareType = ShareType.All, string xpMessage = "", long extraNotSharedAmount = 0, string sourceString = "")
+        public void GrantXP(long amount, XpType xpType, ShareType shareType = ShareType.All, string xpMessage = "", string sourceString = "")
         {
             if (GameplayMode == GameplayModes.Limbo)
             {
@@ -375,12 +343,22 @@ namespace ACE.Server.WorldObjects
             {
                 // this will divy up the XP, and re-call this function
                 // with ShareType.Fellowship removed
-                Fellowship.SplitXp((ulong)amount, xpType, shareType, this, xpMessage, extraNotSharedAmount);
+                Fellowship.SplitXp((ulong)amount, xpType, shareType, this, xpMessage);
                 return;
             }
 
+            // Applied after the fellowship split and kept out of the allegiance passup and item XP: it belongs to this player alone.
+            long reliveBonus = 0;
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && IsHardcore && Level < (MaxReachedLevel ?? 1)
+                && (xpType == XpType.Kill || xpType == XpType.Quest || xpType == XpType.Exploration || xpType == XpType.Fellowship))
+            {
+                reliveBonus = (long)Math.Round(amount * PropertyManager.GetDouble("relive_bonus_xp").Item);
+                if (reliveBonus > 0)
+                    xpMessage = $"Relive Bonus: +{reliveBonus:N0}xp {xpMessage}";
+            }
+
             // Make sure UpdateXpAndLevel is done on this players thread
-            EnqueueAction(new ActionEventDelegate(() => UpdateXpAndLevel(amount + extraNotSharedAmount, xpType, xpMessage, sourceString)));
+            EnqueueAction(new ActionEventDelegate(() => UpdateXpAndLevel(amount + reliveBonus, xpType, xpMessage, sourceString)));
 
             //Update XP tracking info
             try
@@ -391,7 +369,7 @@ namespace ACE.Server.WorldObjects
                     XpTrackerTotalXp = 0;
                 }
 
-                XpTrackerTotalXp += amount + extraNotSharedAmount;
+                XpTrackerTotalXp += amount + reliveBonus;
             }
             catch (Exception ex)
             {
@@ -503,6 +481,9 @@ namespace ACE.Server.WorldObjects
 
         private void HandleVitaeOnLogin(double currentUnixTime)
         {
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
+                return;
+
             vitaeTickTimestamp = currentUnixTime + vitaeTickInterval + 10;
 
             var vitae = EnchantmentManager.GetVitae();
