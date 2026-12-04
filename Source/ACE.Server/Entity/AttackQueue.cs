@@ -1,14 +1,15 @@
 using System.Collections.Generic;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
+using ACE.Common.Logging;
 using ACE.Server.WorldObjects;
 
 namespace ACE.Server.Entity
 {
     public class AttackQueue
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public Player Player;
 
@@ -33,7 +34,7 @@ namespace ACE.Server.Entity
 
             if (!PowerAccuracy.TryPeek(out var powerAccuracy))
             {
-                //log.Error($"{Player.Name}.AttackQueue.Fetch() - empty queue");
+                //log.LogError($"{Player.Name}.AttackQueue.Fetch() - empty queue");
                 return 0.5f;
             }
             return powerAccuracy;

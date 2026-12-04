@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using ACE.DatLoader;
 using ACE.DatLoader.FileTypes;
 using ACE.Entity;
@@ -88,7 +90,7 @@ namespace ACE.Server.Pathfinding
                     }
                     catch (Exception e)
                     {
-                        log.Warn($"Pathfinder: could not fingerprint the {what} of 0x{landblockId:X8} for reachability: {e}");
+                        log.LogWarning($"Pathfinder: could not fingerprint the {what} of 0x{landblockId:X8} for reachability: {e}");
                         return (ReachabilityMethod.Unchecked, 0);
                     }
                 }
@@ -126,7 +128,7 @@ namespace ACE.Server.Pathfinding
             manifest.DatIdentity = datIdentity;
             manifest.Save(ReachabilityManifestPath);
 
-            log.Info($"Pathfinder: reachability manifest updated, {changed} outdoor or interior inputs changed{(worldChanged ? " (new world key)" : "")}");
+            log.LogInformation($"Pathfinder: reachability manifest updated, {changed} outdoor or interior inputs changed{(worldChanged ? " (new world key)" : "")}");
             return manifest;
         }
 
@@ -489,7 +491,7 @@ namespace ACE.Server.Pathfinding
 
             var center = GetGraphSpot(summaries, interiors, ReachabilityCenter);
             if (summaries[center.Landblock] != null && center.Piece == TileSummary.NoPiece)
-                log.Warn($"Pathfinder: reachability center 0x{ReachabilityCenter.Cell:X8} {ReachabilityCenter.Pos} is on no walkable piece, so it seeds nothing");
+                log.LogWarning($"Pathfinder: reachability center 0x{ReachabilityCenter.Cell:X8} {ReachabilityCenter.Pos} is on no walkable piece, so it seeds nothing");
 
             // only landblocks with cells can be dungeons; one whose dat can't be read refuses recall, the safe side
             var dungeon = new bool[summaries.Length];
@@ -504,7 +506,7 @@ namespace ACE.Server.Pathfinding
                 }
                 catch (Exception e)
                 {
-                    log.Warn($"Pathfinder: reading landblock {i:X4} for its dungeon flags failed, so recall is refused there: {e.Message}");
+                    log.LogWarning($"Pathfinder: reading landblock {i:X4} for its dungeon flags failed, so recall is refused there: {e.Message}");
                     (dungeon[i], dungeonInterior[i]) = (true, true);
                 }
             }

@@ -7,7 +7,8 @@ using DotRecast.Core.Numerics;
 using DotRecast.Detour;
 using DotRecast.Recast;
 using DotRecast.Recast.Geom;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 namespace ACE.Server.Pathfinding.Geometry
 {
@@ -17,7 +18,7 @@ namespace ACE.Server.Pathfinding.Geometry
     /// </summary>
     public static class NavMeshBuilder
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// The coarsest detail height error a tile retries with (see BuildTile): all six tiles that hit the limit build at 4 m.
@@ -148,7 +149,7 @@ namespace ACE.Server.Pathfinding.Geometry
                 // logged only now: logging from inside the writer, under the console's lock, could deadlock with the
                 // console appender
                 foreach (var message in messages)
-                    log.Info($"[RECAST] {name}: {message}");
+                    log.LogInformation($"[RECAST] {name}: {message}");
             }
         }
 

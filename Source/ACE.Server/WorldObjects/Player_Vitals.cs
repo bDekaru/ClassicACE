@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
 
+using Microsoft.Extensions.Logging;
+
 using ACE.DatLoader;
 using ACE.Entity;
 using ACE.Entity.Enum;
@@ -21,7 +23,7 @@ namespace ACE.Server.WorldObjects
         {
             if (!Vitals.TryGetValue(vital, out var creatureVital))
             {
-                log.Warn($"{Name}.HandleActionRaiseVital({vital}, {amount}) - invalid vital");
+                log.LogWarning($"{Name}.HandleActionRaiseVital({vital}, {amount}) - invalid vital");
                 Session.Network.EnqueueSend(new GameMessagePrivateUpdateVital(this, creatureVital));
                 return false;
             }
@@ -36,7 +38,7 @@ namespace ACE.Server.WorldObjects
                 ChatPacket.SendServerMessage(Session, $"You do not have enough experience to raise your {vital.ToSentence()}.", ChatMessageType.Broadcast);
                 Session.Network.EnqueueSend(new GameMessagePrivateUpdateVital(this, creatureVital));
 
-                //log.Warn($"{Name}.HandleActionRaiseVital({vital}, {amount}) - amount > AvailableExperience ({AvailableExperience})");
+                //log.LogWarning($"{Name}.HandleActionRaiseVital({vital}, {amount}) - amount > AvailableExperience ({AvailableExperience})");
                 return false;
             }
 
@@ -74,7 +76,7 @@ namespace ACE.Server.WorldObjects
             // ensure vital is not already max rank
             if (creatureVital.IsMaxRank)
             {
-                log.Warn($"{Name}.SpendVitalXp({creatureVital.Vital}, {amount}) - player tried to raise vital beyond max rank");
+                log.LogWarning("{Name}.SpendVitalXp({Vital}, {Amount}) - player tried to raise vital beyond max rank", Name, creatureVital.Vital, amount);
                 return false;
             }
 
@@ -84,7 +86,7 @@ namespace ACE.Server.WorldObjects
 
             if (amount > amountToEnd)
             {
-                log.Warn($"{Name}.SpendVitalXp({creatureVital.Vital}, {amount}) - player tried to raise vital beyond {amountToEnd} experience");
+                log.LogWarning("{Name}.SpendVitalXp({Vital}, {Amount}) - player tried to raise vital beyond {AmountToEnd} experience", Name, creatureVital.Vital, amount, amountToEnd);
                 return false;   // returning error here, instead of setting amount to amountToEnd
             }
 
@@ -92,7 +94,7 @@ namespace ACE.Server.WorldObjects
             // spend xp on vital
             if (!SpendXP(amount, sendNetworkUpdate))
             {
-                log.Warn($"{Name}.SpendVitalXp({creatureVital.Vital}, {amount}) - SpendXP failed");
+                log.LogWarning("{Name}.SpendVitalXp({Vital}, {Amount}) - SpendXP failed", Name, creatureVital.Vital, amount);
                 return false;
             }
 

@@ -1,6 +1,6 @@
+using Microsoft.Extensions.Logging;
 
-using log4net;
-
+using ACE.Common.Logging;
 using ACE.Entity;
 using ACE.Entity.Enum;
 using ACE.Server.Network;
@@ -10,12 +10,12 @@ namespace ACE.Server.Command.Handlers
 {
     internal static class CommandHandlerHelper
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// This will determine where a command handler should output to, the console or a client session.<para />
         /// If the session is null, the output will be sent to the console. If the session is not null, and the session.Player is in the world, it will be sent to the session.<para />
-        /// Messages sent to the console will be sent using log.Info()
+        /// Messages sent to the console will be sent using log.LogInformation()
         /// </summary>
         public static void WriteOutputInfo(Session session, string output, ChatMessageType chatMessageType = ChatMessageType.Broadcast)
         {
@@ -25,13 +25,13 @@ namespace ACE.Server.Command.Handlers
                     ChatPacket.SendServerMessage(session, output, chatMessageType);
             }
             else
-                log.Info(output);
+                log.LogInformation("{Message:l}", output);
         }
 
         /// <summary>
         /// This will determine where a command handler should output to, the console or a client session.<para />
         /// If the session is null, the output will be sent to the console. If the session is not null, and the session.Player is in the world, it will be sent to the session.<para />
-        /// Messages sent to the console will be sent using log.Debug()
+        /// Messages sent to the console will be sent using log.LogDebug()
         /// </summary>
         public static void WriteOutputDebug(Session session, string output, ChatMessageType chatMessageType = ChatMessageType.Broadcast)
         {
@@ -41,13 +41,13 @@ namespace ACE.Server.Command.Handlers
                     ChatPacket.SendServerMessage(session, output, chatMessageType);
             }
             else
-                log.Debug(output);
+                log.LogDebug("{Message:l}", output);
         }
 
         /// <summary>
         /// This will determine where a command handler should output to, the console or a client session.<para />
         /// If the session is null, the output will be sent to the console. If the session is not null, and the session.Player is in the world, it will be sent to the session.<para />
-        /// Messages sent to the console will be sent using log.Debug()
+        /// Messages sent to the console will be sent using log.LogDebug()
         /// </summary>
         public static void WriteOutputError(Session session, string output, ChatMessageType chatMessageType = ChatMessageType.Broadcast)
         {
@@ -57,13 +57,13 @@ namespace ACE.Server.Command.Handlers
                     ChatPacket.SendServerMessage(session, output, chatMessageType);
             }
             else
-                log.Error(output);
+                log.LogError("{Message:l}", output);
         }
 
         /// <summary>
         /// This will determine where a command handler should output to, the console or a client session.<para />
         /// If the session is null, the output will be sent to the console. If the session is not null, and the session.Player is in the world, it will be sent to the session.<para />
-        /// Messages sent to the console will be sent using log.Debug()
+        /// Messages sent to the console will be sent using log.LogDebug()
         /// </summary>
         public static void WriteOutputWarn(Session session, string output, ChatMessageType chatMessageType = ChatMessageType.Broadcast)
         {
@@ -73,7 +73,7 @@ namespace ACE.Server.Command.Handlers
                     ChatPacket.SendServerMessage(session, output, chatMessageType);
             }
             else
-                log.Warn(output);
+                log.LogWarning(output);
         }
 
         /// <summary>

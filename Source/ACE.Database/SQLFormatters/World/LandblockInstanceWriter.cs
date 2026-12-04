@@ -8,14 +8,15 @@ using ACE.Entity;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 using static System.Collections.Specialized.BitVector32;
 
 namespace ACE.Database.SQLFormatters.World
 {
     public class LandblockInstanceWriter : SQLWriter
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// Default is formed from: (input.ObjCellId >> 16).ToString("X4")
@@ -166,7 +167,7 @@ namespace ACE.Database.SQLFormatters.World
                 if (weenie == null)
                 {
                     var landblockId = value.ObjCellId >> 16;
-                    log.Warn($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId:X4}: LandblockInstance has entry to unknown weenieClassId: {value.WeenieClassId}");
+                    log.LogWarning($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId:X4}: LandblockInstance has entry to unknown weenieClassId: {value.WeenieClassId}");
                 }
                 else
                 {
@@ -224,7 +225,7 @@ namespace ACE.Database.SQLFormatters.World
                                             content += $"({entry.WeenieClassId})";
 
                                             var landblockId = value.ObjCellId >> 16;
-                                            log.Warn($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId}:{parentWeenieName}: Generator has entry to unknown weenieClassId: {entry.WeenieClassId}");
+                                            log.LogWarning($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId}:{parentWeenieName}: Generator has entry to unknown weenieClassId: {entry.WeenieClassId}");
                                         }
                                     }
                                 }
@@ -268,7 +269,7 @@ namespace ACE.Database.SQLFormatters.World
                                         content += $"({entry.WeenieClassId})";
 
                                         var landblockId = value.ObjCellId >> 16;
-                                        log.Warn($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId}:{parentWeenieName}: CreateList has entry to unknown weenieClassId: {entry.WeenieClassId}");
+                                        log.LogWarning($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId}:{parentWeenieName}: CreateList has entry to unknown weenieClassId: {entry.WeenieClassId}");
                                     }
                                 }
                             }
@@ -321,7 +322,7 @@ namespace ACE.Database.SQLFormatters.World
                                             generated += $"({entry.WeenieClassId})";
 
                                             var landblockId = value.ObjCellId >> 16;
-                                            log.Warn($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId}:{parentWeenieName}: Generator has entry to unknown weenieClassId: {entry.WeenieClassId}");
+                                            log.LogWarning($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId}:{parentWeenieName}: Generator has entry to unknown weenieClassId: {entry.WeenieClassId}");
                                         }
                                     }
                                 }
@@ -365,7 +366,7 @@ namespace ACE.Database.SQLFormatters.World
                                         generated += $"({entry.WeenieClassId})";
 
                                         var landblockId = value.ObjCellId >> 16;
-                                        log.Warn($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId}:{parentWeenieName}: CreateList has entry to unknown weenieClassId: {entry.WeenieClassId}");
+                                        log.LogWarning($"[LANDBLOCKINSTANCEWRITER] Landblock {landblockId}:{parentWeenieName}: CreateList has entry to unknown weenieClassId: {entry.WeenieClassId}");
                                     }
                                 }
                             }

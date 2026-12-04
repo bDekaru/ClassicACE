@@ -9,13 +9,14 @@ using ACE.Database.Models.World;
 using ACE.Database.SQLFormatters.World;
 using System;
 using ACE.Entity;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 namespace ACE.Adapter.GDLE
 {
     public static class GDLELoader
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public static bool TryLoadLandblock(string file, out Models.Landblock result)
         {
@@ -212,12 +213,12 @@ namespace ACE.Adapter.GDLE
                     if (landblockIdShifted == 0)
                     {
                         var landblockIdFixed = landblock.key << 16;
-                        log.Warn($"[GDLELOADER-WORLDSPAWNS] landblockId 0x{landblockIdFixed.ToString("x8")}({landblockIdFixed}) was mistakenly set to 0x{landblockId.ToString("x8")}({landblockId})");
+                        log.LogWarning($"[GDLELOADER-WORLDSPAWNS] landblockId 0x{landblockIdFixed.ToString("x8")}({landblockIdFixed}) was mistakenly set to 0x{landblockId.ToString("x8")}({landblockId})");
                     }
 
                     if((landblock.value.weenies == null || landblock.value.weenies.Count == 0) && (landblock.value.links == null || landblock.value.links.Count == 0))
                     {
-                        log.Warn($"[GDLELOADER-WORLDSPAWNS] landblockId 0x{landblockIdShifted.ToString("x8")}({landblockIdShifted}) is empty.");
+                        log.LogWarning($"[GDLELOADER-WORLDSPAWNS] landblockId 0x{landblockIdShifted.ToString("x8")}({landblockIdShifted}) is empty.");
                     }
                 }
 

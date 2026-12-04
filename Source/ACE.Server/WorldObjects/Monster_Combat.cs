@@ -2,6 +2,9 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
 using ACE.Database;
 using ACE.DatLoader;
@@ -188,7 +191,7 @@ namespace ACE.Server.WorldObjects
                         // max iterations to melee?
                         if (it >= 10)
                         {
-                            //log.Warn($"{Name} ({Guid}) reached max iterations");
+                            //log.LogWarning($"{Name} ({Guid}) reached max iterations");
                             CurrentAttackType = CombatType.Melee;
 
                             var powerupTime = (float)(PowerupTime ?? 1.0f);
@@ -489,7 +492,7 @@ namespace ACE.Server.WorldObjects
                 if (weenie == null)
                 {
                     // should never happen?
-                    log.Error($"Monster_Combat.GetBodyParts({wcid}) - unknown wcid");
+                    log.LogError("Monster_Combat.GetBodyParts({Wcid}) - unknown wcid", wcid);
                     return null;
                 }
 
@@ -499,8 +502,8 @@ namespace ACE.Server.WorldObjects
                 }
                 catch (Exception e)
                 {
-                    log.Error(e);
-                    log.Error($"Monster_Combat.GetBodyParts({wcid}) - bad data for wcid {wcid}");
+                    log.LogError(e, "{Message:l}", e.Message);
+                    log.LogError("Monster_Combat.GetBodyParts({Wcid}) - bad data for wcid {Wcid}", wcid, wcid);
                     return null;
                 }
 		        BPTableCache[wcid] = bpTable;

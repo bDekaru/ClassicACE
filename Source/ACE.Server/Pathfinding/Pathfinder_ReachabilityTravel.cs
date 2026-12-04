@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using ACE.Database;
 using ACE.Database.Models.World;
 using ACE.Entity;
@@ -65,7 +67,7 @@ namespace ACE.Server.Pathfinding
         {
             var watch = Stopwatch.StartNew();
             var sources = LoadTravelSources();
-            log.Info($"Pathfinder: {sources.Count} travel sources for reachability loaded in {watch.Elapsed.TotalSeconds:F1} s");
+            log.LogInformation($"Pathfinder: {sources.Count} travel sources for reachability loaded in {watch.Elapsed.TotalSeconds:F1} s");
             return sources;
         }, LazyThreadSafetyMode.PublicationOnly);
 
@@ -82,7 +84,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Error($"Pathfinder: loading the travel links for reachability failed, the graph has none until the next build: {e}");
+                log.LogError($"Pathfinder: loading the travel links for reachability failed, the graph has none until the next build: {e}");
                 return new List<TravelLink>();
             }
 

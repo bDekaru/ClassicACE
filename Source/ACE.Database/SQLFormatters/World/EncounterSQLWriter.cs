@@ -6,13 +6,14 @@ using ACE.Database.Models.World;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 namespace ACE.Database.SQLFormatters.World
 {
     public class EncounterSQLWriter : SQLWriter
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// Default is formed from: input.Landblock.ToString("X4")
@@ -57,7 +58,7 @@ namespace ACE.Database.SQLFormatters.World
                 var weenie = DatabaseManager.World.GetCachedWeenie(input[i].WeenieClassId);
                 if (weenie == null)
                 {
-                    log.Warn($"[ENCOUNTERSSQLWRITER] Landblock {input[i].Landblock:X4}: Encounter has entry to unknown weenieClassId: {input[i].WeenieClassId}");
+                    log.LogWarning($"[ENCOUNTERSSQLWRITER] Landblock {input[i].Landblock:X4}: Encounter has entry to unknown weenieClassId: {input[i].WeenieClassId}");
                 }
                 else if (TreasureDeath != null)
                 {

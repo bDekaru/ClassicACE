@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
 using ACE.Common;
+using ACE.Common.Logging;
 using ACE.Database;
 using ACE.Entity;
 using ACE.Entity.Enum;
@@ -23,7 +24,7 @@ namespace ACE.Server.WorldObjects
 {
     public class House : WorldObject
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         // TODO now that the new biota model uses a dictionary for this, see if we can remove this duplicate dictionary
         public Dictionary<ObjectGuid, bool> Guests;
@@ -98,7 +99,7 @@ namespace ACE.Server.WorldObjects
             if (SlumLord == null)
             {
                 //Console.WriteLine($"No slumlord found for {Name} ({Guid})");
-                log.Warn($"[HOUSE] No slumlord found for {Name} ({Guid})");
+                log.LogWarning("[HOUSE] No slumlord found for {Name} ({Guid})", Name, Guid);
             }
             else
             {
@@ -392,7 +393,7 @@ namespace ACE.Server.WorldObjects
                 if (player == null)
                 {
                     //Console.WriteLine($"{Name}.BuildGuests(): couldn't find guest {kvp.Key:X8}");
-                    log.Warn($"[HOUSE] {Name}.BuildGuests(): couldn't find guest {kvp.Key:X8}");
+                    log.LogWarning("[HOUSE] {Name}.BuildGuests(): couldn't find guest {Key:X8}", Name, kvp.Key);
 
                     // character has been deleted -- automatically remove?
                     deleted.Add(kvp.Key);
@@ -431,7 +432,7 @@ namespace ACE.Server.WorldObjects
             if (existingStorage == null)
             {
                 //Console.WriteLine($"{Name}.FindGuest({guest.Guid}): couldn't find {guest.Name}");
-                log.Warn($"[HOUSE] {Name}.FindGuest({guest.Guid}): couldn't find {guest.Name}");
+                log.LogWarning("[HOUSE] {Name}.FindGuest({Guid}): couldn't find {GuestName}", Name, guest.Guid, guest.Name);
 
                 return;
             }
@@ -471,7 +472,7 @@ namespace ACE.Server.WorldObjects
                 if (player == null)
                 {
                     //Console.WriteLine($"{Name}.ClearPermissions(): couldn't find {guest}");
-                    log.Warn($"[HOUSE] {Name}.ClearPermissions(): couldn't find {guest}");
+                    log.LogWarning("[HOUSE] {Name}.ClearPermissions(): couldn't find {Guest}", Name, guest);
                     continue;
                 }
                 RemoveGuest(player);
@@ -590,7 +591,7 @@ namespace ACE.Server.WorldObjects
                             _rootGuid = new ObjectGuid(rootGuid);
                         else
                         {
-                            log.Error($"House.RootGuid - couldn't find root guid for house guid {Guid}");
+                            log.LogError($"House.RootGuid - couldn't find root guid for house guid {Guid}");
                             _rootGuid = Guid;
                         }
                     }

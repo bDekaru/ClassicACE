@@ -28,6 +28,10 @@ bld/
 # Visual Studio / Visual Studio Code
 .vs/
 .vscode/
+
+# Claude Code per-user settings
+.claude/settings.local.json
+
 # Uncomment if you have tasks that create the project's static files in wwwroot
 #wwwroot/
 
@@ -299,6 +303,7 @@ AppVeyor/
 # ACEmulator specific files
 [Cc]onfig.js
 log4net.config
+serilog.json
 Database/tools/password.txt
 docker.env
 docker-compose.yml

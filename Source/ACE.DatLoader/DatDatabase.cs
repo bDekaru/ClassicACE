@@ -3,15 +3,16 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
+using ACE.Common.Logging;
 using ACE.DatLoader.FileTypes;
 
 namespace ACE.DatLoader
 {
     public class DatDatabase
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(typeof(DatDatabase));
 
         private const uint DAT_HEADER_OFFSET = 0x140;
 
@@ -131,10 +132,10 @@ namespace ACE.DatLoader
 
             if ((fileId & 0xFFFF) == 0xFFFE) // These are LandBlockInfo objects. Not every landblock has extra info (buildings, etc..)
             {
-                //log.DebugFormat("Unable to find object_id {0:X8} in {1}", fileId, Enum.GetName(typeof(DatDatabaseType), Header.DataSet));
+                //log.LogDebug("Unable to find object_id {0:X8} in {1}", fileId, Enum.GetName(typeof(DatDatabaseType), Header.DataSet));
             }
             else
-                log.InfoFormat("Unable to find object_id {0:X8} in {1}", fileId, Enum.GetName(typeof(DatDatabaseType), Header.DataSet));
+                log.LogInformation("Unable to find object_id {FileId:X8} in {Name}", fileId, Enum.GetName(typeof(DatDatabaseType), Header.DataSet));
 
             return null;
         }
@@ -187,12 +188,12 @@ namespace ACE.DatLoader
             if (iteration.TotalIterations > 0)
             {
                 if (iteration.Ints.Count > 1)
-                    log.Error($"{FilePath} contains an incomplete dat file!");
+                    log.LogError("{FilePath} contains an incomplete dat file!", FilePath);
                 return iteration.TotalIterations;
             }
             else
             {
-                log.Error($"Unable to read iteration from {FilePath}");
+                log.LogError("Unable to read iteration from {FilePath}", FilePath);
                 return 0;
             }
         }

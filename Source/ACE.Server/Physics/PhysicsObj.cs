@@ -3,7 +3,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
+using ACE.Common.Logging;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Server.Entity.Actions;
@@ -19,8 +22,6 @@ using ACE.Server.Physics.Hooks;
 using ACE.Server.Physics.Managers;
 using ACE.Server.WorldObjects;
 
-using log4net;
-
 using Landblock = ACE.Server.Physics.Common.Landblock;
 using ObjectGuid = ACE.Entity.ObjectGuid;
 
@@ -31,7 +32,7 @@ namespace ACE.Server.Physics
     /// </summary>
     public class PhysicsObj
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public uint ID;
         public ObjectGuid ObjID;
@@ -718,14 +719,14 @@ namespace ACE.Server.Physics
             {
                 //var qdid = new QualifiedDataID(0x22, setup.DefaultSTableID);
                 //SoundTable = (SoundTable)DBObj.Get(qdid);
-                //log.Warn($"PhysicsObj has DefaultSTableID, (SoundTable)DBObj.Get(qdid) not implemented yet, qdid = new QualifiedDataID(0x22, {setup.DefaultSTableID});");
+                //log.LogWarning($"PhysicsObj has DefaultSTableID, (SoundTable)DBObj.Get(qdid) not implemented yet, qdid = new QualifiedDataID(0x22, {setup.DefaultSTableID});");
             }
 
             if (setup._dat.DefaultScriptTable != 0)
             {
                 //    var qdid = new QualifiedDataID(0x2C, setup.DefaultPhsTableID);
                 //    PhysicsScriptTable = (PhysicsScriptTable)DBObj.Get(qdid);
-                //log.Warn($"PhysicsObj has DefaultPhsTableID, (PhysicsScriptTable)DBObj.Get(qdid) not implemented yet, qdid = new QualifiedDataID(0x2C, {setup.DefaultPhsTableID});");
+                //log.LogWarning($"PhysicsObj has DefaultPhsTableID, (PhysicsScriptTable)DBObj.Get(qdid) not implemented yet, qdid = new QualifiedDataID(0x2C, {setup.DefaultPhsTableID});");
             }
 
             if (State.HasFlag(PhysicsState.Static))
@@ -1210,7 +1211,7 @@ namespace ACE.Server.Physics
                 transition.InitSphere(1, PhysicsGlobals.DummySphere, 1.0f);
 
             var result = SetPositionInternal(setPos, transition);
-            transition.CleanupTransition();
+            Transition.Release(transition);
 
             return result;
         }
@@ -1369,7 +1370,7 @@ namespace ACE.Server.Physics
 
                 // ideally CellArray.LoadCells = false would be passed to find_cell_list to prevent it from even attempting to load an unloaded neighboring landblock
 
-                log.DebugFormat("{0} ({1:X8}) AddPhysicsObj() - {2}) resulted in {3}, discarding", Name, ID, pos.ShortLoc(), transition.SpherePath.CurPos.ShortLoc());
+                log.LogDebug("{Name} ({ID:X8}) AddPhysicsObj() - {PosShortLoc}) resulted in {CurPosShortLoc}, discarding", Name, ID, pos.ShortLoc(), transition.SpherePath.CurPos.ShortLoc());
                 return SetPositionError.NoValidPosition;
             }
 
@@ -1483,7 +1484,7 @@ namespace ACE.Server.Physics
                         var groundZ = landblock.GetZ(newPos.Frame.Origin) + 0.05f;
 
                         if (Math.Abs(newPos.Frame.Origin.Z - groundZ) > ScatterThreshold_Z)
-                            log.DebugFormat("{0} ({1:X8}).SetScatterPositionInternal() - tried to spawn outdoor object @ {2} ground Z {3} (diff: {4}), investigate ScatterThreshold_Z", Name, ID, newPos, groundZ, newPos.Frame.Origin.Z - groundZ);
+                            log.LogDebug("{Name} ({ID:X8}).SetScatterPositionInternal() - tried to spawn outdoor object @ {NewPos} ground Z {GroundZ} (diff: {HeightAboveGround}), investigate ScatterThreshold_Z", Name, ID, newPos, groundZ, newPos.Frame.Origin.Z - groundZ);
                         else
                             newPos.Frame.Origin.Z = groundZ;
 
@@ -1699,6 +1700,11 @@ namespace ACE.Server.Physics
 
         public int InitialUpdates;
 
+        private Position scratchNewPos;
+
+        /// <summary>
+        /// Returns the transition of this step, if one was made. The caller owns it and passes it to Transition.Release when done.
+        /// </summary>
         public Transition UpdateObjectInternal(double quantum)
         {
             Transition transit = null;
@@ -1710,7 +1716,8 @@ namespace ACE.Server.Physics
                 set_ethereal(false, false);
 
             JumpedThisFrame = false;
-            var newPos = new Position(Position.ObjCellID);
+            var newPos = scratchNewPos ??= new Position();
+            newPos.ObjCellID = Position.ObjCellID;
             UpdatePositionInternal(quantum, ref newPos.Frame);
 
             if (PartArray != null && PartArray.GetNumSphere() != 0)
@@ -1733,7 +1740,7 @@ namespace ACE.Server.Physics
 
                     if (GetBlockDist(Position, newPos) > 1)
                     {
-                        log.Warn($"WARNING: failed transition for {Name} from {Position} to {newPos}");
+                        log.LogWarning("WARNING: failed transition for {Name} from {Position} to {NewPos}", Name, Position, newPos);
                         return null;
                     }
 
@@ -1750,9 +1757,9 @@ namespace ACE.Server.Physics
                     else
                     {
                         if (IsPlayer)
-                            log.DebugFormat("{0} ({1:X8}).UpdateObjectInternal({2}) - failed transition from {3} to {4}", Name, ID, quantum, Position, newPos);
+                            log.LogDebug("{Name} ({ID:X8}).UpdateObjectInternal({Quantum}) - failed transition from {Position} to {NewPos}", Name, ID, quantum, Position, newPos);
                         else if (transit != null && transit.SpherePath.CurCell == null)
-                            log.Warn($"{Name} ({ID:X8}).UpdateObjectInternal({quantum}) - avoided CurCell=null from {Position} to {newPos}");
+                            log.LogWarning("{Name} ({ID:X8}).UpdateObjectInternal({Quantum}) - avoided CurCell=null from {Position} to {NewPos}", Name, ID, quantum, Position, newPos);
 
                         // CustomDM: a creature that stops sliding against something must not keep the slide.
                         //
@@ -1844,7 +1851,7 @@ namespace ACE.Server.Physics
             //UpdatePhysicsInternal((float)quantum, ref offsetFrame);
             if (GetBlockDist(Position, RequestPos) > 1)
             {
-                log.Warn($"WARNING: failed transition for {Name} from {Position} to {RequestPos}");
+                log.LogWarning("WARNING: failed transition for {Name} from {Position} to {RequestPos}", Name, Position, RequestPos);
                 return false;
             }
 
@@ -1855,9 +1862,10 @@ namespace ACE.Server.Physics
             {
                 CachedVelocity = Position.GetOffset(transit.SpherePath.CurPos) / (float)quantum;
                 SetPositionInternal(transit);
+                Transition.Release(transit);
             }
             else
-                log.DebugFormat("{0}.UpdateObjectInternalServer({1}) - failed transition from {2} to {3}", Name, quantum, Position, RequestPos);
+                log.LogDebug("{Name}.UpdateObjectInternalServer({Quantum}) - failed transition from {Position} to {RequestPos}", Name, quantum, Position, RequestPos);
 
             if (DetectionManager != null) DetectionManager.CheckDetection();
 
@@ -1948,7 +1956,7 @@ namespace ACE.Server.Physics
                     offsetFrame.Origin *= 0.0f;     // OnWalkable getting reset?
             }
             if (PositionManager != null)
-                PositionManager.AdjustOffset(offsetFrame, quantum);
+                PositionManager.AdjustOffset(ref offsetFrame, quantum);
 
             newFrame = AFrame.Combine(Position.Frame, offsetFrame);
 
@@ -2105,7 +2113,7 @@ namespace ACE.Server.Physics
             }
             if (State.HasFlag(PhysicsState.HasDefaultAnim))
             {
-                AFrame empty = null;
+                AFrame empty = default;
                 PartArray.Update(deltaTime, ref empty);
                 Position.Frame.Rotate(Omega);
                 UpdatePartsInternal();
@@ -2286,7 +2294,9 @@ namespace ACE.Server.Physics
                 trans.InitSphere(1, PhysicsGlobals.DummySphere, Scale);
 
             trans.InitPath(CurCell, Position, Position);
-            return trans.CheckCollisions(obj);
+            var result = trans.CheckCollisions(obj);
+            Transition.Release(trans);
+            return result;
         }
 
         public bool check_contact(bool contact)
@@ -2477,6 +2487,14 @@ namespace ACE.Server.Physics
             // handle known players
             foreach (var player in ObjMaint.GetKnownPlayersValues())
             {
+                // A player's PhysicsObj only holds a weak reference to its WorldObject. Once that has been collected the player is gone for good,
+                // so drop the entry rather than test its visibility. A live player's WorldObject is always strongly referenced, even mid-teleport.
+                if (player.WeenieObj.WorldObject == null)
+                {
+                    ObjMaint.RemoveStalePlayer(player);
+                    continue;
+                }
+
                 var added = player.handle_visible_obj(this);
 
                 if (added)
@@ -2567,7 +2585,7 @@ namespace ACE.Server.Physics
             for (var i = 0; i < cellArray.Cells.Count; i++)
             //foreach (var cell in checkCells)
             {
-                var cell = cellArray.Cells.Values.ElementAt(i);
+                var cell = cellArray.GetCellAt(i);
                 if (cell == null) continue;
 
                 PartArray.calc_cross_cells_static(cell, cellArray);
@@ -2884,9 +2902,9 @@ namespace ACE.Server.Physics
             if (CurCell == null || obj.CurCell == null)
             {
                 if (CurCell == null)
-                    log.Warn($"{Name}.handle_visible_obj({obj.Name}): CurCell null");
+                    log.LogWarning("{Name}.handle_visible_obj({ObjName}): CurCell null", Name, obj.Name);
                 else
-                    log.Warn($"{Name}.handle_visible_obj({obj.Name}): obj.CurCell null");
+                    log.LogWarning("{Name}.handle_visible_obj({ObjName}): obj.CurCell null", Name, obj.Name);
 
                 return false;
             }
@@ -3360,7 +3378,7 @@ namespace ACE.Server.Physics
 
         public void report_collision_end(bool forceEnd)
         {
-            if (CollisionTable == null) return;
+            if (CollisionTable == null || CollisionTable.Count == 0) return;
 
             var ends = new List<uint>();
 
@@ -4173,8 +4191,11 @@ namespace ACE.Server.Physics
                 trans.CollisionInfo.FramesStationaryFall = 1;
 
             var validPos = trans.FindValidPosition();
-            trans.CleanupTransition();
-            if (!validPos) return null;
+            if (!validPos)
+            {
+                Transition.Release(trans);
+                return null;
+            }
             return trans;
         }
 
@@ -4258,7 +4279,7 @@ namespace ACE.Server.Physics
             while (deltaTime > maxQuantum)
             {
                 PhysicsTimer_CurrentTime += maxQuantum;
-                UpdateObjectInternal(maxQuantum);
+                Transition.Release(UpdateObjectInternal(maxQuantum));
                 deltaTime -= maxQuantum;
 
                 maxQuantum = GetMaxQuantum();
@@ -4267,7 +4288,7 @@ namespace ACE.Server.Physics
             if (deltaTime > PhysicsGlobals.MinQuantum)
             {
                 PhysicsTimer_CurrentTime += deltaTime;
-                UpdateObjectInternal(deltaTime);
+                Transition.Release(UpdateObjectInternal(deltaTime));
             }
 
             UpdateTime = PhysicsTimer_CurrentTime;
@@ -4435,7 +4456,7 @@ namespace ACE.Server.Physics
 
                 if (GetBlockDist(Position, RequestPos) > 1)
                 {
-                    log.Warn($"WARNING: failed transition for {Name} from {Position} to {RequestPos}");
+                    log.LogWarning($"WARNING: failed transition for {Name} from {Position} to {RequestPos}");
                     success = false;
                 }
 
@@ -4445,6 +4466,7 @@ namespace ACE.Server.Physics
                 while (deltaTime > PhysicsGlobals.MaxQuantum)
                 {
                     PhysicsTimer_CurrentTime += PhysicsGlobals.MaxQuantum;
+                    Transition.Release(transit);
                     transit = UpdateObjectInternal(PhysicsGlobals.MaxQuantum);
                     deltaTime -= PhysicsGlobals.MaxQuantum;
                 }
@@ -4452,6 +4474,7 @@ namespace ACE.Server.Physics
                 if (deltaTime > PhysicsGlobals.MinQuantum)
                 {
                     PhysicsTimer_CurrentTime += deltaTime;
+                    Transition.Release(transit);
                     transit = UpdateObjectInternal(deltaTime);
                 }
 
@@ -4503,7 +4526,11 @@ namespace ACE.Server.Physics
                         //if (player != null)
                         //    player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Force position - distance: {dist.ToString("0.00")} Transit was null: {transit == null}", ChatMessageType.Broadcast));
                     }
+
+                    Transition.Release(fullTransition);
                 }
+
+                Transition.Release(transit);
             }
 
             UpdateTime = PhysicsTimer_CurrentTime;

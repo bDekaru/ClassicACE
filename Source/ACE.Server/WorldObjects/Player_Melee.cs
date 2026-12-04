@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using ACE.Common;
+
+using Microsoft.Extensions.Logging;
+
 using ACE.DatLoader.Entity.AnimationHooks;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
@@ -53,11 +56,11 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public void HandleActionTargetedMeleeAttack(uint targetGuid, uint attackHeight, float powerLevel)
         {
-            //log.Info($"-");
+            //log.LogInformation($"-");
 
             if (CombatMode != CombatMode.Melee)
             {
-                log.Warn($"{Name}.HandleActionTargetedMeleeAttack({targetGuid:X8}, {attackHeight}, {powerLevel}) - CombatMode mismatch {CombatMode}, LastCombatMode {LastCombatMode}");
+                log.LogWarning("{Name}.HandleActionTargetedMeleeAttack({TargetGuid:X8}, {AttackHeight}, {PowerLevel}) - CombatMode mismatch {CombatMode}, LastCombatMode {LastCombatMode}", Name, targetGuid, attackHeight, powerLevel, CombatMode, LastCombatMode);
 
                 if (LastCombatMode == CombatMode.Melee)
                     CombatMode = CombatMode.Melee;
@@ -107,7 +110,7 @@ namespace ACE.Server.WorldObjects
 
             if (target == null)
             {
-                //log.DebugFormat("{0}.HandleActionTargetedMeleeAttack({1:X8}, {2}, {3}) - couldn't find target guid", Name, targetGuid, AttackHeight, powerLevel);
+                //log.LogDebug("{0}.HandleActionTargetedMeleeAttack({1:X8}, {2}, {3}) - couldn't find target guid", Name, targetGuid, AttackHeight, powerLevel);
                 OnAttackDone();
                 return;
             }
@@ -115,7 +118,7 @@ namespace ACE.Server.WorldObjects
             var creatureTarget = target as Creature;
             if (creatureTarget == null)
             {
-                log.Warn($"{Name}.HandleActionTargetedMeleeAttack({targetGuid:X8}, {AttackHeight}, {powerLevel}) - target guid not creature");
+                log.LogWarning("{Name}.HandleActionTargetedMeleeAttack({TargetGuid:X8}, {AttackHeight}, {PowerLevel}) - target guid not creature", Name, targetGuid, AttackHeight, powerLevel);
                 OnAttackDone();
                 return;
             }
@@ -133,7 +136,7 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            //log.Info($"{Name}.HandleActionTargetedMeleeAttack({targetGuid:X8}, {attackHeight}, {powerLevel})");
+            //log.LogInformation($"{Name}.HandleActionTargetedMeleeAttack({targetGuid:X8}, {attackHeight}, {powerLevel})");
 
             MeleeTarget = creatureTarget;
             AttackTarget = MeleeTarget;
@@ -197,14 +200,14 @@ namespace ACE.Server.WorldObjects
                 // turn / move to required
                 if (GetCharacterOption(CharacterOption.UseChargeAttack))
                 {
-                    //log.Info($"{Name}.MoveTo({target.Name})");
+                    //log.LogInformation($"{Name}.MoveTo({target.Name})");
 
                     // charge attack
                     ChargeTo(target);
                 }
                 else
                 {
-                    //log.Info($"{Name}.CreateMoveToChain({target.Name})");
+                    //log.LogInformation($"{Name}.CreateMoveToChain({target.Name})");
 
                     CreateMoveToChain(target, (success) =>
                     {
@@ -292,7 +295,7 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public void Attack(WorldObject target, int attackSequence, bool subsequent = false)
         {
-            //log.Info($"{Name}.Attack({target.Name}, {attackSequence})");
+            //log.LogInformation($"{Name}.Attack({target.Name}, {attackSequence})");
 
             HasPerformedActionsSinceLastMovementUpdate = true;
 
@@ -372,7 +375,7 @@ namespace ACE.Server.WorldObjects
 
             if (numStrikes != attackFrames.Count)
             {
-                //log.Warn($"{Name}.GetAttackFrames(): MotionTableId: {MotionTableId:X8}, MotionStance: {CurrentMotionState.Stance}, Motion: {GetSwingAnimation()}, AttackFrames.Count({attackFrames.Count}) != NumStrikes({numStrikes})");
+                //log.LogWarning($"{Name}.GetAttackFrames(): MotionTableId: {MotionTableId:X8}, MotionStance: {CurrentMotionState.Stance}, Motion: {GetSwingAnimation()}, AttackFrames.Count({attackFrames.Count}) != NumStrikes({numStrikes})");
                 numStrikes = attackFrames.Count;
             }
 

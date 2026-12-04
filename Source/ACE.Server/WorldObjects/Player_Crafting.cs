@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Server.Entity;
@@ -152,13 +154,13 @@ namespace ACE.Server.WorldObjects
                 var item = GetInventoryItem(itemGuid);
                 if (item == null)
                 {
-                    //log.DebugFormat("[CRAFTING] {0}.HandleSalvaging({1:X8}): couldn't find inventory item", Name, itemGuid);
+                    //log.LogDebug("[CRAFTING] {0}.HandleSalvaging({1:X8}): couldn't find inventory item", Name, itemGuid);
                     continue;
                 }
 
                 if (item.MaterialType == null)
                 {
-                    log.Warn($"[CRAFTING] {Name}.HandleSalvaging({item.Name}): no material type");
+                    log.LogWarning("[CRAFTING] {Name}.HandleSalvaging({ItemName}): no material type", Name, item.Name);
                     continue;
                 }
 

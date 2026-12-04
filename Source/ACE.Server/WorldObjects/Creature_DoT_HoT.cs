@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
@@ -25,7 +27,7 @@ namespace ACE.Server.WorldObjects
         {
             if (vitalType != DamageType.Health && vitalType != DamageType.Stamina && vitalType != DamageType.Mana)
             {
-                log.WarnFormat($"ApplyHoT() {source?.Name} tried to add non-vital HoT: {vitalType}");
+                log.LogWarning($"ApplyHoT() {source?.Name} tried to add non-vital HoT: {vitalType}");
                 return;
             }
 

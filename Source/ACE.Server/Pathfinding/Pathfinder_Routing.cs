@@ -2,6 +2,8 @@
 // This code is based on Trevis' pathfinding proof of concept at https://gitlab.com/trevis/ace.mods.pathfinding/-/tree/master
 //
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Entity;
 using ACE.Server.Pathfinding.Geometry;
 using ACE.Server.Pathfinding.Reachability;
@@ -756,7 +758,7 @@ namespace ACE.Server.Pathfinding
             catch (Exception e)
             {
                 // routes then treat these openings as leading outside, rather than failing on every query
-                log.Error($"Pathfinder: failed to find the touching openings of landblock 0x{landblockId:X8}: {e}");
+                log.LogError($"Pathfinder: failed to find the touching openings of landblock 0x{landblockId:X8}: {e}");
             }
 
             return touching;
@@ -806,7 +808,7 @@ namespace ACE.Server.Pathfinding
             catch (Exception e)
             {
                 // creatures call this from their ticks: a failed search is no route, rather than an exception that ends the server
-                log.Error($"Pathfinder: failed to find a route from {start.ToLOCString()} to {end.ToLOCString()}: {e}");
+                log.LogError($"Pathfinder: failed to find a route from {start.ToLOCString()} to {end.ToLOCString()}: {e}");
 
                 reachesEnd = false;
                 return null;
@@ -828,7 +830,7 @@ namespace ACE.Server.Pathfinding
             catch (Exception e)
             {
                 // the direct search's partial route still stands
-                log.Error($"Pathfinder: failed to find a detour from {start.ToLOCString()} to {end.ToLOCString()}: {e}");
+                log.LogError($"Pathfinder: failed to find a detour from {start.ToLOCString()} to {end.ToLOCString()}: {e}");
                 return null;
             }
         }

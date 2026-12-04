@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
 using ACE.Entity.Enum;
 using ACE.Entity.Models;
@@ -304,7 +306,7 @@ namespace ACE.Server.WorldObjects
                 var addSpells = spells.Except(prevSpells);
 
                 if (addSpells.Count() != 0)
-                    log.Error($"{Name}.DequipItemFromSet({item.Name}) -- last item in set dequipped, but addSpells still contains {string.Join(", ", addSpells.Select(i => i.Name))} -- this shouldn't happen!");
+                    log.LogError($"{Name}.DequipItemFromSet({item.Name}) -- last item in set dequipped, but addSpells still contains {string.Join(", ", addSpells.Select(i => i.Name))} -- this shouldn't happen!");
             }
 
             EquipDequipItemFromSet(item, spells, prevSpells, surrogateItem);
@@ -448,7 +450,7 @@ namespace ACE.Server.WorldObjects
                     return target is Lifestone;
             }
 
-            log.Error($"VerifyNonComponentTargetType({spell.Id} - {spell.Name}, {target.Name}) - unexpected NonComponentTargetType {spell.NonComponentTargetType}");
+            log.LogError($"VerifyNonComponentTargetType({spell.Id} - {spell.Name}, {target.Name}) - unexpected NonComponentTargetType {spell.NonComponentTargetType}");
             return false;
         }
     }

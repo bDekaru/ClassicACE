@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
 using ACE.Common;
+using ACE.Common.Logging;
 using ACE.DatLoader;
 using ACE.DatLoader.FileTypes;
 using ACE.Entity;
@@ -26,7 +27,7 @@ namespace ACE.Server.WorldObjects
 
         public PetDevice P_PetDevice;
 
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public uint? PetDevice
         {
@@ -206,7 +207,7 @@ namespace ACE.Server.WorldObjects
 
             if (P_PetOwner?.PhysicsObj == null)
             {
-                log.Error($"{Name} ({Guid}).SlowTick() - P_PetOwner: {P_PetOwner}, P_PetOwner.PhysicsObj: {P_PetOwner?.PhysicsObj}");
+                log.LogError("{Name} ({Guid}).SlowTick() - P_PetOwner: {P_PetOwner}, P_PetOwner.PhysicsObj: {PhysicsObj}", Name, Guid, P_PetOwner, P_PetOwner?.PhysicsObj);
                 Destroy();
                 return;
             }

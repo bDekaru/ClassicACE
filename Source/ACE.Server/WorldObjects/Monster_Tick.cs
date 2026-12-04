@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
 using ACE.Entity;
 using ACE.Entity.Enum;
@@ -180,7 +182,7 @@ namespace ACE.Server.WorldObjects
                 {
                     // NextMoveTime is when the attack was due to end, so OnMotionDone (or the end of the missile attack's own chain) should have ended it
                     // by now. This is a failsafe that lets the creature attack again.
-                    log.Warn($"[Monster_Tick] 0x{Guid.Full:X8} {Name}: Fixed stuck IsAttacking.");
+                    log.LogWarning($"[Monster_Tick] 0x{Guid.Full:X8} {Name}: Fixed stuck IsAttacking.");
                     EndAttack();
                 }
             }
@@ -269,7 +271,7 @@ namespace ACE.Server.WorldObjects
             if (IsSwitchingWeapons && ACE.Server.Entity.Timers.RunningTime > SwitchWeaponsStartTime + MaxSwitchWeaponsTime)
             {
                 // a creature that is switching weapons does nothing else until EndSwitchWeapons runs: this is a failsafe for it never running
-                log.Warn($"[Monster_Tick] 0x{Guid.Full:X8} {Name}: Fixed stuck IsSwitchingWeapons.");
+                log.LogWarning($"[Monster_Tick] 0x{Guid.Full:X8} {Name}: Fixed stuck IsSwitchingWeapons.");
                 EndSwitchWeapons();
             }
 
@@ -384,7 +386,7 @@ namespace ACE.Server.WorldObjects
                     if (IsEmoting && !HasPendingAnimations && (ExpectedEmoteEndTime + 5) < currentUnixTime)
                     {
                         // In rare cases it seems OnMotionDone for an emote never gets triggered. This is a failsafe that gets the creature moving again.
-                        log.Warn($"[Monster_Tick] 0x{Guid.Full:X8} {Name}: Fixed stuck IsEmoting.");
+                        log.LogWarning($"[Monster_Tick] 0x{Guid.Full:X8} {Name}: Fixed stuck IsEmoting.");
                         EndEmoting();
                     }
 

@@ -1,5 +1,7 @@
 using System;
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
 using ACE.Common.Extensions;
 using ACE.Database.Models.Shard;
@@ -163,7 +165,7 @@ namespace ACE.Server.WorldObjects
 
             RestoreDotsAndHots();
 
-            log.DebugFormat("[LOGIN] Account {0} entered the world with character {1} (0x{2}) at {3}.", Account.AccountName, Name, Guid, DateTime.Now.ToCommonString());
+            log.LogDebug("[LOGIN] Account {0} entered the world with character {1} (0x{2}) at {3}.", Account.AccountName, Name, Guid, DateTime.Now.ToCommonString());
         }
 
         public void SendTurbineChatChannels(bool breakAllegiance = false)
@@ -278,7 +280,7 @@ namespace ACE.Server.WorldObjects
                         if ((p.IsHardcore || Session.Player.IsHardcore) && !p.IsAdmin)
                         {
                             var rejectionReason = "Multiple Hardcore: " + p.Name + " and " + Session.Player.Name;
-                            log.InfoFormat("Login Request from {0} rejected. {1}", Session.EndPointC2S.Address.ToString(), rejectionReason);
+                            log.LogInformation("Login Request from {0} rejected. {1}", Session.EndPointC2S.Address.ToString(), rejectionReason);
                             Session.SendCharacterError(CharacterError.Logon);
                             return; // no need to finish the list of sessions
                         }

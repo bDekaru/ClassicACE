@@ -2,6 +2,8 @@
 // This code is based on Trevis' pathfinding proof of concept at https://gitlab.com/trevis/ace.mods.pathfinding/-/tree/master
 //
 
+using Microsoft.Extensions.Logging;
+
 using ACE.DatLoader;
 using ACE.Entity;
 using ACE.Server.Entity;
@@ -438,7 +440,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Warn($"Pathfinder: discarding unreadable mesh file {meshPath}: {e.Message}");
+                log.LogWarning($"Pathfinder: discarding unreadable mesh file {meshPath}: {e.Message}");
                 TryDeleteFile(meshPath);
                 meshData = null;
                 return false;
@@ -458,7 +460,7 @@ namespace ACE.Server.Pathfinding
             mesh = CreateTileMesh(meshData);
             if (mesh == null)
             {
-                log.Warn($"Pathfinder: discarding mesh file {meshPath}: mesh init failed");
+                log.LogWarning($"Pathfinder: discarding mesh file {meshPath}: mesh init failed");
                 TryDeleteFile(meshPath);
                 return false;
             }
@@ -504,7 +506,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Warn($"Pathfinder: could not delete {path}: {e.Message}");
+                log.LogWarning($"Pathfinder: could not delete {path}: {e.Message}");
             }
         }
 
@@ -527,7 +529,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Warn($"Pathfinder: could not save {path}: {e.Message}");
+                log.LogWarning($"Pathfinder: could not save {path}: {e.Message}");
                 if (File.Exists(tempPath))
                     TryDeleteFile(tempPath);
                 return false;
@@ -554,7 +556,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Warn($"Pathfinder: could not clean up the old files of mesh {meshPath}: {e.Message}");
+                log.LogWarning($"Pathfinder: could not clean up the old files of mesh {meshPath}: {e.Message}");
             }
         }
 
@@ -567,7 +569,7 @@ namespace ACE.Server.Pathfinding
             var mesh = CreateTileMesh(data);
             if (mesh == null)
             {
-                log.Warn($"Pathfinder: could not initialize the built mesh 0x{meshId:X8}");
+                log.LogWarning($"Pathfinder: could not initialize the built mesh 0x{meshId:X8}");
                 return null;
             }
 
@@ -601,7 +603,7 @@ namespace ACE.Server.Pathfinding
                 }
                 catch (Exception e)
                 {
-                    log.Warn($"Pathfinder: mesh build failed: {e}");
+                    log.LogWarning($"Pathfinder: mesh build failed: {e}");
                 }
                 finally
                 {
@@ -672,7 +674,7 @@ namespace ACE.Server.Pathfinding
                     // sealed rooms and orphan cells often have nothing walkable; that is expected, so only debug logging
                     if (geoms is null)
                     {
-                        log.Debug($"Pathfinder: no geometry for cell group {group} ({cellGroup.Cells.Count} cells) at {location}");
+                        log.LogDebug($"Pathfinder: no geometry for cell group {group} ({cellGroup.Cells.Count} cells) at {location}");
                         foreach (var (_, meshId, placeholder) in toLoad)
                             MarkEmpty(meshId, placeholder);
                         return;
@@ -698,7 +700,7 @@ namespace ACE.Server.Pathfinding
                         }
                         catch (Exception e)
                         {
-                            log.Warn($"Pathfinder: could not load the {agentSize} mesh for cell group {group} at {location}, rebuilding it: {e.Message}");
+                            log.LogWarning($"Pathfinder: could not load the {agentSize} mesh for cell group {group} at {location}, rebuilding it: {e.Message}");
                         }
 
                         toBuild.Add((agentSize, meshId, meshPath, placeholder));
@@ -710,7 +712,7 @@ namespace ACE.Server.Pathfinding
                 catch (Exception e)
                 {
                     // the placeholders would otherwise stay until the landblock unloads
-                    log.Warn($"Pathfinder: failed to load the meshes of cell group {group} at {location}: {e}");
+                    log.LogWarning($"Pathfinder: failed to load the meshes of cell group {group} at {location}: {e}");
                     foreach (var (_, meshId, placeholder) in toLoad)
                         MarkFailed(meshId, placeholder);
                 }
@@ -735,7 +737,7 @@ namespace ACE.Server.Pathfinding
                         var mesh = BuildAndSaveMesh(geoms[agentSize], GetMeshSettings(false, agentSize), meshId, meshPath, $"{agentSize} mesh for cell group {group} at {location}");
                         if (mesh is null)
                         {
-                            log.Debug($"Pathfinder: could not build the {agentSize} nav mesh for cell group {group} ({cellGroup.Cells.Count} cells) at {location}");
+                            log.LogDebug($"Pathfinder: could not build the {agentSize} nav mesh for cell group {group} ({cellGroup.Cells.Count} cells) at {location}");
                             MarkEmpty(meshId, placeholder);
                             continue;
                         }
@@ -744,15 +746,15 @@ namespace ACE.Server.Pathfinding
                         MapDoorPolys(mesh, doors);
                         if (!Meshes.TryUpdate(meshId, new InteriorMesh(mesh, FindPassableOpenings(mesh, cellGroup, agentSize)), placeholder))
                         {
-                            log.Debug($"Pathfinder: dropped the {agentSize} nav mesh built for cell group {group} at {location}: it was unloaded or rebuilt meanwhile");
+                            log.LogDebug($"Pathfinder: dropped the {agentSize} nav mesh built for cell group {group} at {location}: it was unloaded or rebuilt meanwhile");
                             continue;
                         }
 
-                        log.Debug($"Pathfinder: built {agentSize} nav mesh for cell group {group} ({cellGroup.Cells.Count} cells) at {location} in {stopwatch.ElapsedMilliseconds}ms ({mesh.GetTile(0)?.data?.header?.offMeshConCount ?? 0} ledge drops)");
+                        log.LogDebug($"Pathfinder: built {agentSize} nav mesh for cell group {group} ({cellGroup.Cells.Count} cells) at {location} in {stopwatch.ElapsedMilliseconds}ms ({mesh.GetTile(0)?.data?.header?.offMeshConCount ?? 0} ledge drops)");
                     }
                     catch (Exception e)
                     {
-                        log.Warn($"Pathfinder: failed to build the {agentSize} mesh for cell group {group} at {location}: {e}");
+                        log.LogWarning($"Pathfinder: failed to build the {agentSize} mesh for cell group {group} at {location}: {e}");
                         MarkFailed(meshId, placeholder);
                     }
                 }
@@ -819,14 +821,14 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Warn($"Pathfinder: failed to load outdoor geometry for 0x{landblockId:X8}: {e}");
+                log.LogWarning($"Pathfinder: failed to load outdoor geometry for 0x{landblockId:X8}: {e}");
                 FailOutdoorBuild(landblockId);
                 return;
             }
 
             if (geom is null)
             {
-                log.Warn($"Pathfinder: could not load outdoor geometry for 0x{landblockId:X8}");
+                log.LogWarning($"Pathfinder: could not load outdoor geometry for 0x{landblockId:X8}");
                 FailOutdoorBuild(landblockId);
                 return;
             }
@@ -847,7 +849,7 @@ namespace ACE.Server.Pathfinding
                     var tileMesh = CreateTileMesh(data);
                     if (tileMesh == null)
                     {
-                        log.Warn($"Pathfinder: could not initialize the {agentSize} outdoor tile for 0x{landblockId:X8}");
+                        log.LogWarning($"Pathfinder: could not initialize the {agentSize} outdoor tile for 0x{landblockId:X8}");
                         FailOutdoorBuild(landblockId);
                         return;
                     }
@@ -860,12 +862,12 @@ namespace ACE.Server.Pathfinding
                             return;
 
                         if (!GetOutdoorMesh(agentSize).SetTile(landblockId, data))
-                            log.Warn($"Pathfinder: could not add the {agentSize} outdoor tile for 0x{landblockId:X8}");
+                            log.LogWarning($"Pathfinder: could not add the {agentSize} outdoor tile for 0x{landblockId:X8}");
                     }
                 }
                 catch (Exception e)
                 {
-                    log.Warn($"Pathfinder: failed to load the {agentSize} outdoor tile for 0x{landblockId:X8}: {e}");
+                    log.LogWarning($"Pathfinder: failed to load the {agentSize} outdoor tile for 0x{landblockId:X8}: {e}");
                     FailOutdoorBuild(landblockId);
                     return;
                 }
@@ -912,13 +914,13 @@ namespace ACE.Server.Pathfinding
             var data = NavMeshBuilder.BuildTile(geom, GetMeshSettings(true, agentSize), tileX, tileY, Position.BlockLength, $"{agentSize} outdoor tile for 0x{landblockId:X8}");
             if (data == null)
             {
-                log.Warn($"Pathfinder: could not build the {agentSize} outdoor tile for 0x{landblockId:X8}");
+                log.LogWarning($"Pathfinder: could not build the {agentSize} outdoor tile for 0x{landblockId:X8}");
                 return null;
             }
 
             SaveMeshData(data, meshId, meshPath);
 
-            log.Info($"Pathfinder: built {agentSize} outdoor tile for 0x{landblockId:X8} in {stopwatch.ElapsedMilliseconds}ms ({geom.Vertices.Length / 3} vertices, {geom.Faces.Length / 3} triangles, {data.header.offMeshConCount} ledge drops)");
+            log.LogInformation($"Pathfinder: built {agentSize} outdoor tile for 0x{landblockId:X8} in {stopwatch.ElapsedMilliseconds}ms ({geom.Vertices.Length / 3} vertices, {geom.Faces.Length / 3} triangles, {data.header.offMeshConCount} ledge drops)");
             return data;
         }
 
@@ -1053,7 +1055,7 @@ namespace ACE.Server.Pathfinding
 
             // Recast's own conversion (RcConfig.WalkableRadius)
             if ((int)MathF.Ceiling(settings.AgentRadius / settings.CellSize) != radiusCells)
-                log.Error($"Pathfinder: the {agentSize} {(outdoor ? "outdoor" : "interior")} agent radius {settings.AgentRadius} is not {radiusCells} cells of {settings.CellSize}m");
+                log.LogError($"Pathfinder: the {agentSize} {(outdoor ? "outdoor" : "interior")} agent radius {settings.AgentRadius} is not {radiusCells} cells of {settings.CellSize}m");
 
             return settings;
         }

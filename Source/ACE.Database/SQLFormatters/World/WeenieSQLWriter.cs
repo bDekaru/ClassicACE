@@ -7,13 +7,14 @@ using System.Linq;
 using ACE.Database.Models.World;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 namespace ACE.Database.SQLFormatters.World
 {
     public class WeenieSQLWriter : SQLWriter
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// Default is formed from: input.ClassId.ToString("00000") + " " + name
@@ -737,7 +738,7 @@ namespace ACE.Database.SQLFormatters.World
                     label = "nothing";
                 }
                 else if (weenieName == null)
-                    log.Warn($"[SQLWRITER] {label}: Create List has entry to unknown weenieClassId: {input[i].WeenieClassId}");
+                    log.LogWarning($"[SQLWRITER] {label}: Create List has entry to unknown weenieClassId: {input[i].WeenieClassId}");
 
                 return $"{weenieClassID}, {input[i].DestinationType}, {input[i].WeenieClassId.ToString().PadLeft(5)}, {input[i].StackSize.ToString().PadLeft(2)}, {input[i].Palette}, {input[i].Shade:0.######}, {input[i].TryToBond}) /* Create {label ?? "Unknown"} for {Enum.GetName(typeof(DestinationType), input[i].DestinationType)} */";
             });
@@ -938,7 +939,7 @@ namespace ACE.Database.SQLFormatters.World
                         else
                             parentLabel = parentWeenieName + $" ({weenieClassID})";
 
-                        log.Warn($"[SQLWRITER] {parentLabel}: Generator has entry to unknown weenieClassId: {input[i].WeenieClassId}");
+                        log.LogWarning($"[SQLWRITER] {parentLabel}: Generator has entry to unknown weenieClassId: {input[i].WeenieClassId}");
                     }
                 }
 

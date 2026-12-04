@@ -6,7 +6,8 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 using ACE.Common;
 using ACE.Common.Extensions;
@@ -33,7 +34,7 @@ namespace ACE.Server.Pathfinding
     /// </summary>
     public static class RoadFollower
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// A road point counts as reached this close (3D).
@@ -592,7 +593,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception ex)
             {
-                log.Error($"Loading the portals for /followroad failed: {ex}");
+                log.LogError($"Loading the portals for /followroad failed: {ex}");
             }
 
             return network;

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using ACE.DatLoader;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
@@ -14,14 +16,14 @@ namespace ACE.Server.WorldObjects
         {
             if (!Attributes.TryGetValue(attribute, out var creatureAttribute))
             {
-                log.Warn($"{Name}.HandleActionRaiseAttribute({attribute}, {amount}) - invalid attribute");
+                log.LogWarning($"{Name}.HandleActionRaiseAttribute({attribute}, {amount}) - invalid attribute");
                 Session.Network.EnqueueSend(new GameMessagePrivateUpdateAttribute(this, creatureAttribute));
                 return false;
             }
 
             if (amount > AvailableExperience)
             {
-                //log.Warn($"{Name}.HandleActionRaiseAttribute({attribute}, {amount}) - amount > AvailableExperience ({AvailableExperience})");
+                //log.LogWarning($"{Name}.HandleActionRaiseAttribute({attribute}, {amount}) - amount > AvailableExperience ({AvailableExperience})");
                 Session.Network.EnqueueSend(new GameMessagePrivateUpdateAttribute(this, creatureAttribute));
                 return false;
             }
@@ -80,7 +82,7 @@ namespace ACE.Server.WorldObjects
             // ensure attribute is not already max rank
             if (creatureAttribute.IsMaxRank)
             {
-                log.Warn($"{Name}.SpendAttributeXp({creatureAttribute.Attribute}, {amount}) - player tried to raise attribute beyond max rank");
+                log.LogWarning("{Name}.SpendAttributeXp({Attribute}, {Amount}) - player tried to raise attribute beyond max rank", Name, creatureAttribute.Attribute, amount);
                 return false;
             }
 
@@ -90,7 +92,7 @@ namespace ACE.Server.WorldObjects
 
             if (amount > amountToEnd)
             {
-                log.Warn($"{Name}.SpendAttributeXp({creatureAttribute.Attribute}, {amount}) - player tried to raise attribute beyond {amountToEnd} experience");
+                log.LogWarning("{Name}.SpendAttributeXp({Attribute}, {Amount}) - player tried to raise attribute beyond {AmountToEnd} experience", Name, creatureAttribute.Attribute, amount, amountToEnd);
                 return false;   // returning error here, instead of setting amount to amountToEnd
             }
 
@@ -98,7 +100,7 @@ namespace ACE.Server.WorldObjects
             // spend xp on attribute
             if (!SpendXP(amount, sendNetworkUpdate))
             {
-                log.Warn($"{Name}.SpendAttributeXp({creatureAttribute.Attribute}, {amount}) - SpendXP failed");
+                log.LogWarning("{Name}.SpendAttributeXp({Attribute}, {Amount}) - SpendXP failed", Name, creatureAttribute.Attribute, amount);
                 return false;
             }
 

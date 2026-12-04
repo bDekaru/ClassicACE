@@ -1,8 +1,9 @@
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
+using ACE.Common.Logging;
 using ACE.Server.Managers;
 using ACE.Server.WorldObjects;
-
-using log4net;
 
 using System;
 using System.Collections.Generic;
@@ -15,7 +16,7 @@ namespace ACE.Server.Mods
 {
     public static class ModManager
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public static string ModPath { get; } = ACE.Common.ConfigManager.Config.Server.ModsDirectory ??
                 Path.Combine(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location), "Mods");
@@ -44,18 +45,18 @@ namespace ACE.Server.Mods
         public static void FindMods(bool registerCommands = false)
         {
             //if (ACE.Common.ConfigManager.Config.Server.ModsDirectory is null)
-            //    log.Warn($"You are missing the ModsDirectory setting in your Config.js.  Defaulting to:\r\n{ModPath}");
+            //    log.LogWarning($"You are missing the ModsDirectory setting in your Config.js.  Defaulting to:\r\n{ModPath}");
 
             if (!Directory.Exists(ModPath))
             {
                 try
                 {
                     Directory.CreateDirectory(ModPath);
-                    log.Info($"Created mod folder at:\r\n{ModPath}");
+                    log.LogInformation("Created mod folder at:\r\n{ModPath}", ModPath);
                 }
                 catch (Exception ex)
                 {
-                    log.Error($"Failed to create mod folder:\r\n{ModPath}\n{ex}");
+                    log.LogError("Failed to create mod folder:\r\n{ModPath}\n{Ex}", ModPath, ex);
                     return;
                 }
             }
@@ -103,7 +104,7 @@ namespace ACE.Server.Mods
 
             //Check for missing and shut them down
             //foreach (var mod in Mods.Where(x => !directories.Contains(x.FolderPath))) {
-            //    log.Info($"Shutting down mod {mod.ModMetadata.Name} with missing folder:\r\n\t{mod.FolderPath}");
+            //    log.LogInformation($"Shutting down mod {mod.ModMetadata.Name} with missing folder:\r\n\t{mod.FolderPath}");
             //    mod.Shutdown();
             //}
             //Mods.RemoveAll(x => !directories.Contains(x.FolderPath));
@@ -138,7 +139,7 @@ namespace ACE.Server.Mods
             if (!File.Exists(metadataPath))
             {
                 //Log missing metadata
-                log.WarnFormat("Metadata not found at: {0}", metadataPath);
+                log.LogWarning("Metadata not found at: {MetadataPath}", metadataPath);
                 return false;
             }
 
@@ -156,7 +157,7 @@ namespace ACE.Server.Mods
             }
             catch (Exception ex)
             {
-                log.Error($"Unable to deserialize mod metadata from: {metadataPath}\n{ex}");
+                log.LogError("Unable to deserialize mod metadata from: {MetadataPath}\n{Ex}", metadataPath, ex);
                 return false;
             }
         }
@@ -168,7 +169,7 @@ namespace ACE.Server.Mods
         //        //First is highest priority mod with a name, flag any others
         //        foreach (var mod in group.Skip(1))
         //        {
-        //            log.Error($"Duplicate mod found: {mod.ModMetadata.Name}");
+        //            log.LogError($"Duplicate mod found: {mod.ModMetadata.Name}");
         //            mod.Status = ModStatus.NameConflict;
         //        }
         //    }
@@ -245,7 +246,7 @@ namespace ACE.Server.Mods
                 }
             }
 
-            log.Info(sb);
+            log.LogInformation("{Message:l}", sb);
             player?.SendMessage(sb.ToString());
         }
 
@@ -263,22 +264,22 @@ namespace ACE.Server.Mods
             switch (level)
             {
                 case LogLevel.Debug:
-                    log.Debug(message);
+                    log.LogDebug("{Message:l}", message);
                     break;
                 case LogLevel.Error:
-                    log.Error(message);
+                    log.LogError("{Message:l}", message);
                     break;
                 case LogLevel.Fatal:
-                    log.Fatal(message);
+                    log.LogCritical("{Message:l}", message);
                     break;
                 case LogLevel.Info:
-                    log.Info(message);
+                    log.LogInformation("{Message:l}", message);
                     break;
                 case LogLevel.Warn:
-                    log.Warn(message);
+                    log.LogWarning("{Message:l}", message);
                     break;
                 default:
-                    log.Info(message);
+                    log.LogInformation("{Message:l}", message);
                     break;
             };
         }

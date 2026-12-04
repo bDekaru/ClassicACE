@@ -4,18 +4,19 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 
+using Microsoft.Extensions.Logging;
+
+using ACE.Common.Logging;
 using ACE.Entity.Enum;
 using ACE.Server.Physics.Animation;
 using ACE.Server.Physics.Combat;
 using ACE.Server.Physics.Managers;
 
-using log4net;
-
 namespace ACE.Server.Physics.Common
 {
     public class ObjCell: PartCell, IEquatable<ObjCell>
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public uint ID;
         public LandDefs.WaterType WaterType;
@@ -353,7 +354,7 @@ namespace ACE.Server.Physics.Common
             {
                 for (var i = 0; i < cellArray.Cells.Count; i++)
                 {
-                    var cell = cellArray.Cells.Values.ElementAt(i);
+                    var cell = cellArray.GetCellAt(i);
                     if (cell == null) continue;
 
                     cell.find_transit_cells(position, numSphere, sphere, cellArray, path);

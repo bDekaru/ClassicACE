@@ -2,7 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 using ACE.Database;
 using ACE.Database.Models.World;
@@ -17,7 +18,7 @@ namespace ACE.Server.Managers
     /// </summary>
     public static class DatTableCheck
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public static void Run()
         {
@@ -30,7 +31,7 @@ namespace ACE.Server.Managers
 
                 if (rows == null)
                 {
-                    log.Info("[DATTABLES] The world database has no dat_* tables (or they are empty); the XP and skill tables come from the dat as it is.");
+                    log.LogInformation("[DATTABLES] The world database has no dat_* tables (or they are empty); the XP and skill tables come from the dat as it is.");
                     return;
                 }
 
@@ -83,18 +84,18 @@ namespace ACE.Server.Managers
                     if (rows.Chargen != null)
                         matched.Add("character generation");
 
-                    log.Info($"[DATTABLES] The portal dat's {string.Join(", ", matched)} tables match the world database.");
+                    log.LogInformation($"[DATTABLES] The portal dat's {string.Join(", ", matched)} tables match the world database.");
                 }
                 else
-                    log.Warn($"[DATTABLES] The portal dat is out of date with the world database dat_* tables (different: {string.Join(", ", different)}). The server uses the dat's values; rebuild the dat (ACE.DatBuilder) and restart to apply the database values.");
+                    log.LogWarning($"[DATTABLES] The portal dat is out of date with the world database dat_* tables (different: {string.Join(", ", different)}). The server uses the dat's values; rebuild the dat (ACE.DatBuilder) and restart to apply the database values.");
             }
             catch (InvalidDataException ex)
             {
-                log.Warn($"[DATTABLES] {ex.Message}");
+                log.LogWarning($"[DATTABLES] {ex.Message}");
             }
             catch (Exception ex)
             {
-                log.Warn($"[DATTABLES] The dat tables could not be compared with the dat: {ex.Message}");
+                log.LogWarning($"[DATTABLES] The dat tables could not be compared with the dat: {ex.Message}");
             }
         }
     }

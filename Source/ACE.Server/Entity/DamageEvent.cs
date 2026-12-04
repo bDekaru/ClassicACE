@@ -2,9 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
 using ACE.Common;
+using ACE.Common.Logging;
 using ACE.DatLoader.Entity.AnimationHooks;
 using ACE.Entity.Enum;
 using ACE.Entity.Models;
@@ -17,7 +18,7 @@ namespace ACE.Server.Entity
 {
     public class DamageEvent
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         // factors:
         // - lifestone protection
@@ -244,7 +245,7 @@ namespace ACE.Server.Entity
             {
                 if ((attacker?.Guid.IsPlayer() ?? false) || (damageSource?.Guid.IsPlayer() ?? false))
                 {
-                    log.Error($"DamageEvent.DoCalculateDamage({attacker?.Name} ({attacker?.Guid}), {defender?.Name} ({defender?.Guid}), {damageSource?.Name} ({damageSource?.Guid})) - DamageType == DamageType.Undef");
+                    log.LogError("DamageEvent.DoCalculateDamage({AttackerName} ({AttackerGuid}), {DefenderName} ({DefenderGuid}), {DamageSourceName} ({DamageSourceGuid})) - DamageType == DamageType.Undef", attacker?.Name, attacker?.Guid, defender?.Name, defender?.Guid, damageSource?.Name, damageSource?.Guid);
                     GeneralFailure = true;
                 }
             }
@@ -673,7 +674,7 @@ namespace ACE.Server.Entity
                 }
                 catch (Exception ex)
                 {
-                    log.Error($"Failed applying server configured pvp mods. Ex: {ex}");
+                    log.LogError($"Failed applying server configured pvp mods. Ex: {ex}");
                 }
             }
 
@@ -876,7 +877,7 @@ namespace ACE.Server.Entity
 
             if (bodyPart == CombatBodyPart.Undefined)
             {
-                log.DebugFormat("DamageEvent.GetBodyPart({0} ({1}) ) - couldn't find body part for wcid {2}, Quadrant {3}", defender?.Name, defender?.Guid, defender.WeenieClassId, quadrant);
+                log.LogDebug("DamageEvent.GetBodyPart({Name} ({Guid}) ) - couldn't find body part for wcid {WeenieClassId}, Quadrant {Quadrant}", defender?.Name, defender?.Guid, defender.WeenieClassId, quadrant);
                 Evaded = true;
                 return;
             }

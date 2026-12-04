@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Database;
 using ACE.Database.Models.Shard;
 using ACE.DatLoader;
@@ -124,7 +126,7 @@ namespace ACE.Server.WorldObjects
         {
             if (!Biota.TryRemoveKnownSpell((int)spellId, BiotaDatabaseLock))
             {
-                log.Error("Invalid spellId passed to Player.RemoveSpellFromSpellBook");
+                log.LogError("Invalid spellId passed to Player.RemoveSpellFromSpellBook");
                 return;
             }
 
@@ -379,7 +381,7 @@ namespace ACE.Server.WorldObjects
             // ensure wcid is spell component
             if (!SpellComponent.IsValid(component_wcid))
             {
-                log.Warn($"{Name}.HandleSetDesiredComponentLevel({component_wcid}, {amount}): invalid spell component wcid");
+                log.LogWarning("{Name}.HandleSetDesiredComponentLevel({Component_wcid}, {Amount}): invalid spell component wcid", Name, component_wcid, amount);
                 return;
             }
             if (amount > 0)
@@ -501,7 +503,7 @@ namespace ACE.Server.WorldObjects
                 if (!table.TryGetValue(new ObjectGuid(enchantment.CasterObjectId), out var item))
                 {
                     var spell = new Spell(enchantment.SpellId, false);
-                    log.Error($"{Name}.AuditItemSpells(): removing spell {spell.Name} from {(enchantment.HasSpellSetId ? "non-possessed" : "non-equipped")} item");
+                    log.LogError("{Name}.AuditItemSpells(): removing spell {SpellName} from {ItemState} item", Name, spell.Name, (enchantment.HasSpellSetId ? "non-possessed" : "non-equipped"));
 
                     EnchantmentManager.Dispel(enchantment);
                     continue;
@@ -530,7 +532,7 @@ namespace ACE.Server.WorldObjects
 
                     foreach (var removeSpell in removeSpells)
                     {
-                        log.Error($"{Name}.AuditItemSpells(): removing spell {inactiveSpell.Name} from {item.EquipmentSetId}");
+                        log.LogError("{Name}.AuditItemSpells(): removing spell {InactiveSpellName} from {EquipmentSetId}", Name, inactiveSpell.Name, item.EquipmentSetId);
 
                         EnchantmentManager.Dispel(removeSpell);
                     }

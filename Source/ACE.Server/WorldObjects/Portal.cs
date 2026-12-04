@@ -1,8 +1,9 @@
 using System.Numerics;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
 using ACE.Common;
+using ACE.Common.Logging;
 using ACE.Entity;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
@@ -18,7 +19,7 @@ namespace ACE.Server.WorldObjects
 {
     public partial class Portal : WorldObject
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// A new biota be created taking all of its values from weenie.
@@ -51,7 +52,7 @@ namespace ACE.Server.WorldObjects
 
             if (!success)
             {
-                log.Error($"{Name} ({Guid}) failed to spawn @ {Location?.ToLOCString()}");
+                log.LogError("{Name} ({Guid}) failed to spawn @ {Location}", Name, Guid, Location?.ToLOCString());
                 return false;
             }
 

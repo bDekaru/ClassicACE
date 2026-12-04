@@ -23,6 +23,14 @@ namespace ACE.Server.Physics.Common
         private static readonly ReaderWriterLockSlim rwLock = new ReaderWriterLockSlim(LockRecursionPolicy.SupportsRecursion);
 
         /// <summary>
+        /// The tables below are not created until something is added to them: most objects, such as everything in a pack, never use one.<para />
+        /// These two stand in for a table that has not been created, so that reads, Remove and Clear need no null test.
+        /// NOTHING MAY EVER BE ADDED TO THEM: every add goes through the table's own field (knownObjects ??= ...).
+        /// </summary>
+        private static readonly Dictionary<uint, PhysicsObj> EmptyObjects = new Dictionary<uint, PhysicsObj>();
+        private static readonly Dictionary<PhysicsObj, double> EmptyQueue = new Dictionary<PhysicsObj, double>();
+
+        /// <summary>
         /// The owner of this ObjectMaint instance
         /// This is who we are tracking object visibility for, ie. a Player
         /// </summary>
@@ -43,33 +51,109 @@ namespace ACE.Server.Physics.Common
         ///
         /// - This is only maintained for players.
         /// </remarks>
-        private Dictionary<uint, PhysicsObj> KnownObjects { get; } = new Dictionary<uint, PhysicsObj>();
+        private Dictionary<uint, PhysicsObj> KnownObjects => knownObjects ?? EmptyObjects;
+        private Dictionary<uint, PhysicsObj> knownObjects;
 
         /// <summary>
         /// This list of objects that are currently within PVS / VisibleCell range
         /// only maintained for players
         /// </summary>
-        private Dictionary<uint, PhysicsObj> VisibleObjects { get; } = new Dictionary<uint, PhysicsObj>();
+        private Dictionary<uint, PhysicsObj> VisibleObjects => visibleObjects ?? EmptyObjects;
+        private Dictionary<uint, PhysicsObj> visibleObjects;
 
         /// <summary>
         /// Objects that were previously visible to the client,
         /// but have been outside the PVS for less than 25 seconds
         /// only maintained for players
         /// </summary>
-        private Dictionary<PhysicsObj, double> DestructionQueue { get; } = new Dictionary<PhysicsObj, double>();
+        private Dictionary<PhysicsObj, double> DestructionQueue => destructionQueue ?? EmptyQueue;
+        private Dictionary<PhysicsObj, double> destructionQueue;
 
         /// <summary>
         /// A list of players that currently know about this object
         /// This is maintained for all server-spawned WorldObjects, and is used for broadcasting
         /// </summary>
-        private Dictionary<uint, PhysicsObj> KnownPlayers { get; } = new Dictionary<uint, PhysicsObj>();
+        private Dictionary<uint, PhysicsObj> KnownPlayers => knownPlayers ?? EmptyObjects;
+        private Dictionary<uint, PhysicsObj> knownPlayers;
 
         /// <summary>
         /// For monster and CombatPet FindNextTarget
         /// - for monsters, contains players and combat pets
         /// - for combat pets, contains monsters
         /// </summary>
-        private Dictionary<uint, PhysicsObj> VisibleTargets { get; } = new Dictionary<uint, PhysicsObj>();
+        private Dictionary<uint, PhysicsObj> VisibleTargets => visibleTargets ?? EmptyObjects;
+        private Dictionary<uint, PhysicsObj> visibleTargets;
+
+        /// <summary>
+        /// Copies of KnownPlayers' values and of VisibleTargets' keys, so that GetKnownPlayersValues, GetKnownPlayersValuesAsPlayer
+        /// and VisibleTargetsContainsKey don't take rwLock: every broadcast and every monster target check calls one of those,
+        /// and they used to queue behind every writer on the server.<para />
+        /// Every change to a table sets its copy to null, under the write lock. The next reader rebuilds it under the read lock,
+        /// where no writer can run, and later readers use it without a lock.
+        /// </summary>
+        private volatile PhysicsObj[] knownPlayersSnapshot;
+        private volatile uint[] visibleTargetIdsSnapshot;
+        private volatile PhysicsObj[] visibleTargetValuesSnapshot;
+
+        private PhysicsObj[] GetKnownPlayersSnapshot()
+        {
+            var snapshot = knownPlayersSnapshot;
+
+            if (snapshot != null)
+                return snapshot;
+
+            rwLock.EnterReadLock();
+            try
+            {
+                snapshot = KnownPlayers.Count == 0 ? Array.Empty<PhysicsObj>() : KnownPlayers.Values.ToArray();
+                knownPlayersSnapshot = snapshot;
+                return snapshot;
+            }
+            finally
+            {
+                rwLock.ExitReadLock();
+            }
+        }
+
+        private PhysicsObj[] GetVisibleTargetValuesSnapshot()
+        {
+            var snapshot = visibleTargetValuesSnapshot;
+
+            if (snapshot != null)
+                return snapshot;
+
+            rwLock.EnterReadLock();
+            try
+            {
+                snapshot = VisibleTargets.Count == 0 ? Array.Empty<PhysicsObj>() : VisibleTargets.Values.ToArray();
+                visibleTargetValuesSnapshot = snapshot;
+                return snapshot;
+            }
+            finally
+            {
+                rwLock.ExitReadLock();
+            }
+        }
+
+        private uint[] GetVisibleTargetIdsSnapshot()
+        {
+            var snapshot = visibleTargetIdsSnapshot;
+
+            if (snapshot != null)
+                return snapshot;
+
+            rwLock.EnterReadLock();
+            try
+            {
+                snapshot = VisibleTargets.Count == 0 ? Array.Empty<uint>() : VisibleTargets.Keys.ToArray();
+                visibleTargetIdsSnapshot = snapshot;
+                return snapshot;
+            }
+            finally
+            {
+                rwLock.ExitReadLock();
+            }
+        }
 
         /// <summary>
         /// Handles monsters targeting things they would not normally target
@@ -77,7 +161,8 @@ namespace ACE.Server.Physics.Common
         /// - For regular monsters, retaliate against faction mobs
         /// - For regular monsters that do *not* have a FoeType, retaliate against monsters that are foes with this creature
         /// </summary>
-        private Dictionary<uint, PhysicsObj> RetaliateTargets { get; } = new Dictionary<uint, PhysicsObj>();
+        private Dictionary<uint, PhysicsObj> RetaliateTargets => retaliateTargets ?? EmptyObjects;
+        private Dictionary<uint, PhysicsObj> retaliateTargets;
 
         // Client structures -
         // When client unloads a cell/landblock, but still knows about objects in those cells?
@@ -199,7 +284,7 @@ namespace ACE.Server.Physics.Common
                 if (KnownObjects.ContainsKey(obj.ID))
                     return false;
 
-                KnownObjects.TryAdd(obj.ID, obj);
+                (knownObjects ??= new Dictionary<uint, PhysicsObj>()).TryAdd(obj.ID, obj);
 
                 // maintain KnownPlayers for both parties
                 if (obj.IsPlayer)
@@ -457,7 +542,7 @@ namespace ACE.Server.Physics.Common
                 }
 
                 //Console.WriteLine($"{PhysicsObj.Name}.AddVisibleObject({obj.Name})");
-                VisibleObjects.TryAdd(obj.ID, obj);
+                (visibleObjects ??= new Dictionary<uint, PhysicsObj>()).TryAdd(obj.ID, obj);
 
                 if (obj.WeenieObj.IsMonster)
                     obj.ObjMaint.AddVisibleTarget(PhysicsObj, false);
@@ -567,7 +652,7 @@ namespace ACE.Server.Physics.Common
                 if (DestructionQueue.ContainsKey(obj))
                     return false;
 
-                DestructionQueue.TryAdd(obj, PhysicsTimer.CurrentTime + DestructionTime);
+                (destructionQueue ??= new Dictionary<PhysicsObj, double>()).TryAdd(obj, PhysicsTimer.CurrentTime + DestructionTime);
 
                 return true;
             }
@@ -716,28 +801,21 @@ namespace ACE.Server.Physics.Common
 
         public List<PhysicsObj> GetKnownPlayersValues()
         {
-            rwLock.EnterReadLock();
-            try
-            {
-                return KnownPlayers.Values.ToList();
-            }
-            finally
-            {
-                rwLock.ExitReadLock();
-            }
+            return new List<PhysicsObj>(GetKnownPlayersSnapshot());
         }
 
         public List<Player> GetKnownPlayersValuesAsPlayer()
         {
-            rwLock.EnterReadLock();
-            try
+            var snapshot = GetKnownPlayersSnapshot();
+            var players = new List<Player>(snapshot.Length);
+
+            foreach (var obj in snapshot)
             {
-                return KnownPlayers.Values.Select(v => v.WeenieObj.WorldObject).OfType<Player>().ToList();
+                if (obj.WeenieObj.WorldObject is Player player)
+                    players.Add(player);
             }
-            finally
-            {
-                rwLock.ExitReadLock();
-            }
+
+            return players;
         }
 
         public List<Creature> GetKnownObjectsValuesAsCreature()
@@ -777,11 +855,17 @@ namespace ACE.Server.Physics.Common
 
             //Console.WriteLine($"{PhysicsObj.Name} ({PhysicsObj.ID:X8}).ObjectMaint.AddKnownPlayer({obj.Name})");
 
-            // TryAdd for existing keys still modifies collection?
-            if (KnownPlayers.ContainsKey(obj.ID))
-                return false;
+            if (KnownPlayers.TryGetValue(obj.ID, out var existing))
+            {
+                if (ReferenceEquals(existing, obj))
+                    return false;
 
-            KnownPlayers.TryAdd(obj.ID, obj);
+                // Same guid, different PhysicsObj: the player logged out and back in, and the old entry was never removed.
+                // Replace it, otherwise this object keeps broadcasting to the old PhysicsObj instead of the current session.
+            }
+
+            (knownPlayers ??= new Dictionary<uint, PhysicsObj>())[obj.ID] = obj;
+            knownPlayersSnapshot = null;
             return true;
         }
 
@@ -816,10 +900,16 @@ namespace ACE.Server.Physics.Common
         {
             //Console.WriteLine($"{PhysicsObj.Name} ({PhysicsObj.ID:X8}).ObjectMaint.RemoveKnownPlayer({obj.Name})");
 
+            // this changes the table, so it needs the write lock (it took the read lock; its callers in here already hold the write lock)
             rwLock.EnterWriteLock();
             try
             {
-                return KnownPlayers.Remove(obj.ID, out _);
+                var removed = KnownPlayers.Remove(obj.ID, out _);
+
+                if (removed)
+                    knownPlayersSnapshot = null;
+
+                return removed;
             }
             finally
             {
@@ -856,15 +946,7 @@ namespace ACE.Server.Physics.Common
 
         public bool VisibleTargetsContainsKey(uint key)
         {
-            rwLock.EnterReadLock();
-            try
-            {
-                return VisibleTargets.ContainsKey(key);
-            }
-            finally
-            {
-                rwLock.ExitReadLock();
-            }
+            return Array.IndexOf(GetVisibleTargetIdsSnapshot(), key) >= 0;
         }
 
         public bool RetaliateTargetsContainsKey(uint key)
@@ -908,15 +990,17 @@ namespace ACE.Server.Physics.Common
 
         public List<Creature> GetVisibleTargetsValuesOfTypeCreature()
         {
-            rwLock.EnterReadLock();
-            try
+            // WorldObject is read on every call, as before: a player's is a weak reference and can have gone since the copy was made
+            var snapshot = GetVisibleTargetValuesSnapshot();
+            var creatures = new List<Creature>(snapshot.Length);
+
+            foreach (var obj in snapshot)
             {
-                return VisibleTargets.Values.Select(v => v.WeenieObj.WorldObject).OfType<Creature>().ToList();
+                if (obj.WeenieObj.WorldObject is Creature creature)
+                    creatures.Add(creature);
             }
-            finally
-            {
-                rwLock.ExitReadLock();
-            }
+
+            return creatures;
         }
 
         /// <summary>
@@ -987,12 +1071,19 @@ namespace ACE.Server.Physics.Common
             }
 
             // TryAdd for existing keys still modifies collection?
-            if (VisibleTargets.ContainsKey(obj.ID))
-                return false;
+            if (VisibleTargets.TryGetValue(obj.ID, out var existingTarget))
+            {
+                if (ReferenceEquals(existingTarget, obj))
+                    return false;
+
+                // Same guid, different PhysicsObj: replace the stale entry (see AddKnownPlayer)
+                VisibleTargets.Remove(obj.ID);
+            }
 
             //Console.WriteLine($"{PhysicsObj.Name} ({PhysicsObj.ID:X8}).ObjectMaint.AddVisibleTarget({obj.Name})");
 
-            VisibleTargets.Add(obj.ID, obj);
+            (visibleTargets ??= new Dictionary<uint, PhysicsObj>()).Add(obj.ID, obj);
+            visibleTargetIdsSnapshot = null; visibleTargetValuesSnapshot = null;
 
             // maintain inverse for monsters / combat pets
             if (!obj.IsPlayer)
@@ -1030,7 +1121,12 @@ namespace ACE.Server.Physics.Common
         private bool RemoveVisibleTarget(PhysicsObj obj)
         {
             //Console.WriteLine($"{PhysicsObj.Name} ({PhysicsObj.ID:X8}).ObjectMaint.RemoveVisibleTarget({obj.Name})");
-            return VisibleTargets.Remove(obj.ID);
+            var removed = VisibleTargets.Remove(obj.ID);
+
+            if (removed)
+                visibleTargetIdsSnapshot = null; visibleTargetValuesSnapshot = null;
+
+            return removed;
         }
 
         public List<PhysicsObj> GetVisibleObjectsDist(ObjCell cell, VisibleObjectType type)
@@ -1065,23 +1161,67 @@ namespace ACE.Server.Physics.Common
             rwLock.EnterWriteLock();
             try
             {
-                if (RetaliateTargets.ContainsKey(obj.ID))
+                if (RetaliateTargets.TryGetValue(obj.ID, out var existingRetaliate))
                 {
-                    //Console.WriteLine($"{PhysicsObj.Name}.AddRetaliateTarget({obj.Name}) - retaliate target already exists");
-                    return;
+                    if (ReferenceEquals(existingRetaliate, obj))
+                    {
+                        //Console.WriteLine($"{PhysicsObj.Name}.AddRetaliateTarget({obj.Name}) - retaliate target already exists");
+                        return;
+                    }
+
+                    // Same guid, different PhysicsObj: replace the stale entry (see AddKnownPlayer)
+                    RetaliateTargets.Remove(obj.ID);
                 }
                 //Console.WriteLine($"{PhysicsObj.Name}.AddRetaliateTarget({obj.Name})");
-                RetaliateTargets.Add(obj.ID, obj);
+                (retaliateTargets ??= new Dictionary<uint, PhysicsObj>()).Add(obj.ID, obj);
 
                 // we're going to add retaliate targets to the list of visible targets as well,
                 // so that we don't have to traverse both VisibleTargets and RetaliateTargets
                 // in all of the logic based on VisibleTargets
-                if (VisibleTargets.ContainsKey(obj.ID))
+                if (VisibleTargets.TryGetValue(obj.ID, out var existingTarget))
                 {
-                    //Console.WriteLine($"{PhysicsObj.Name}.AddRetaliateTarget({obj.Name}) - visible target already exists");
-                    return;
+                    if (ReferenceEquals(existingTarget, obj))
+                    {
+                        //Console.WriteLine($"{PhysicsObj.Name}.AddRetaliateTarget({obj.Name}) - visible target already exists");
+                        return;
+                    }
+
+                    VisibleTargets.Remove(obj.ID);
                 }
-                VisibleTargets.Add(obj.ID, obj);
+                (visibleTargets ??= new Dictionary<uint, PhysicsObj>()).Add(obj.ID, obj);
+                visibleTargetIdsSnapshot = null; visibleTargetValuesSnapshot = null;
+            }
+            finally
+            {
+                rwLock.ExitWriteLock();
+            }
+        }
+
+        /// <summary>
+        /// Removes a player that no longer exists from the tables a non-player object keeps about players.<para />
+        /// A monster can add a player to KnownPlayers and VisibleTargets without the player adding the monster to its KnownObjects,
+        /// and Player.DestroyObject only cleans up the objects in its own KnownObjects, so such entries can outlive the player.<para />
+        /// Entries are only removed if they still refer to this exact PhysicsObj, so a player who has since logged back in under the same guid is kept.
+        /// </summary>
+        public void RemoveStalePlayer(PhysicsObj obj)
+        {
+            rwLock.EnterWriteLock();
+            try
+            {
+                if (KnownPlayers.TryGetValue(obj.ID, out var knownPlayer) && ReferenceEquals(knownPlayer, obj))
+                {
+                    KnownPlayers.Remove(obj.ID);
+                    knownPlayersSnapshot = null;
+                }
+
+                if (VisibleTargets.TryGetValue(obj.ID, out var visibleTarget) && ReferenceEquals(visibleTarget, obj))
+                {
+                    VisibleTargets.Remove(obj.ID);
+                    visibleTargetIdsSnapshot = null; visibleTargetValuesSnapshot = null;
+                }
+
+                if (RetaliateTargets.TryGetValue(obj.ID, out var retaliateTarget) && ReferenceEquals(retaliateTarget, obj))
+                    RetaliateTargets.Remove(obj.ID);
             }
             finally
             {
@@ -1100,6 +1240,8 @@ namespace ACE.Server.Physics.Common
                 // remove retaliate targets from visible targets
                 foreach (var retaliateTarget in RetaliateTargets)
                     VisibleTargets.Remove(retaliateTarget.Key);
+
+                visibleTargetIdsSnapshot = null; visibleTargetValuesSnapshot = null;
 
                 RetaliateTargets.Clear();
             }
@@ -1125,6 +1267,9 @@ namespace ACE.Server.Physics.Common
             KnownPlayers.Clear();
             VisibleTargets.Clear();
             RetaliateTargets.Clear();
+
+            knownPlayersSnapshot = null;
+            visibleTargetIdsSnapshot = null; visibleTargetValuesSnapshot = null;
         }
 
         /// <summary>

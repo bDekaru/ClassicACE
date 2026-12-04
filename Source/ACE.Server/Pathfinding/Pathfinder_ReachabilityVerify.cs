@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using ACE.DatLoader;
 using ACE.DatLoader.FileTypes;
 using ACE.Server.Physics.Common;
@@ -150,7 +152,7 @@ namespace ACE.Server.Pathfinding
             var graph = reachabilityGraph;
             if (graph == null)
             {
-                log.Warn("Pathfinder: reachability verify needs a graph, run a bake first");
+                log.LogWarning("Pathfinder: reachability verify needs a graph, run a bake first");
                 return;
             }
 
@@ -263,9 +265,9 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                log.Warn($"Pathfinder: could not write {ReachabilityVerifyPath}: {e.Message}");
+                log.LogWarning($"Pathfinder: could not write {ReachabilityVerifyPath}: {e.Message}");
             }
-            log.Info($"Pathfinder: reachability verify {(run.Cancel.IsCancellationRequested ? "stopped" : "done")}: {string.Join("; ", totals)}");
+            log.LogInformation($"Pathfinder: reachability verify {(run.Cancel.IsCancellationRequested ? "stopped" : "done")}: {string.Join("; ", totals)}");
         }
 
         private class JoinTally

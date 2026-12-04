@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
 using ACE.Common;
 using ACE.Common.Extensions;
+using ACE.Common.Logging;
 using ACE.Database;
 using ACE.Database.Models.Auth;
 using ACE.DatLoader;
@@ -36,7 +37,7 @@ namespace ACE.Server.WorldObjects
 {
     public partial class Player : Creature, IPlayer
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public Account Account { get; }
 
@@ -322,7 +323,7 @@ namespace ACE.Server.WorldObjects
 
             if (wo == null)
             {
-                //log.DebugFormat("{0}.HandleActionIdentifyObject({1:X8}): couldn't find object", Name, objectGuid);
+                //log.LogDebug("{0}.HandleActionIdentifyObject({1:X8}): couldn't find object", Name, objectGuid);
                 Session.Network.EnqueueSend(new GameEventIdentifyObjectResponse(Session, objectGuid));
                 return;
             }
@@ -777,7 +778,7 @@ namespace ACE.Server.WorldObjects
         {
             if (!ForcedLogOffRequested) return;
 
-            log.WarnFormat("[LOGOUT] Executing ForcedLogoff for Account {0} with character {1} (0x{2}) at {3}.", Account.AccountName, Name, Guid, DateTime.Now.ToCommonString());
+            log.LogWarning("[LOGOUT] Executing ForcedLogoff for Account {AccountName} with character {Name} (0x{Guid}) at {Now}.", Account.AccountName, Name, Guid, DateTime.Now.ToCommonString());
 
             FinalizeLogout();
 
@@ -793,7 +794,7 @@ namespace ACE.Server.WorldObjects
             PlayerManager.SwitchPlayerFromOnlineToOffline(this);
             TestCheckpointManager.OnLogout(this);
 
-            log.DebugFormat("[LOGOUT] Account {0} exited the world with character {1} (0x{2}) at {3}.", Account.AccountName, Name, Guid, DateTime.Now.ToCommonString());
+            log.LogDebug("[LOGOUT] Account {AccountName} exited the world with character {Name} (0x{Guid}) at {Now}.", Account.AccountName, Name, Guid, DateTime.Now.ToCommonString());
         }
 
         public void SaveDotsAndHots()
@@ -841,22 +842,22 @@ namespace ACE.Server.WorldObjects
                             var entryStrings = entry.Split(":");
                             if (!int.TryParse(entryStrings[0], out var tickAmount))
                             {
-                                log.Warn($"RestoreDotsAndHots() failed to restore DoT TickAmount from string: {entryStrings}");
+                                log.LogWarning($"RestoreDotsAndHots() failed to restore DoT TickAmount from string: {entryStrings}");
                                 continue;
                             }
                             if (!int.TryParse(entryStrings[1], out var totalAmount))
                             {
-                                log.Warn($"RestoreDotsAndHots() failed to restore DoT TotalAmount from string: {entryStrings}");
+                                log.LogWarning($"RestoreDotsAndHots() failed to restore DoT TotalAmount from string: {entryStrings}");
                                 continue;
                             }
                             if (!Enum.TryParse(entryStrings[2], out CombatType combatType))
                             {
-                                log.Warn($"RestoreDotsAndHots() failed to restore DoT CombatType from string: {entryStrings}");
+                                log.LogWarning($"RestoreDotsAndHots() failed to restore DoT CombatType from string: {entryStrings}");
                                 continue;
                             }
                             if (!Enum.TryParse(entryStrings[3], out DamageType damageType))
                             {
-                                log.Warn($"RestoreDotsAndHots() failed to restore DoT DamageType from string: {entryStrings}");
+                                log.LogWarning($"RestoreDotsAndHots() failed to restore DoT DamageType from string: {entryStrings}");
                                 continue;
                             }
 
@@ -865,7 +866,7 @@ namespace ACE.Server.WorldObjects
                     }
                     catch (Exception ex)
                     {
-                        log.Warn($"RestoreDotsAndHots() Failed to restore DoTs from string: {DamageOverTimeLog} - {ex}");
+                        log.LogWarning($"RestoreDotsAndHots() Failed to restore DoTs from string: {DamageOverTimeLog} - {ex}");
                     }
 
                     DamageOverTimeLog = null;
@@ -881,17 +882,17 @@ namespace ACE.Server.WorldObjects
                             var entryStrings = entry.Split(":");
                             if (!int.TryParse(entryStrings[0], out var tickAmount))
                             {
-                                log.Warn($"RestoreDotsAndHots() failed to restore HoT TickAmount from string: {entryStrings}");
+                                log.LogWarning($"RestoreDotsAndHots() failed to restore HoT TickAmount from string: {entryStrings}");
                                 continue;
                             }
                             if (!int.TryParse(entryStrings[1], out var totalAmount))
                             {
-                                log.Warn($"RestoreDotsAndHots() failed to restore HoT TotalAmount from string: {entryStrings}");
+                                log.LogWarning($"RestoreDotsAndHots() failed to restore HoT TotalAmount from string: {entryStrings}");
                                 continue;
                             }
                             if (!Enum.TryParse(entryStrings[2], out DamageType damageType))
                             {
-                                log.Warn($"RestoreDotsAndHots() failed to restore DoT DamageType from string: {entryStrings}");
+                                log.LogWarning($"RestoreDotsAndHots() failed to restore DoT DamageType from string: {entryStrings}");
                                 continue;
                             }
 
@@ -900,7 +901,7 @@ namespace ACE.Server.WorldObjects
                     }
                     catch (Exception ex)
                     {
-                        log.Warn($"RestoreDotsAndHots() Failed to restore HoTs from string: {HealOverTimeLog} - {ex}");
+                        log.LogWarning($"RestoreDotsAndHots() Failed to restore HoTs from string: {HealOverTimeLog} - {ex}");
                     }
 
                     HealOverTimeLog = null;
@@ -945,7 +946,7 @@ namespace ACE.Server.WorldObjects
             var wo = FindObject(itemGuid, SearchLocations.Everywhere);
             if (wo == null)
             {
-                //log.DebugFormat("HandleActionForceObjDescSend() - couldn't find object {0:X8}", itemGuid);
+                //log.LogDebug("HandleActionForceObjDescSend() - couldn't find object {0:X8}", itemGuid);
                 return;
             }
             Session.Network.EnqueueSend(new GameMessageObjDescEvent(wo));

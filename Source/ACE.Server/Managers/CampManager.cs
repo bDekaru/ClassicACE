@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 using ACE.Common;
 using ACE.Database.Models.Shard;
@@ -13,7 +14,7 @@ namespace ACE.Server.Managers
 {
     public class CampManager
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public Player Player { get; }
 

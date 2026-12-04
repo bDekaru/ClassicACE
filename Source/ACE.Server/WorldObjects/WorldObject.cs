@@ -5,10 +5,11 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
 using ACE.Common;
 using ACE.Common.Extensions;
+using ACE.Common.Logging;
 using ACE.Database;
 using ACE.Entity;
 using ACE.Entity.Enum;
@@ -40,7 +41,7 @@ namespace ACE.Server.WorldObjects
     /// </summary>
     public abstract partial class WorldObject : IActor
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// If this object was created from a weenie (and not a database biota), this is the source.
@@ -392,6 +393,7 @@ namespace ACE.Server.WorldObjects
 
             // check if target object was reached
             var isVisible = transition.CollisionInfo.CollideObject.FirstOrDefault(c => c.ID == wo.PhysicsObj.ID) != null;
+            Physics.Animation.Transition.Release(transition);
             return isVisible;
         }
 
@@ -433,6 +435,7 @@ namespace ACE.Server.WorldObjects
 
             // check if target object was reached
             var isVisible = transition.CollisionInfo.CollideObject.FirstOrDefault(c => c.ID == PhysicsObj.ID) != null;
+            Physics.Animation.Transition.Release(transition);
             return isVisible;
         }
 
@@ -492,6 +495,7 @@ namespace ACE.Server.WorldObjects
 
             // check if target object was reached
             var isVisible = transition.CollisionInfo.CollideObject.FirstOrDefault(c => c.ID == wo.PhysicsObj.ID) != null;
+            Physics.Animation.Transition.Release(transition);
             return isVisible;
         }
 
@@ -521,6 +525,7 @@ namespace ACE.Server.WorldObjects
 
             // check if target object was reached
             var isVisible = transition.CollisionInfo.CollideObject.FirstOrDefault(c => c.ID == wo.PhysicsObj.ID) != null;
+            Physics.Animation.Transition.Release(transition);
             return isVisible;
         }
 
@@ -568,6 +573,7 @@ namespace ACE.Server.WorldObjects
 
             // check if target object was reached
             var isVisible = transition.CollisionInfo.CollideObject.FirstOrDefault(c => c.ID == wo.PhysicsObj.ID) != null;
+            Physics.Animation.Transition.Release(transition);
             return isVisible;
         }
 
@@ -597,6 +603,7 @@ namespace ACE.Server.WorldObjects
 
             // check if target object was reached
             var isVisible = transition.CollisionInfo.CollideObject.FirstOrDefault(c => c.ID == PhysicsObj.ID) != null;
+            Physics.Animation.Transition.Release(transition);
             return isVisible;
         }
 
@@ -1015,7 +1022,7 @@ namespace ACE.Server.WorldObjects
         {
             if (IsDestroyed)
             {
-                //log.WarnFormat("Item 0x{0:X8}:{1} called destroy more than once.", Guid.Full, Name);
+                //log.LogWarning("Item 0x{0:X8}:{1} called destroy more than once.", Guid.Full, Name);
                 return;
             }
 
@@ -1860,36 +1867,36 @@ namespace ACE.Server.WorldObjects
                         // Remove invalid properties from items accessible by players, keep them on monster's items.
                         if (CriticalMultiplier.HasValue)
                         {
-                            log.Warn($"Removed invalid CriticalMultiplier {CriticalMultiplier:0.00} from {Name}.");
+                            log.LogWarning($"Removed invalid CriticalMultiplier {CriticalMultiplier:0.00} from {Name}.");
                             CriticalMultiplier = null;
                         }
 
                         if (CriticalFrequency.HasValue)
                         {
-                            log.Warn($"Removed invalid CriticalFrequency {CriticalFrequency:0.00} from {Name}.");
+                            log.LogWarning($"Removed invalid CriticalFrequency {CriticalFrequency:0.00} from {Name}.");
                             CriticalFrequency = null;
                         }
 
                         if (IgnoreArmor.HasValue)
                         {
-                            log.Warn($"Removed invalid IgnoreArmor {IgnoreArmor:0.00} from {Name}.");
+                            log.LogWarning($"Removed invalid IgnoreArmor {IgnoreArmor:0.00} from {Name}.");
                             IgnoreArmor = null;
                         }
 
                         if (IgnoreShield.HasValue)
                         {
-                            log.Warn($"Removed invalid IgnoreShield {IgnoreShield:0.00} from {Name}.");
+                            log.LogWarning($"Removed invalid IgnoreShield {IgnoreShield:0.00} from {Name}.");
                             IgnoreShield = null;
                         }
 
                         if (ResistanceModifier.HasValue)
                         {
-                            log.Warn($"Removed invalid ResistanceModifier {ResistanceModifier:0.00} from {Name}.");
+                            log.LogWarning($"Removed invalid ResistanceModifier {ResistanceModifier:0.00} from {Name}.");
                             ResistanceModifier = null;
                         }
                         if (ResistanceModifierType.HasValue)
                         {
-                            log.Warn($"Removed invalid ResistanceModifierType {ResistanceModifierType} from {Name}.");
+                            log.LogWarning($"Removed invalid ResistanceModifierType {ResistanceModifierType} from {Name}.");
                             ResistanceModifierType = null;
                         }
                     }
@@ -1918,10 +1925,10 @@ namespace ACE.Server.WorldObjects
 
                                     SpellDID = (uint)spellId;
 
-                                    log.Warn($"Replaced invalid spell {originalSpellId} with {spellId} as a DID spell on {Name}.");
+                                    log.LogWarning($"Replaced invalid spell {originalSpellId} with {spellId} as a DID spell on {Name}.");
                                 }
                                 else
-                                    log.Warn($"Failed to replace invalid spell {originalSpellId} as a DID spell on {Name}. Unhandled item type.");
+                                    log.LogWarning($"Failed to replace invalid spell {originalSpellId} as a DID spell on {Name}. Unhandled item type.");
                             }
                             else if (replacementId > 0)
                             {
@@ -1929,7 +1936,7 @@ namespace ACE.Server.WorldObjects
 
                                 SpellDID = (uint)replacementId;
 
-                                log.Warn($"Replaced invalid spell {originalSpellId} with {(SpellId)replacementId} as a DID spell on {Name}.");
+                                log.LogWarning($"Replaced invalid spell {originalSpellId} with {(SpellId)replacementId} as a DID spell on {Name}.");
                             }
                             else
                             {
@@ -1937,7 +1944,7 @@ namespace ACE.Server.WorldObjects
 
                                 RemoveProperty(PropertyDataId.Spell);
 
-                                log.Warn($"Removed invalid spell {originalSpellId} as a DID spell on {Name}.");
+                                log.LogWarning($"Removed invalid spell {originalSpellId} as a DID spell on {Name}.");
                             }
                         }
                     }
@@ -1967,10 +1974,10 @@ namespace ACE.Server.WorldObjects
                                     ProcSpell = (uint)procSpellId;
                                     ProcSpellSelfTargeted = spell.IsSelfTargeted;
 
-                                    log.Warn($"Replaced invalid spell {originalSpellId} with {procSpellId} as a proc on {Name}.");
+                                    log.LogWarning($"Replaced invalid spell {originalSpellId} with {procSpellId} as a proc on {Name}.");
                                 }
                                 else
-                                    log.Warn($"Failed to replace invalid spell {originalSpellId} as a proc spell on {Name}. Unhandled item type.");
+                                    log.LogWarning($"Failed to replace invalid spell {originalSpellId} as a proc spell on {Name}. Unhandled item type.");
                             }
                             else if (replacementId > 0)
                             {
@@ -1982,7 +1989,7 @@ namespace ACE.Server.WorldObjects
                                 ProcSpell = (uint)replacementId;
                                 ProcSpellSelfTargeted = spell.IsSelfTargeted;
 
-                                log.Warn($"Replaced invalid spell {originalSpellId} with {(SpellId)replacementId} as a proc on {Name}.");
+                                log.LogWarning($"Replaced invalid spell {originalSpellId} with {(SpellId)replacementId} as a proc on {Name}.");
                             }
                             else
                             {
@@ -1992,7 +1999,7 @@ namespace ACE.Server.WorldObjects
                                 RemoveProperty(PropertyDataId.ProcSpell);
                                 RemoveProperty(PropertyBool.ProcSpellSelfTargeted);
 
-                                log.Warn($"Removed invalid spell {originalSpellId} as a proc on {Name}.");
+                                log.LogWarning($"Removed invalid spell {originalSpellId} as a proc on {Name}.");
                             }
                         }
                     }
@@ -2006,15 +2013,15 @@ namespace ACE.Server.WorldObjects
                             {
                                 if (replacementId < 0)
                                 {
-                                    log.Warn($"Failed to replace invalid spell {(SpellId)entry} as a proc spell on {Name}. Unhandled item type.");
+                                    log.LogWarning($"Failed to replace invalid spell {(SpellId)entry} as a proc spell on {Name}. Unhandled item type.");
                                 }
                                 else if (replacementId > 0)
                                 {
                                     Biota.GetOrAddKnownSpell(replacementId, BiotaDatabaseLock, out _);
-                                    log.Warn($"Replaced invalid spell {(SpellId)entry} with {(SpellId)replacementId} on {Name}.");
+                                    log.LogWarning($"Replaced invalid spell {(SpellId)entry} with {(SpellId)replacementId} on {Name}.");
                                 }
                                 else
-                                    log.Warn($"Removed invalid spell {(SpellId)entry} from {Name}.");
+                                    log.LogWarning($"Removed invalid spell {(SpellId)entry} from {Name}.");
                             }
                         }
                     }

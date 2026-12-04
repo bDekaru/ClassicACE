@@ -11,7 +11,8 @@ using ACE.Server.Network.GameEvent.Events;
 using ACE.Server.Network.GameMessages.Messages;
 using ACE.Server.WorldObjects;
 using ACE.Server.WorldObjects.Entity;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 namespace ACE.Server.Entity
 {
@@ -252,6 +253,6 @@ namespace ACE.Server.Entity
             return wo.WeenieClassId == MagnifyingGlassWeenieId;
         }
 
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
     }
 }

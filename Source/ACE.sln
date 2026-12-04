@@ -44,6 +44,16 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ACE.DatBuilder", "ACE.DatBuilder\ACE.DatBuilder.csproj", "{EB46DE68-8D1A-4EFA-8AEC-CBC8A9AAC09A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ACE.ClientPatcher", "ACE.ClientPatcher\ACE.ClientPatcher.csproj", "{1873E255-A5D2-43E3-B08E-65CEE55D42EE}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ACE.Adapter.Tests", "ACE.Adapter.Tests\ACE.Adapter.Tests.csproj", "{8CD834CB-7B08-48FA-A698-785A4A5C9FFD}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Docker", "Docker", "{60DC64AE-6588-4FCA-955A-76F4512749BD}"
+	ProjectSection(SolutionItems) = preProject
+		..\docker-compose.arm64 = ..\docker-compose.arm64
+		..\docker-compose.yml = ..\docker-compose.yml
+		..\docker.env = ..\docker.env
+		..\Dockerfile = ..\Dockerfile
+		..\Dockerfile.arm64 = ..\Dockerfile.arm64
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -187,6 +197,10 @@ Global
 		{1873E255-A5D2-43E3-B08E-65CEE55D42EE}.Release|Any CPU.Build.0 = Release|Any CPU
 		{1873E255-A5D2-43E3-B08E-65CEE55D42EE}.Release|x86.ActiveCfg = Release|Any CPU
 		{1873E255-A5D2-43E3-B08E-65CEE55D42EE}.Release|x86.Build.0 = Release|Any CPU
+		{8CD834CB-7B08-48FA-A698-785A4A5C9FFD}.Debug|x64.ActiveCfg = Debug|x64
+		{8CD834CB-7B08-48FA-A698-785A4A5C9FFD}.Debug|x64.Build.0 = Debug|x64
+		{8CD834CB-7B08-48FA-A698-785A4A5C9FFD}.Release|x64.ActiveCfg = Release|x64
+		{8CD834CB-7B08-48FA-A698-785A4A5C9FFD}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

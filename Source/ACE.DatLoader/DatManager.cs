@@ -1,12 +1,14 @@
 using System.IO;
 
-using log4net;
+using Microsoft.Extensions.Logging;
+
+using ACE.Common.Logging;
 
 namespace ACE.DatLoader
 {
     public static class DatManager
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(typeof(DatManager));
 
         private static string datFile;
 
@@ -70,14 +72,14 @@ namespace ACE.DatLoader
                     datFile = Path.Combine(datDir, "client_cell_1.dat");
                     CellDat = new CellDatDatabase(datFile, keepOpen);
                     count = CellDat.AllFiles.Count;
-                    log.Info($"Successfully opened {datFile} file, containing {count} records, iteration {CellDat.Iteration}");
+                    log.LogInformation($"Successfully opened {datFile} file, containing {count} records, iteration {CellDat.Iteration}");
                     if (CellDat.Iteration != cellExpectedIteration)
-                        log.Warn($"{datFile} iteration {CellDat.Iteration} does not match expected version of {cellExpectedIteration}.");
+                        log.LogWarning($"{datFile} iteration {CellDat.Iteration} does not match expected version of {cellExpectedIteration}.");
                 }
                 catch (FileNotFoundException ex)
                 {
-                    log.Error($"An exception occured while attempting to open {datFile} file!  This needs to be corrected in order for Landblocks to load!");
-                    log.Error($"Exception: {ex.Message}");
+                    log.LogError("An exception occured while attempting to open {DatFile} file!  This needs to be corrected in order for Landblocks to load!", datFile);
+                    log.LogError("Exception: {Message}", ex.Message);
                 }
             }
 
@@ -86,14 +88,14 @@ namespace ACE.DatLoader
                 datFile = Path.Combine(datDir, "client_portal.dat");
                 PortalDat = new PortalDatDatabase(datFile, keepOpen);
                 count = PortalDat.AllFiles.Count;
-                log.Info($"Successfully opened {datFile} file, containing {count} records, iteration {PortalDat.Iteration}");
+                log.LogInformation($"Successfully opened {datFile} file, containing {count} records, iteration {PortalDat.Iteration}");
                 if (PortalDat.Iteration != portalExpectedIteration)
-                    log.Warn($"{datFile} iteration {PortalDat.Iteration} does not match expected version of {portalExpectedIteration}.");
+                    log.LogWarning($"{datFile} iteration {PortalDat.Iteration} does not match expected version of {portalExpectedIteration}.");
             }
             catch (FileNotFoundException ex)
             {
-                log.Error($"An exception occured while attempting to open {datFile} file!\n\n *** Please check your 'DatFilesDirectory' setting in the config.js file. ***\n *** ACE will not run properly without this properly configured! ***\n");
-                log.Error($"Exception: {ex.Message}");
+                log.LogError("An exception occured while attempting to open {DatFile} file!\n\n *** Please check your 'DatFilesDirectory' setting in the config.js file. ***\n *** ACE will not run properly without this properly configured! ***\n", datFile);
+                log.LogError("Exception: {Message}", ex.Message);
             }
 
             // Load the client_highres.dat file. This is not required for ACE operation, so no exception needs to be generated.
@@ -102,9 +104,9 @@ namespace ACE.DatLoader
             {
                 HighResDat = new DatDatabase(datFile, keepOpen);
                 count = HighResDat.AllFiles.Count;
-                log.Info($"Successfully opened {datFile} file, containing {count} records, iteration {HighResDat.Iteration}");
+                log.LogInformation($"Successfully opened {datFile} file, containing {count} records, iteration {HighResDat.Iteration}");
                 if (HighResDat.Iteration != highResExpectedIteration)
-                    log.Warn($"{datFile} iteration {HighResDat.Iteration} does not match expected iteration version of {highResExpectedIteration}.");
+                    log.LogWarning($"{datFile} iteration {HighResDat.Iteration} does not match expected iteration version of {highResExpectedIteration}.");
             }
 
             try
@@ -112,14 +114,14 @@ namespace ACE.DatLoader
                 datFile = Path.Combine(datDir, "client_local_English.dat");
                 LanguageDat = new LanguageDatDatabase(datFile, keepOpen);
                 count = LanguageDat.AllFiles.Count;
-                log.Info($"Successfully opened {datFile} file, containing {count} records, iteration {LanguageDat.Iteration}");
+                log.LogInformation($"Successfully opened {datFile} file, containing {count} records, iteration {LanguageDat.Iteration}");
                 if (LanguageDat.Iteration != languageExpectedIteration)
-                    log.Warn($"{datFile} iteration {LanguageDat.Iteration} does not match expected version of {languageExpectedIteration}.");
+                    log.LogWarning($"{datFile} iteration {LanguageDat.Iteration} does not match expected version of {languageExpectedIteration}.");
             }
             catch (FileNotFoundException ex)
             {
-                log.Error($"An exception occured while attempting to open {datFile} file!\n\n *** Please check your 'DatFilesDirectory' setting in the config.json file. ***\n *** ACE will not run properly without this properly configured! ***\n");
-                log.Error($"Exception: {ex.Message}");
+                log.LogError("An exception occured while attempting to open {DatFile} file!\n\n *** Please check your 'DatFilesDirectory' setting in the config.json file. ***\n *** ACE will not run properly without this properly configured! ***\n", datFile);
+                log.LogError("Exception: {Message}", ex.Message);
             }
         }
     }

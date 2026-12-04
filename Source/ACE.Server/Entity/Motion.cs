@@ -1,8 +1,10 @@
+using Microsoft.Extensions.Logging;
+
+using ACE.Common.Logging;
 using ACE.Entity;
 using ACE.Entity.Enum;
 using ACE.Server.Network.Structure;
 using ACE.Server.WorldObjects;
-using log4net;
 
 namespace ACE.Server.Entity
 {
@@ -11,7 +13,7 @@ namespace ACE.Server.Entity
     /// </summary>
     public class Motion
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         // previously in MotionState base abstract class, only 1 reference
         // IsAutonomous TRUE would indicate a client-initiated movement
@@ -60,7 +62,7 @@ namespace ACE.Server.Entity
             else
             {
                 Stance = new Motion(MotionStance.NonCombat).Stance;
-                log.Warn($"{wo.Name} (0x{wo.Guid}) has a null CurrentMotionState, subbing in new Motion(MotionStance.NonCombat) for it.");
+                log.LogWarning("{Name} (0x{Guid}) has a null CurrentMotionState, subbing in new Motion(MotionStance.NonCombat) for it.", wo.Name, wo.Guid);
             }
             MovementType = type;
             Position = new Position(target.Location);
@@ -77,7 +79,7 @@ namespace ACE.Server.Entity
             else
             {
                 Stance = new Motion(MotionStance.NonCombat).Stance;
-                log.Warn($"{wo.Name} (0x{wo.Guid}) has a null CurrentMotionState, subbing in new Motion(MotionStance.NonCombat) for it.");
+                log.LogWarning("{Name} (0x{Guid}) has a null CurrentMotionState, subbing in new Motion(MotionStance.NonCombat) for it.", wo.Name, wo.Guid);
             }
             MovementType = MovementType.MoveToPosition;
             Position = new Position(position);
@@ -96,7 +98,7 @@ namespace ACE.Server.Entity
             else
             {
                 Stance = new Motion(MotionStance.NonCombat).Stance;
-                log.Warn($"{wo.Name} (0x{wo.Guid}) has a null CurrentMotionState, subbing in new Motion(MotionStance.NonCombat) for it.");
+                log.LogWarning("{Name} (0x{Guid}) has a null CurrentMotionState, subbing in new Motion(MotionStance.NonCombat) for it.", wo.Name, wo.Guid);
             }
             MovementType = MovementType.TurnToHeading;
             Position = new Position(position);
@@ -116,7 +118,7 @@ namespace ACE.Server.Entity
             else
             {
                 Stance = new Motion(MotionStance.NonCombat).Stance;
-                log.Warn($"{wo.Name} (0x{wo.Guid}) has a null CurrentMotionState, subbing in new Motion(MotionStance.NonCombat) for it.");
+                log.LogWarning("{Name} (0x{Guid}) has a null CurrentMotionState, subbing in new Motion(MotionStance.NonCombat) for it.", wo.Name, wo.Guid);
             }
             SetForwardCommand(motion, speed);
         }

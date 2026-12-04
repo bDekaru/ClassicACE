@@ -2,7 +2,8 @@ using System;
 using System.Text;
 using System.Threading.Tasks;
 using ACE.Server.Managers;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 using Discord;
 using Discord.WebSocket;
@@ -17,7 +18,7 @@ namespace ACE.Server.Network
 {
     public static class DiscordChatBridge
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         private static DiscordSocketClient DiscordClient = null;
         public static bool IsRunning { get; private set; }
@@ -273,7 +274,7 @@ namespace ACE.Server.Network
             }
             catch (Exception ex)
             {
-                log.Error($"[DISCORD] Error handling Discord message. Ex: {ex}");
+                log.LogError($"[DISCORD] Error handling Discord message. Ex: {ex}");
             }
 
             return Task.CompletedTask;
@@ -284,13 +285,13 @@ namespace ACE.Server.Network
             {
                 case LogSeverity.Critical:
                 case LogSeverity.Error:
-                    log.Error($"[DISCORD] ({msg.Severity}) {msg.Exception} {msg.Message}");
+                    log.LogError($"[DISCORD] ({msg.Severity}) {msg.Exception} {msg.Message}");
                     break;
                 case LogSeverity.Warning:
-                    log.Warn($"[DISCORD] ({msg.Severity}) {msg.Exception} {msg.Message}");
+                    log.LogWarning($"[DISCORD] ({msg.Severity}) {msg.Exception} {msg.Message}");
                     break;
                 case LogSeverity.Info:
-                    log.Info($"[DISCORD] {msg.Message}");
+                    log.LogInformation($"[DISCORD] {msg.Message}");
                     break;
             }
 

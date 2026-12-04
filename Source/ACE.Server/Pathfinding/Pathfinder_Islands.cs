@@ -2,6 +2,8 @@
 // This code is based on Trevis' pathfinding proof of concept at https://gitlab.com/trevis/ace.mods.pathfinding/-/tree/master
 //
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Server.Pathfinding.Geometry;
 using DotRecast.Core.Numerics;
 using DotRecast.Detour;
@@ -200,7 +202,7 @@ namespace ACE.Server.Pathfinding
                 }
 
                 if (islandPolys > 0)
-                    log.Debug($"Pathfinder: flagged {islandPolys} of {polyCount} polys as islands ({kept.Count(k => !k)} of {kept.Length} components)");
+                    log.LogDebug($"Pathfinder: flagged {islandPolys} of {polyCount} polys as islands ({kept.Count(k => !k)} of {kept.Length} components)");
             }
         }
 

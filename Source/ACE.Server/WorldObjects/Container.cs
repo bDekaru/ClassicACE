@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
+using ACE.Common.Logging;
 using ACE.Database;
 using ACE.Entity;
 using ACE.Entity.Enum;
@@ -22,7 +23,7 @@ namespace ACE.Server.WorldObjects
 {
     public partial class Container : WorldObject
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// A new biota be created taking all of its values from weenie.
@@ -147,7 +148,7 @@ namespace ACE.Server.WorldObjects
             SortWorldObjectsIntoInventory(worldObjects);
 
             if (worldObjects.Count > 0)
-                log.Error("Inventory detected without a container to put it in to.");
+                log.LogError("Inventory detected without a container to put it in to.");
         }
 
         /// <summary>

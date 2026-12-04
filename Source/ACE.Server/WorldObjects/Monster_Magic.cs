@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
 using ACE.DatLoader;
 using ACE.Entity.Enum;
@@ -204,7 +206,7 @@ namespace ACE.Server.WorldObjects
                 {
                     // a creature without animations only ends its attack through the fallback action queued after this one, which
                     // would never run, so the attack would never end
-                    log.Error($"[Monster_Magic] 0x{Guid.Full:X8} {Name}: failed to cast {spell.Name}: {e}");
+                    log.LogError($"[Monster_Magic] 0x{Guid.Full:X8} {Name}: failed to cast {spell.Name}: {e}");
 
                     EndAttack();
                 }

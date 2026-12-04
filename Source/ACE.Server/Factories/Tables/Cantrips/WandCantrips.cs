@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
+using ACE.Common.Logging;
 using ACE.Entity.Enum;
 using ACE.Server.Factories.Entity;
 using ACE.Common;

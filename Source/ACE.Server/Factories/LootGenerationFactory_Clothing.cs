@@ -1,6 +1,8 @@
 using System;
 using System.Numerics;
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
 using ACE.Database.Models.World;
 using ACE.Entity.Enum;
@@ -123,7 +125,7 @@ namespace ACE.Server.Factories
 
             if (scriptName == null)
             {
-                log.Error($"AssignArmorLevel({wo.Name}, {profile.TreasureType}, {roll.ItemType}) - unknown item type");
+                log.LogError("AssignArmorLevel({Name}, {TreasureType}, {ItemType}) - unknown item type", wo.Name, profile.TreasureType, roll.ItemType);
                 return false;
             }
 
@@ -329,7 +331,7 @@ namespace ACE.Server.Factories
             }
             else
             {
-                log.Error($"TryMutateGearRating({wo.Name}, {profile.TreasureType}, {roll.ItemType}): unknown item type");
+                log.LogError("TryMutateGearRating({Name}, {TreasureType}, {ItemType}): unknown item type", wo.Name, profile.TreasureType, roll.ItemType);
                 return false;
             }
 

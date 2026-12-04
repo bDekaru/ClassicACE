@@ -9,7 +9,8 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 using ACE.Common;
 using ACE.Database;
@@ -28,7 +29,7 @@ namespace ACE.Server.Managers
     /// </summary>
     public static class TestCheckpointManager
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public const string DefaultName = "default";
 
@@ -214,7 +215,7 @@ namespace ACE.Server.Managers
             QueueOnDatabase("test settings check", () =>
             {
                 if (File.Exists(SettingsBackupPath))
-                    log.Warn($"[CHECKPOINT] A test settings session is open since {ReadSettingsBackup().StartedUtc:u}: @testsettings end puts the settings back");
+                    log.LogWarning($"[CHECKPOINT] A test settings session is open since {ReadSettingsBackup().StartedUtc:u}: @testsettings end puts the settings back");
             });
 
             QueueOnDatabase("startup restore", () =>
@@ -235,7 +236,7 @@ namespace ACE.Server.Managers
                 }
                 catch (Exception ex)
                 {
-                    log.Error($"[CHECKPOINT] {description} failed: {ex}");
+                    log.LogError($"[CHECKPOINT] {description} failed: {ex}");
                 }
             });
         }
@@ -246,7 +247,7 @@ namespace ACE.Server.Managers
 
             if (offlinePlayer == null || !Exists(characterId, name))
             {
-                log.Warn($"[CHECKPOINT] Checkpoint {name} of 0x{characterId:X8} not restored: {(offlinePlayer == null ? "the character is not offline" : "there is no such checkpoint")}");
+                log.LogWarning($"[CHECKPOINT] Checkpoint {name} of 0x{characterId:X8} not restored: {(offlinePlayer == null ? "the character is not offline" : "there is no such checkpoint")}");
                 return;
             }
 
@@ -330,9 +331,9 @@ namespace ACE.Server.Managers
                 failures.Add("saving the character record");
 
             if (failures.Count > 0)
-                log.Error($"[CHECKPOINT] Checkpoint {name} of {checkpoint.CharacterName} (0x{characterId:X8}) only partly restored, failed: {string.Join(", ", failures)}");
+                log.LogError($"[CHECKPOINT] Checkpoint {name} of {checkpoint.CharacterName} (0x{characterId:X8}) only partly restored, failed: {string.Join(", ", failures)}");
             else
-                log.Info($"[CHECKPOINT] Restored checkpoint {name} of {checkpoint.CharacterName} (0x{characterId:X8}) from {checkpoint.SavedUtc:u}, {checkpoint.Possessions.Count} possessions");
+                log.LogInformation($"[CHECKPOINT] Restored checkpoint {name} of {checkpoint.CharacterName} (0x{characterId:X8}) from {checkpoint.SavedUtc:u}, {checkpoint.Possessions.Count} possessions");
         }
 
         private static IDictionary<TKey, TValue> Keep<TKey, TValue>(IDictionary<TKey, TValue> current, IDictionary<TKey, TValue> restored, params TKey[] keys)

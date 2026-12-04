@@ -11,7 +11,8 @@ using ACE.Server.WorldObjects;
 using DotRecast.Core;
 using DotRecast.Core.Numerics;
 using DotRecast.Detour;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -84,7 +85,7 @@ namespace ACE.Server.Pathfinding
     /// </summary>
     public static partial class Pathfinder
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         private const int MaxVertsPerPoly = 6;
 
@@ -305,7 +306,7 @@ namespace ACE.Server.Pathfinding
                 {
                     if (group.Index > MaxGroup)
                     {
-                        log.Warn($"Pathfinder: landblock 0x{landblockId:X8} has more than {MaxGroup} cell groups, the rest get no mesh");
+                        log.LogWarning($"Pathfinder: landblock 0x{landblockId:X8} has more than {MaxGroup} cell groups, the rest get no mesh");
                         break;
                     }
 
@@ -456,7 +457,7 @@ namespace ACE.Server.Pathfinding
             catch (Exception e)
             {
                 // a landblock whose cells can't be read has no interior meshes, rather than an exception for every creature asking about it
-                log.Error($"Pathfinder: failed to load the cell groups of landblock 0x{landblockId:X8}, it gets no interior meshes: {e}");
+                log.LogError($"Pathfinder: failed to load the cell groups of landblock 0x{landblockId:X8}, it gets no interior meshes: {e}");
                 groups = new LandblockGroups();
             }
 
@@ -578,7 +579,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Warn($"Pathfinder: failed to resolve cell for {point} near {reference.ToLOCString()}: {e.Message}");
+                log.LogWarning($"Pathfinder: failed to resolve cell for {point} near {reference.ToLOCString()}: {e.Message}");
                 return reference.Cell;
             }
         }
@@ -669,7 +670,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Error($"Pathfinder: failed to find a random point near {location.ToLOCString()}: {e}");
+                log.LogError($"Pathfinder: failed to find a random point near {location.ToLOCString()}: {e}");
                 return null;
             }
         }
@@ -692,7 +693,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Error($"Pathfinder: failed to find the closest point on the mesh to {location.ToLOCString()}: {e}");
+                log.LogError($"Pathfinder: failed to find the closest point on the mesh to {location.ToLOCString()}: {e}");
                 return null;
             }
         }
@@ -729,7 +730,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Error($"Pathfinder: failed to find the nearest edge to {location.ToLOCString()}: {e}");
+                log.LogError($"Pathfinder: failed to find the nearest edge to {location.ToLOCString()}: {e}");
                 return null;
             }
         }

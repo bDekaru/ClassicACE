@@ -1,4 +1,6 @@
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
 using ACE.Common.Extensions;
 using ACE.Database;
@@ -84,7 +86,7 @@ namespace ACE.Server.WorldObjects
                 }
                 catch (Exception e)
                 {
-                    log.Error($"Exploration assignments: finding the travel distances for {Name} failed: {e}");
+                    log.LogError($"Exploration assignments: finding the travel distances for {Name} failed: {e}");
                 }
 
                 WorldManager.EnqueueAction(new ActionEventDelegate(() => FinishExplorationAssignment(distances)));

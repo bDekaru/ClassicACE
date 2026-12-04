@@ -5,9 +5,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-using log4net;
+using Microsoft.Extensions.Logging;
 
 using ACE.Common;
+using ACE.Common.Logging;
 using ACE.Database;
 using ACE.Database.Models.Shard;
 using ACE.Entity;
@@ -28,7 +29,7 @@ namespace ACE.Server.Managers
 {
     public static class PlayerManager
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         private static readonly ReaderWriterLockSlim playersLock = new ReaderWriterLockSlim();
         private static readonly Dictionary<uint, Player> onlinePlayers = new Dictionary<uint, Player>();
@@ -76,7 +77,7 @@ namespace ACE.Server.Managers
                         playerAccountsDict[offlinePlayer.Guid.Full] = offlinePlayer;
                     }
                     else
-                        log.Error($"PlayerManager.Initialize: couldn't find account for player {offlinePlayer.Name} ({offlinePlayer.Guid})");
+                        log.LogError("PlayerManager.Initialize: couldn't find account for player {Name} ({Guid})", offlinePlayer.Name, offlinePlayer.Guid);
                 }
             });
         }
@@ -719,13 +720,13 @@ namespace ACE.Server.Managers
             if (string.IsNullOrWhiteSpace(webhook))
             {
                 // Disable this nag if you don't plan on using a Discord-based audit channel.
-                //log.Error("turbine_chat_webhook_audit is not defined!");
+                //log.LogError("turbine_chat_webhook_audit is not defined!");
                 return;
             }
             _ = Network.Handlers.TurbineChatHandler.SendWebhookedChat(issuer?.Name ?? "[SYSTEM]", message, webhook, "AUDIT");
             
             //if (PropertyManager.GetBool("log_audit", true).Item)
-                //log.Info($"[AUDIT] {(issuer != null ? $"{issuer.Name} says on the Audit channel: " : "")}{message}");
+                //log.LogInformation($"[AUDIT] {(issuer != null ? $"{issuer.Name} says on the Audit channel: " : "")}{message}");
 
             //LogBroadcastChat(Channel.Audit, issuer, message);
         }
@@ -831,9 +832,9 @@ namespace ACE.Server.Managers
             }
 
             if (channel != Channel.AllBroadcast)
-                log.Info($"[CHAT][{channel.ToString().ToUpper()}] {(sender != null ? sender.Name : "[SYSTEM]")} says on the {channel} channel, \"{message}\"");
+                log.LogInformation("[CHAT][{ToUpper}] {Sender} says on the {Channel} channel, \"{Message}\"", channel.ToString().ToUpper(), (sender != null ? sender.Name : "[SYSTEM]"), channel, message);
             else
-                log.Info($"[CHAT][GLOBAL] {(sender != null ? sender.Name : "[SYSTEM]")} issued a world broadcast, \"{message}\"");
+                log.LogInformation("[CHAT][GLOBAL] {Sender} issued a world broadcast, \"{Message}\"", (sender != null ? sender.Name : "[SYSTEM]"), message);
         }
 
         public static void BroadcastToChannelFromConsole(Channel channel, string message)

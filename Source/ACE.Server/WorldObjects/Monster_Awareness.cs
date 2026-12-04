@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
 using ACE.Common.Extensions;
 using ACE.Entity.Enum;
@@ -373,7 +375,7 @@ namespace ACE.Server.WorldObjects
 
                 Player player = AttackTarget as Player;
                 if (player != null && !Visibility && player.AddTrackedObject(this))
-                    log.Error($"Fixed invisible attacker on player {player.Name}. (Landblock:{CurrentLandblock.Id} - {Name} ({Guid})");
+                    log.LogError($"Fixed invisible attacker on player {player.Name}. (Landblock:{CurrentLandblock.Id} - {Name} ({Guid})");
 
                 if (AttackTarget == null)
                     TryMoveToHome();

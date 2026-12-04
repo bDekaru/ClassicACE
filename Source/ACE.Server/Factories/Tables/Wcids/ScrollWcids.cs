@@ -2,7 +2,8 @@ using ACE.Common;
 using ACE.Database;
 using ACE.Database.Models.World;
 using ACE.Entity.Enum;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 using System;
 using System.Collections.Generic;
 
@@ -12,7 +13,7 @@ namespace ACE.Server.Factories.Tables.Wcids
 {
     public static class ScrollWcids
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         private static readonly List<SpellId> creatureSpells = new List<SpellId>()
         {
@@ -525,7 +526,7 @@ namespace ACE.Server.Factories.Tables.Wcids
 
             if (weenie == null)
             {
-                log.DebugFormat("CreateRandomScroll for tier {0} and spellID of {1} returned null from the database.", profile.Tier, spellId);
+                log.LogDebug("CreateRandomScroll for tier {0} and spellID of {1} returned null from the database.", profile.Tier, spellId);
                 return WeenieClassName.undef;
             }
 

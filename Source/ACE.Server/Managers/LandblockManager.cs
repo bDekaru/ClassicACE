@@ -7,7 +7,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
+using ACE.Common.Logging;
 using ACE.Common.Performance;
 using ACE.Entity;
 using ACE.Entity.Enum;
@@ -16,8 +19,6 @@ using ACE.Server.WorldObjects;
 using ACE.Database;
 using ACE.Server.Entity.Actions;
 
-using log4net;
-
 namespace ACE.Server.Managers
 {
     /// <summary>
@@ -25,7 +26,7 @@ namespace ACE.Server.Managers
     /// </summary>
     public static class LandblockManager
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
         /// Locking mechanism provides concurrent access to collections
@@ -37,6 +38,12 @@ namespace ACE.Server.Managers
         /// Landblocks which aren't currently loaded will be null here
         /// </summary>
         private static readonly Landblock[,] landblocks = new Landblock[255, 255];
+
+        /// <summary>
+        /// The landblocks in landblocks whose Init() has finished, read without the lock by GetLandblock.
+        /// Written with Volatile.Write under landblockLock: set after Init() returns, cleared when the landblock is unloaded.
+        /// </summary>
+        private static readonly Landblock[,] readyLandblocks = new Landblock[255, 255];
 
         /// <summary>
         /// A lookup table of all the currently loaded landblocks
@@ -103,28 +110,28 @@ namespace ACE.Server.Managers
         {
             if (!ConfigManager.Config.Server.LandblockPreloading)
             {
-                log.Info("Preloading Landblocks Disabled...");
-                log.Warn("Events may not function correctly as Preloading of Landblocks has disabled.");
+                log.LogInformation("Preloading Landblocks Disabled...");
+                log.LogWarning("Events may not function correctly as Preloading of Landblocks has disabled.");
                 return;
             }
 
-            log.Info("Preloading Landblocks...");
+            log.LogInformation("Preloading Landblocks...");
 
             if (ConfigManager.Config.Server.PreloadedLandblocks == null)
             {
-                log.Info("No configuration found for PreloadedLandblocks, please refer to Config.js.example");
-                log.Warn("Initializing PreloadedLandblocks with single default for Hebian-To (Global Events)");
-                log.Warn("Add a PreloadedLandblocks section to your Config.js file and adjust to meet your needs");
+                log.LogInformation("No configuration found for PreloadedLandblocks, please refer to Config.js.example");
+                log.LogWarning("Initializing PreloadedLandblocks with single default for Hebian-To (Global Events)");
+                log.LogWarning("Add a PreloadedLandblocks section to your Config.js file and adjust to meet your needs");
                 ConfigManager.Config.Server.PreloadedLandblocks = new List<PreloadedLandblocks> { new PreloadedLandblocks { Id = "E74EFFFF", Description = "Hebian-To (Global Events)", Permaload = true, IncludeAdjacents = true, Enabled = true } };
             }
 
-            log.InfoFormat("Found {0} landblock entries in PreloadedLandblocks configuration, {1} are set to preload.", ConfigManager.Config.Server.PreloadedLandblocks.Count, ConfigManager.Config.Server.PreloadedLandblocks.Count(x => x.Enabled == true));
+            log.LogInformation("Found {Count} landblock entries in PreloadedLandblocks configuration, {EnabledCount} are set to preload.", ConfigManager.Config.Server.PreloadedLandblocks.Count, ConfigManager.Config.Server.PreloadedLandblocks.Count(x => x.Enabled == true));
 
             foreach (var preloadLandblock in ConfigManager.Config.Server.PreloadedLandblocks)
             {
                 if (!preloadLandblock.Enabled)
                 {
-                    log.DebugFormat("Landblock {0:X4} specified but not enabled in config, skipping", preloadLandblock.Id);
+                    log.LogDebug("Landblock {Id:X4} specified but not enabled in config, skipping", preloadLandblock.Id);
                     continue;
                 }
 
@@ -135,7 +142,7 @@ namespace ACE.Server.Managers
                         switch (preloadLandblock.Description)
                         {
                             case "Apartment Landblocks":
-                                log.InfoFormat("Preloading landblock group: {0}, IncludeAdjacents = {1}, Permaload = {2}", preloadLandblock.Description, preloadLandblock.IncludeAdjacents, preloadLandblock.Permaload);
+                                log.LogInformation("Preloading landblock group: {Description}, IncludeAdjacents = {IncludeAdjacents}, Permaload = {Permaload}", preloadLandblock.Description, preloadLandblock.IncludeAdjacents, preloadLandblock.Permaload);
                                 foreach (var apt in apartmentLandblocks)
                                     PreloadLandblock(apt, preloadLandblock);
                                 break;
@@ -151,7 +158,7 @@ namespace ACE.Server.Managers
         {
             var landblockID = new LandblockId(landblock);
             GetLandblock(landblockID, preloadLandblock.IncludeAdjacents, preloadLandblock.Permaload);
-            log.DebugFormat("Landblock {0:X4}, ({1}) preloaded. IncludeAdjacents = {2}, Permaload = {3}", landblockID.Landblock, preloadLandblock.Description, preloadLandblock.IncludeAdjacents, preloadLandblock.Permaload);
+            log.LogDebug("Landblock {Landblock:X4}, ({Description}) preloaded. IncludeAdjacents = {IncludeAdjacents}, Permaload = {Permaload}", landblockID.Landblock, preloadLandblock.Description, preloadLandblock.IncludeAdjacents, preloadLandblock.Permaload);
         }
 
         public static readonly uint[] apartmentLandblocks =
@@ -272,7 +279,7 @@ namespace ACE.Server.Managers
                 foreach (var group in landblockGroups)
                     count += group.Count;
                 if (count != loadedLandblocks.Count)
-                    log.Error($"[LANDBLOCK GROUP] ProcessPendingAdditions count ({count}) != loadedLandblocks.Count ({loadedLandblocks.Count})");
+                    log.LogError("[LANDBLOCK GROUP] ProcessPendingAdditions count ({Count}) != loadedLandblocks.Count ({LoadedLandblocksCount})", count, loadedLandblocks.Count);
             }
             finally
             {
@@ -494,12 +501,21 @@ namespace ACE.Server.Managers
         /// </summary>
         public static Landblock GetLandblock(LandblockId landblockId, bool loadAdjacents, bool permaload = false)
         {
+            if (!loadAdjacents && !permaload)
+            {
+                var ready = Volatile.Read(ref readyLandblocks[landblockId.LandblockX, landblockId.LandblockY]);
+
+                if (ready != null)
+                    return ready;
+            }
+
             Landblock landblock;
 
             landblockLock.EnterUpgradeableReadLock();
             try
             {
                 bool setAdjacents = false;
+                bool initialized = false;
 
                 landblock = landblocks[landblockId.LandblockX, landblockId.LandblockY];
 
@@ -513,7 +529,7 @@ namespace ACE.Server.Managers
 
                         if (!loadedLandblocks.Add(landblock))
                         {
-                            log.Error($"LandblockManager: failed to add {landblock.Id.Raw:X8} to active landblocks!");
+                            log.LogError("LandblockManager: failed to add {Id:X8} to active landblocks!", landblock.Id.Raw);
                             return landblock;
                         }
 
@@ -528,6 +544,7 @@ namespace ACE.Server.Managers
 
 
                     setAdjacents = true;
+                    initialized = true;
                 }
 
                 if (permaload)
@@ -546,6 +563,11 @@ namespace ACE.Server.Managers
                 // cache adjacencies
                 if (setAdjacents)
                     SetAdjacents(landblock, true, true);
+
+                // only the call that loaded the landblock publishes it, after Init() has returned.
+                // re-entrant lookups made during Init() take the lock and must not publish it early.
+                if (initialized)
+                    Volatile.Write(ref readyLandblocks[landblockId.LandblockX, landblockId.LandblockY], landblock);
             }
             finally
             {
@@ -723,6 +745,7 @@ namespace ACE.Server.Managers
                         if (loadedLandblocks.Remove(landblock))
                         {
                             landblocks[landblock.Id.LandblockX, landblock.Id.LandblockY] = null;
+                            Volatile.Write(ref readyLandblocks[landblock.Id.LandblockX, landblock.Id.LandblockY], null);
 
                             // remove from landblock group
                             for (int i = landblockGroups.Count - 1; i >= 0 ; i--)
@@ -738,22 +761,22 @@ namespace ACE.Server.Managers
                                         swTrySplitEach.Stop();
 
                                         if (swTrySplitEach.Elapsed.TotalMilliseconds > 3)
-                                            log.WarnFormat("[LANDBLOCK GROUP] TrySplit for {0} took: {1:N2} ms", landblockGroups[i], swTrySplitEach.Elapsed.TotalMilliseconds);
+                                            log.LogWarning("[LANDBLOCK GROUP] TrySplit for {LandblockGroups} took: {TotalMilliseconds:N2} ms", landblockGroups[i], swTrySplitEach.Elapsed.TotalMilliseconds);
                                         else if (swTrySplitEach.Elapsed.TotalMilliseconds > 1)
-                                            log.DebugFormat("[LANDBLOCK GROUP] TrySplit for {0} took: {1:N2} ms", landblockGroups[i], swTrySplitEach.Elapsed.TotalMilliseconds);
+                                            log.LogDebug("[LANDBLOCK GROUP] TrySplit for {LandblockGroups} took: {TotalMilliseconds:N2} ms", landblockGroups[i], swTrySplitEach.Elapsed.TotalMilliseconds);
 
                                         if (splits != null)
                                         {
                                             if (splits.Count > 0)
                                             {
-                                                log.DebugFormat("[LANDBLOCK GROUP] TrySplit resulted in {0} split(s) and took: {1:N2} ms", splits.Count, swTrySplitEach.Elapsed.TotalMilliseconds);
-                                                log.DebugFormat("[LANDBLOCK GROUP] split for old: {0}", landblockGroups[i]);
+                                                log.LogDebug("[LANDBLOCK GROUP] TrySplit resulted in {Count} split(s) and took: {TotalMilliseconds:N2} ms", splits.Count, swTrySplitEach.Elapsed.TotalMilliseconds);
+                                                log.LogDebug("[LANDBLOCK GROUP] split for old: {LandblockGroups}", landblockGroups[i]);
                                             }
 
                                             foreach (var split in splits)
                                             {
                                                 landblockGroups.Add(split);
-                                                log.DebugFormat("[LANDBLOCK GROUP] split and new: {0}", split);
+                                                log.LogDebug("[LANDBLOCK GROUP] split and new: {Split}", split);
                                             }
                                         }
                                     }
@@ -773,7 +796,7 @@ namespace ACE.Server.Managers
                     }
 
                     if (unloadFailed)
-                        log.Error($"LandblockManager: failed to unload {landblock.Id.Raw:X8}");
+                        log.LogError("LandblockManager: failed to unload {Id:X8}", landblock.Id.Raw);
                 }
             }
         }

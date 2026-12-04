@@ -6,7 +6,8 @@ using System.IO;
 using System.Threading.Tasks;
 using System.Text.Json;
 using ACE.Server.Managers;
-using log4net;
+using Microsoft.Extensions.Logging;
+using ACE.Common.Logging;
 
 namespace ACE.Server.Network
 {
@@ -33,7 +34,7 @@ namespace ACE.Server.Network
 
     public static class VPNDetection
     {
-        private static readonly ILog log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
+        private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         private static readonly System.Net.Http.HttpClient HttpClient = new System.Net.Http.HttpClient();
 
@@ -53,7 +54,7 @@ namespace ACE.Server.Network
             var task = HttpClient.GetStringAsync(url);
             if (!(await Task.WhenAny(task, Task.Delay(3000)) == task))
             {
-                log.Warn($"VPNDetection.CheckVPN task timed out for ip = {ip}");
+                log.LogWarning($"VPNDetection.CheckVPN task timed out for ip = {ip}");
                 return null; //timed out
             }
             var data = task.Result;
@@ -82,7 +83,7 @@ namespace ACE.Server.Network
 
             if(!string.IsNullOrEmpty(ispinfo.Proxy) && ispinfo.Proxy.ToLower().Equals("yes"))
             {
-                log.Debug($"VPN detected for ip = {ip} with ISPInfo = {ispinfo.ToString()}");
+                log.LogDebug($"VPN detected for ip = {ip} with ISPInfo = {ispinfo.ToString()}");
             }
             //Console.WriteLine($"VPNDetection.CheckVPN returning ISPInfo = {ispinfo.ToString()}");
             return ispinfo;

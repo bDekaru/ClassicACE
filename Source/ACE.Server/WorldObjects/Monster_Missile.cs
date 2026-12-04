@@ -1,6 +1,10 @@
 using System;
 using System.Numerics;
+using Microsoft.Extensions.Logging;
+
 using ACE.Common;
+
+using ACE.Common.Logging;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
 using ACE.Server.Entity.Actions;
@@ -114,7 +118,7 @@ namespace ACE.Server.WorldObjects
                 }
                 catch (Exception e)
                 {
-                    log.Error($"[Monster_Missile] 0x{Guid.Full:X8} {Name}: failed to launch a missile: {e}");
+                    log.LogError($"[Monster_Missile] 0x{Guid.Full:X8} {Name}: failed to launch a missile: {e}");
 
                     EndAttack();
                 }
@@ -152,7 +156,7 @@ namespace ACE.Server.WorldObjects
                 actionChain.AddDelaySeconds(linkTime);
             }
 
-            //log.Info($"{Name}.Reload time: launchTime({launchTime}) + reloadTime({reloadTime}) + linkTime({linkTime})");
+            //log.LogInformation($"{Name}.Reload time: launchTime({launchTime}) + reloadTime({reloadTime}) + linkTime({linkTime})");
 
             actionChain.AddAction(this, () => EnqueueBroadcast(new GameMessageParentEvent(this, ammo,
                 ACE.Entity.Enum.ParentLocation.RightHand, ACE.Entity.Enum.Placement.RightHandCombat)));
@@ -434,7 +438,7 @@ namespace ACE.Server.WorldObjects
                 {
                     // Monster_Tick does nothing for a creature that is switching weapons until EndSwitchWeapons runs, so an exception here
                     // would leave it unable to ever act again
-                    log.Error($"[Monster_Missile] 0x{Guid.Full:X8} {Name}: failed to switch to melee: {e}");
+                    log.LogError($"[Monster_Missile] 0x{Guid.Full:X8} {Name}: failed to switch to melee: {e}");
 
                     EndSwitchWeapons();
                 }
@@ -555,7 +559,7 @@ namespace ACE.Server.WorldObjects
                 {
                     // Monster_Tick does nothing for a creature that is switching weapons until EndSwitchWeapons runs, so an exception here
                     // would leave it unable to ever act again
-                    log.Error($"[Monster_Missile] 0x{Guid.Full:X8} {Name}: failed to switch to missile: {e}");
+                    log.LogError($"[Monster_Missile] 0x{Guid.Full:X8} {Name}: failed to switch to missile: {e}");
 
                     EndSwitchWeapons();
                 }

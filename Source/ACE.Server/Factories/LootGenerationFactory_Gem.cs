@@ -1,6 +1,8 @@
 using System;
 
 using ACE.Common;
+using Microsoft.Extensions.Logging;
+
 using ACE.Database.Models.World;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
@@ -85,7 +87,7 @@ namespace ACE.Server.Factories
 
             if (spellId == SpellId.Undef)
             {
-                log.Error($"AssignMagic_Gem({wo.Name}, {profile.TreasureType}, {roll.ItemType}) - Failed to generate level {spellLevel} version of {level1SpellId}");
+                log.LogError($"AssignMagic_Gem({wo.Name}, {profile.TreasureType}, {roll.ItemType}) - Failed to generate level {spellLevel} version of {level1SpellId}");
                 return false;
             }
 

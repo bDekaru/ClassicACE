@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Logging;
+
 using ACE.DatLoader;
 using ACE.Server.Pathfinding.Reachability;
 using System;
@@ -88,7 +90,7 @@ namespace ACE.Server.Pathfinding
                 }
                 catch (Exception e)
                 {
-                    log.Error($"Pathfinder: reachability {name.ToLowerInvariant()} failed: {e}");
+                    log.LogError($"Pathfinder: reachability {name.ToLowerInvariant()} failed: {e}");
                 }
                 finally
                 {
@@ -126,7 +128,7 @@ namespace ACE.Server.Pathfinding
                                     catch (Exception e)
                                     {
                                         Interlocked.Increment(ref run.Failed);
-                                        log.Warn($"Pathfinder: reachability {run.Name.ToLowerInvariant()} failed on landblock {i:X4}: {e}");
+                                        log.LogWarning($"Pathfinder: reachability {run.Name.ToLowerInvariant()} failed on landblock {i:X4}: {e}");
                                     }
                                 }
                             }
@@ -171,7 +173,7 @@ namespace ACE.Server.Pathfinding
             var manifest = UpdateReachabilityManifest(run.Cancel.Token);
             if (manifest == null)
             {
-                log.Info("Pathfinder: reachability bake stopped while checking the dats");
+                log.LogInformation("Pathfinder: reachability bake stopped while checking the dats");
                 return;
             }
             reachabilityManifest = manifest;
@@ -254,7 +256,7 @@ namespace ACE.Server.Pathfinding
             // only at the end: a landblock still loading isn't counted as loaded, and would lose its fresh records
             DropAddedCellDatEntries(cachedBefore);
 
-            log.Info($"Pathfinder: reachability bake {(run.Cancel.IsCancellationRequested ? "stopped" : "done")} in {FormatDuration(run.Watch.Elapsed)}, {built} tiles and interiors built, {failed} failed, {recast.Count + pendingInteriors.Count - built - failed} left");
+            log.LogInformation($"Pathfinder: reachability bake {(run.Cancel.IsCancellationRequested ? "stopped" : "done")} in {FormatDuration(run.Watch.Elapsed)}, {built} tiles and interiors built, {failed} failed, {recast.Count + pendingInteriors.Count - built - failed} left");
         }
 
         /// <summary>
@@ -269,7 +271,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Warn($"Pathfinder: could not summarize the interiors of 0x{landblockId:X8} for reachability: {e}");
+                log.LogWarning($"Pathfinder: could not summarize the interiors of 0x{landblockId:X8} for reachability: {e}");
             }
 
             manifest.Entries[index].InteriorStatus = interiors[index] != null ? ReachabilityStatus.Done : ReachabilityStatus.Failed;
@@ -289,7 +291,7 @@ namespace ACE.Server.Pathfinding
             }
             catch (Exception e)
             {
-                log.Warn($"Pathfinder: could not summarize 0x{landblockId:X8} for reachability: {e}");
+                log.LogWarning($"Pathfinder: could not summarize 0x{landblockId:X8} for reachability: {e}");
             }
 
             manifest.Entries[index].Status = summaries[index] != null ? ReachabilityStatus.Done : ReachabilityStatus.Failed;
