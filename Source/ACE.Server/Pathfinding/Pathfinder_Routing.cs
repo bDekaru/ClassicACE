@@ -11,9 +11,11 @@ using DotRecast.Core.Numerics;
 using DotRecast.Detour;
 using System;
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using LandDefs = ACE.Server.Physics.Common.LandDefs;
 
 namespace ACE.Server.Pathfinding
 {
@@ -59,9 +61,24 @@ namespace ACE.Server.Pathfinding
         private const float NarrowCostFactor = 5.0f;
 
         /// <summary>
-        /// A bend closer than this (horizontally) to a terrain pinch's vertex is dropped for the vertex.
+        /// How far before and after a terrain pinch's vertex a route lines up with the passage.
         /// </summary>
-        private const float PinchBendDistance = 1.5f;
+        private const float PinchApproachDistance = 1.5f;
+
+        /// <summary>
+        /// A bend closer than this (horizontally) to a terrain pinch's vertex is dropped.
+        /// </summary>
+        private const float PinchBendDistance = PinchApproachDistance + 0.5f;
+
+        /// <summary>
+        /// A mesh point farther than this above or below a pinch's arm is on another floor.
+        /// </summary>
+        private const float PinchHeightTolerance = 1.0f;
+
+        /// <summary>
+        /// The arm directions of each pinch vertex a route has passed, in world coordinates (Z up).
+        /// </summary>
+        private static readonly ConcurrentDictionary<Vector3, Vector3[]> PinchArms = new ConcurrentDictionary<Vector3, Vector3[]>();
 
         /// <summary>
         /// Every poly but narrow floor, for smoothing a route: its raycasts ignore costs, and would pull a straight leg
@@ -307,9 +324,10 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
-        /// Gives each terrain pinch on a corridor a waypoint on its vertex, in place of the bends next to it. Physics
-        /// only gets a walker through at the vertex itself, and string pulling cuts past it, over ground too steep to
-        /// stand on. A bend is only dropped if the straight leg to the vertex stays on the mesh.
+        /// Gives each terrain pinch on a corridor a waypoint on its vertex and one on the arm on each side, in place of
+        /// the bends next to it. Physics only gets a walker through at the vertex itself and heading along the passage,
+        /// and string pulling cuts past it, over ground too steep to stand on. A bend is only dropped if the straight
+        /// leg replacing it stays on the mesh.
         /// </summary>
         private static void AddPinchWaypoints(DtNavMeshQuery query, IDtQueryFilter filter, long[] polys, int polyCount, List<Waypoint> waypoints)
         {
@@ -352,13 +370,107 @@ namespace ACE.Server.Pathfinding
                 var index = leg + 1;
                 waypoints.Insert(index, vertex);
 
+                var arms = PinchArms.GetOrAdd(terrain, FindPinchArms);
+                var entry = GetPinchArm(arms, waypoints[index - 1].Pos - vertex.Pos, -1);
+                var exit = GetPinchArm(arms, waypoints[index + 1].Pos - vertex.Pos, entry);
+                var hasEntry = TryGetPinchApproach(query, filter, vertex, arms, entry, out var before);
+                var hasExit = TryGetPinchApproach(query, filter, vertex, arms, exit, out var after);
+
                 bool IsBendNextToVertex(int j) => IsMergeable(waypoints, j) && Flatten(waypoints[j].Pos - vertex.Pos).Length() < PinchBendDistance;
 
-                while (index > 1 && IsBendNextToVertex(index - 1) && HasLineOfSight(query, filter, waypoints[index - 2], vertex))
-                    waypoints.RemoveAt(--index);
-                while (index + 2 < waypoints.Count && IsBendNextToVertex(index + 1) && HasLineOfSight(query, filter, waypoints[index + 2], vertex))
-                    waypoints.RemoveAt(index + 1);
+                // the approach is left out for a path coming from or ending closer to the vertex, where it would turn back
+                bool IsBeyond(int j, bool hasApproach, Waypoint approach) => hasApproach && Vector3.Dot(waypoints[j].Pos - approach.Pos, approach.Pos - vertex.Pos) > 0f;
+
+                // a run of bends goes as a whole, back to the farthest waypoint with a straight leg: one of them alone often has none
+                var start = index - 1;
+                while (start > 0 && IsBendNextToVertex(start))
+                    start--;
+                for (; start < index - 1; start++)
+                {
+                    if (!HasLineOfSight(query, filter, waypoints[start], IsBeyond(start, hasEntry, before) ? before : vertex))
+                        continue;
+
+                    waypoints.RemoveRange(start + 1, index - start - 1);
+                    index = start + 1;
+                    break;
+                }
+
+                var end = index + 1;
+                while (end < waypoints.Count - 1 && IsBendNextToVertex(end))
+                    end++;
+                for (; end > index + 1; end--)
+                {
+                    if (!HasLineOfSight(query, filter, waypoints[end], IsBeyond(end, hasExit, after) ? after : vertex))
+                        continue;
+
+                    waypoints.RemoveRange(index + 1, end - index - 1);
+                    break;
+                }
+
+                if (IsBeyond(index + 1, hasExit, after))
+                    waypoints.Insert(index + 1, after);
+                if (IsBeyond(index - 1, hasEntry, before))
+                    waypoints.Insert(index, before);
             }
+        }
+
+        /// <summary>
+        /// The arm directions of the pinch on a terrain vertex (see TerrainPinch). The vertex and the result have Z up.
+        /// </summary>
+        private static Vector3[] FindPinchArms(Vector3 vertex)
+        {
+            var gridX = (int)MathF.Round(vertex.X / LandDefs.CellLength);
+            var gridY = (int)MathF.Round(vertex.Y / LandDefs.CellLength);
+
+            // the vertex's triangles are in the landblocks of the four cells around it
+            var triangles = new List<(Vector3 a, Vector3 b, Vector3 c)>();
+            foreach (var blockX in new[] { (gridX - 1) / LandDefs.BlockSide, gridX / LandDefs.BlockSide }.Distinct())
+            {
+                foreach (var blockY in new[] { (gridY - 1) / LandDefs.BlockSide, gridY / LandDefs.BlockSide }.Distinct())
+                {
+                    var polys = ReadTerrain((uint)(blockX << 24 | blockY << 16));
+                    if (polys == null)
+                        continue;
+
+                    AddTerrainTriangles(triangles, polys, new Vector3(blockX * LandDefs.BlockLength, blockY * LandDefs.BlockLength, 0f));
+                }
+            }
+
+            var position = new Vector2(vertex.X, vertex.Y);
+            return TerrainPinch.Find(triangles, position, position).Select(p => p.Direction).ToArray();
+        }
+
+        /// <summary>
+        /// The arm, other than the excluded one, that points most towards an offset from the vertex (y up); -1 if none.
+        /// </summary>
+        private static int GetPinchArm(Vector3[] arms, Vector3 towards, int excluded)
+        {
+            var best = -1;
+            var bestDot = float.MinValue;
+            for (var i = 0; i < arms.Length; i++)
+            {
+                var dot = arms[i].X * towards.X + arms[i].Y * towards.Z;
+                if (i != excluded && dot > bestDot)
+                    (best, bestDot) = (i, dot);
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// The waypoint on a pinch's arm, if the mesh reaches there at about the arm's height.
+        /// </summary>
+        private static bool TryGetPinchApproach(DtNavMeshQuery query, IDtQueryFilter filter, Waypoint vertex, Vector3[] arms, int arm, out Waypoint approach)
+        {
+            approach = default;
+            if (arm < 0)
+                return false;
+
+            var pos = vertex.Pos + new Vector3(arms[arm].X, arms[arm].Z, arms[arm].Y) * PinchApproachDistance;
+            if (!TryFindNearestPoly(query, filter, ToRcVec3f(pos), out var polyRef, out var nearest) || Flatten(ToVector3(nearest) - pos).Length() > CornerClearance || MathF.Abs(ToVector3(nearest).Y - pos.Y) > PinchHeightTolerance)
+                return false;
+
+            approach = new Waypoint(ToVector3(nearest), polyRef, isPinch: true);
+            return true;
         }
 
         /// <summary>
@@ -1036,7 +1148,7 @@ namespace ACE.Server.Pathfinding
             public readonly uint[] Doors;
 
             /// <summary>
-            /// On a terrain pinch's vertex, where it stays.
+            /// On a terrain pinch's vertex or lined up with it, where it stays.
             /// </summary>
             public readonly bool IsPinch;
 
@@ -1112,7 +1224,7 @@ namespace ACE.Server.Pathfinding
                     continue;
 
                 // the ends of a ledge drop stay where it was found: it was only checked from there; a door's entry stays at
-                // its door, and a pinch's on its vertex
+                // its door, and a pinch's on its vertex and arms
                 if (current.IsLedgeDropStart || waypoints[i - 1].IsLedgeDropStart || current.Doors != null || current.IsPinch)
                     continue;
 
@@ -1212,7 +1324,7 @@ namespace ACE.Server.Pathfinding
 
         /// <summary>
         /// True if a waypoint can belong to a corner cluster: it is on a poly, and is neither a ledge drop's start nor
-        /// the landing after one, nor a door's entry or a terrain pinch's vertex.
+        /// the landing after one, nor a door's entry or a terrain pinch's waypoint.
         /// </summary>
         private static bool IsMergeable(List<Waypoint> waypoints, int index)
         {

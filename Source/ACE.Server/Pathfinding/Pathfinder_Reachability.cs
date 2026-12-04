@@ -202,8 +202,7 @@ namespace ACE.Server.Pathfinding
                     if (polys == null)
                         continue;
 
-                    var offset = new Vector3(x * length, y * length, 0f);
-                    triangles.AddRange(polys.Select(p => (p.Vertices[0].Origin + offset, p.Vertices[1].Origin + offset, p.Vertices[2].Origin + offset)));
+                    AddTerrainTriangles(triangles, polys, new Vector3(x * length, y * length, 0f));
                 }
             }
 
@@ -216,7 +215,7 @@ namespace ACE.Server.Pathfinding
                 // a Recast map has gaps next to the vertex, so a few spots along the arm are tried
                 for (var distance = 1.5f; distance <= 4.5f; distance += 1.5f)
                 {
-                    var spot = vertex + pinch.Direction * distance;
+                    var spot = vertex + pinch.TriangleDirection * distance;
                     if (spot.X <= 0f || spot.X >= length || spot.Y <= 0f || spot.Y >= length)
                         break;
 
@@ -228,6 +227,11 @@ namespace ACE.Server.Pathfinding
                     break;
                 }
             }
+        }
+
+        private static void AddTerrainTriangles(List<(Vector3 a, Vector3 b, Vector3 c)> triangles, List<Polygon> polys, Vector3 offset)
+        {
+            triangles.AddRange(polys.Select(p => (p.Vertices[0].Origin + offset, p.Vertices[1].Origin + offset, p.Vertices[2].Origin + offset)));
         }
 
         /// <summary>

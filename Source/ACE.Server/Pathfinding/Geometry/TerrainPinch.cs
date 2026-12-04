@@ -14,14 +14,14 @@ namespace ACE.Server.Pathfinding.Geometry
     /// A way out of a terrain pinch: a vertex where walkable terrain triangles meet only at the point, between triangles
     /// too steep to walk on. Physics slides a walker along the steep faces' lower edges to the vertex and across, but the
     /// mesh, which keeps a radius from the steep faces, ends short of it on every side. Each side gets one arm from the
-    /// vertex into one of its triangles, and the floor along the arms is made walkable again (see Open).
+    /// vertex down its middle, and the floor along the arms is made walkable again (see Open).
     /// </summary>
     public struct TerrainPinch
     {
         /// <summary>
         /// Bump when Open changes what it makes walkable, so the cached meshes of tiles with pinches are rebuilt.
         /// </summary>
-        public const int Version = 2;
+        public const int Version = 4;
 
         /// <summary>
         /// How far an arm reaches, in agent radii: past where the erosion starts again in a 45 degree corner.
@@ -44,9 +44,15 @@ namespace ACE.Server.Pathfinding.Geometry
         public Vector3 Vertex;
 
         /// <summary>
-        /// The unit direction of the arm, in the plane of its walkable triangle.
+        /// The unit direction of the arm, along the middle of its side's walkable triangles.
         /// </summary>
         public Vector3 Direction;
+
+        /// <summary>
+        /// A unit direction into a single triangle of the side. Unlike the arm, which can run along a landblock's edge,
+        /// it points into one landblock.
+        /// </summary>
+        public Vector3 TriangleDirection;
 
         /// <summary>
         /// The arms of the pinches among terrain triangles, for the vertices inside the given rectangle (edges included).
@@ -90,8 +96,27 @@ namespace ACE.Server.Pathfinding.Geometry
                 if (sides.Count < 2)
                     continue;
 
-                foreach (var triangle in sides.Select(s => fan[s.First()]))
-                    pinches.Add(new TerrainPinch { Vertex = vertex, Direction = Vector3.Normalize(Vector3.Normalize(triangle.a - vertex) + Vector3.Normalize(triangle.b - vertex)) });
+                foreach (var members in sides)
+                {
+                    Vector3 GetBisector(int i) => Vector3.Normalize(fan[i].a - vertex) + Vector3.Normalize(fan[i].b - vertex);
+
+                    // down the middle of all the side's triangles, at the height of the one it runs over
+                    var direction = members.Aggregate(Vector3.Zero, (sum, i) => sum + GetBisector(i));
+                    foreach (var i in members)
+                    {
+                        Vector3 a = fan[i].a - vertex, b = fan[i].b - vertex;
+                        var area = a.X * b.Y - a.Y * b.X;
+                        var alongA = (direction.X * b.Y - direction.Y * b.X) / area;
+                        var alongB = (a.X * direction.Y - a.Y * direction.X) / area;
+                        if (alongA < -0.001f || alongB < -0.001f)
+                            continue;
+
+                        direction.Z = alongA * a.Z + alongB * b.Z;
+                        break;
+                    }
+
+                    pinches.Add(new TerrainPinch { Vertex = vertex, Direction = Vector3.Normalize(direction), TriangleDirection = Vector3.Normalize(GetBisector(members.First())) });
+                }
             }
             return pinches;
         }
