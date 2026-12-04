@@ -33,6 +33,11 @@ namespace ACE.Server.Pathfinding.Geometry
         /// </summary>
         public bool NeighborObjectsInside { get; private set; }
 
+        /// <summary>
+        /// For an outdoor tile: the terrain's pinches (see TerrainPinch), in Recast space.
+        /// </summary>
+        public IReadOnlyList<TerrainPinch> Pinches { get; private set; } = new List<TerrainPinch>();
+
         private readonly RcVec3f bmin;
         private readonly RcVec3f bmax;
         private readonly List<RcConvexVolume> volumes = new List<RcConvexVolume>();
@@ -91,11 +96,13 @@ namespace ACE.Server.Pathfinding.Geometry
             if (geometry == null)
                 return null;
 
-            foreach (var volume in collector.RoadVolumes)
+            // a volume's area replaces the one TerrainPinch.Open marks, and routes need the pinch's: no road over a pinch
+            foreach (var volume in collector.RoadVolumes.Where(v => !collector.Pinches.Any(p => IsNear(v, p.Vertex))))
                 geometry.AddConvexVolume(volume);
             foreach (var source in sources)
                 geometry.AddDoorVolumes(DoorArea.GetDoors(source.LandblockId, GeometryHelpers.GetLandblockOrigin(source.LandblockId)));
             geometry.NeighborObjectsInside = collector.NeighborObjectsInside;
+            geometry.Pinches = collector.Pinches;
 
             return geometry;
         }
@@ -160,6 +167,17 @@ namespace ACE.Server.Pathfinding.Geometry
         }
 
         /// <summary>
+        /// True if the point is within a pinch's neck of the volume's bounds, horizontally (Recast space).
+        /// </summary>
+        private static bool IsNear(RcConvexVolume volume, Vector3 point)
+        {
+            const float margin = 1.5f;
+            var xs = volume.verts.Where((_, i) => i % 3 == 0);
+            var zs = volume.verts.Where((_, i) => i % 3 == 2);
+            return point.X >= xs.Min() - margin && point.X <= xs.Max() + margin && point.Z >= zs.Min() - margin && point.Z <= zs.Max() + margin;
+        }
+
+        /// <summary>
         /// Adds the volumes of the doors that reach into the geometry's bounds. One elsewhere would mark nothing, but
         /// would change the fingerprint.
         /// </summary>
@@ -178,8 +196,8 @@ namespace ACE.Server.Pathfinding.Geometry
         }
 
         /// <summary>
-        /// A hash of the triangles and volumes, all a mesh is built from besides the build settings. It changes with
-        /// any dat edit that reaches the geometry, and with changes to how the geometry is collected.
+        /// A hash of the triangles, volumes and pinches, all a mesh is built from besides the build settings. It changes
+        /// with any dat edit that reaches the geometry, and with changes to how the geometry is collected.
         /// </summary>
         public ulong GetFingerprint()
         {
@@ -199,6 +217,13 @@ namespace ACE.Server.Pathfinding.Geometry
                     hash.AppendData(MemoryMarshal.AsBytes(volume.verts.AsSpan()));
                     hash.AppendData(MemoryMarshal.AsBytes(heights));
                     hash.AppendData(MemoryMarshal.AsBytes(area));
+                }
+
+                // only where there are pinches, so other tiles keep their fingerprints
+                if (Pinches.Count > 0)
+                {
+                    hash.AppendData(BitConverter.GetBytes(TerrainPinch.Version));
+                    hash.AppendData(MemoryMarshal.AsBytes(Pinches.ToArray().AsSpan()));
                 }
 
                 return BitConverter.ToUInt64(hash.GetHashAndReset(), 0);

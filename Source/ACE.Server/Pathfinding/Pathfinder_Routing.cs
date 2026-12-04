@@ -59,6 +59,11 @@ namespace ACE.Server.Pathfinding
         private const float NarrowCostFactor = 5.0f;
 
         /// <summary>
+        /// A bend closer than this (horizontally) to a terrain pinch's vertex is dropped for the vertex.
+        /// </summary>
+        private const float PinchBendDistance = 1.5f;
+
+        /// <summary>
         /// Every poly but narrow floor, for smoothing a route: its raycasts ignore costs, and would pull a straight leg
         /// across a wall top.
         /// </summary>
@@ -77,6 +82,7 @@ namespace ACE.Server.Pathfinding
             areaCosts[NavArea.Road] = 1.0f;
             areaCosts[NavArea.LedgeDrop] = ledgeDropCost;
             areaCosts[NavArea.Narrow] = NarrowCostFactor;
+            areaCosts[NavArea.Pinch] = NarrowCostFactor;
             return new DtQueryDefaultFilter(0xFFFF, excludeFlags, areaCosts);
         }
 
@@ -288,6 +294,8 @@ namespace ACE.Server.Pathfinding
                         waypoints.Add(landing);
                 }
 
+                AddPinchWaypoints(query, pathFilter, polys, polyCount, waypoints);
+
                 reachesTarget = reachesEnd;
                 return waypoints;
             }
@@ -295,6 +303,61 @@ namespace ACE.Server.Pathfinding
             {
                 ArrayPool<long>.Shared.Return(polys);
                 ArrayPool<DtStraightPath>.Shared.Return(path);
+            }
+        }
+
+        /// <summary>
+        /// Gives each terrain pinch on a corridor a waypoint on its vertex, in place of the bends next to it. Physics
+        /// only gets a walker through at the vertex itself, and string pulling cuts past it, over ground too steep to
+        /// stand on. A bend is only dropped if the straight leg to the vertex stays on the mesh.
+        /// </summary>
+        private static void AddPinchWaypoints(DtNavMeshQuery query, IDtQueryFilter filter, long[] polys, int polyCount, List<Waypoint> waypoints)
+        {
+            var mesh = query.GetAttachedNavMesh();
+            var added = new HashSet<Vector3>();
+            for (var i = 0; i < polyCount; i++)
+            {
+                if (mesh.GetTileAndPolyByRef(polys[i], out var tile, out var poly).Failed() || poly.GetArea() != NavArea.Pinch)
+                    continue;
+
+                // every point of a pinch poly is next to its vertex; mesh points are y up
+                var corner = poly.verts[0] * 3;
+                var terrain = TerrainPinch.GetNearestVertex(tile.data.verts[corner], tile.data.verts[corner + 2]);
+                var vertex = new Waypoint(new Vector3(terrain.X, terrain.Z, terrain.Y), polys[i], isPinch: true);
+                if (!added.Add(vertex.Pos))
+                    continue;
+
+                // the leg of the path that passes nearest the vertex
+                var leg = -1;
+                var along = 0f;
+                var nearest = float.MaxValue;
+                for (var j = 0; j + 1 < waypoints.Count; j++)
+                {
+                    if (waypoints[j].IsLedgeDropStart)
+                        continue;
+
+                    // with height: a path can pass over or under the vertex on another floor
+                    var from = waypoints[j].Pos;
+                    var step = waypoints[j + 1].Pos - from;
+                    var t = step.LengthSquared() > 0f ? Math.Clamp(Vector3.Dot(vertex.Pos - from, step) / step.LengthSquared(), 0f, 1f) : 0f;
+                    var distance = Vector3.DistanceSquared(from + step * t, vertex.Pos);
+                    if (distance < nearest)
+                        (leg, along, nearest) = (j, t, distance);
+                }
+
+                // a path that only starts or ends next to the vertex does not pass it
+                if (leg < 0 || leg == 0 && along == 0f || leg == waypoints.Count - 2 && along == 1f)
+                    continue;
+
+                var index = leg + 1;
+                waypoints.Insert(index, vertex);
+
+                bool IsBendNextToVertex(int j) => IsMergeable(waypoints, j) && Flatten(waypoints[j].Pos - vertex.Pos).Length() < PinchBendDistance;
+
+                while (index > 1 && IsBendNextToVertex(index - 1) && HasLineOfSight(query, filter, waypoints[index - 2], vertex))
+                    waypoints.RemoveAt(--index);
+                while (index + 2 < waypoints.Count && IsBendNextToVertex(index + 1) && HasLineOfSight(query, filter, waypoints[index + 2], vertex))
+                    waypoints.RemoveAt(index + 1);
             }
         }
 
@@ -972,12 +1035,18 @@ namespace ACE.Server.Pathfinding
             public readonly bool IsLedgeDropStart;
             public readonly uint[] Doors;
 
-            public Waypoint(Vector3 pos, long polyRef, bool isLedgeDropStart = false, uint[] doors = null)
+            /// <summary>
+            /// On a terrain pinch's vertex, where it stays.
+            /// </summary>
+            public readonly bool IsPinch;
+
+            public Waypoint(Vector3 pos, long polyRef, bool isLedgeDropStart = false, uint[] doors = null, bool isPinch = false)
             {
                 Pos = pos;
                 PolyRef = polyRef;
                 IsLedgeDropStart = isLedgeDropStart;
                 Doors = doors;
+                IsPinch = isPinch;
             }
         }
 
@@ -988,7 +1057,7 @@ namespace ACE.Server.Pathfinding
         private static Waypoint SnapToFloor(DtNavMeshQuery query, Waypoint waypoint)
         {
             // a ledge drop starts on its connection, which was placed on the floor when the mesh was built
-            if (waypoint.PolyRef == 0 || waypoint.IsLedgeDropStart)
+            if (waypoint.PolyRef == 0 || waypoint.IsLedgeDropStart || waypoint.IsPinch)
                 return waypoint;
 
             var status = query.ClosestPointOnPoly(waypoint.PolyRef, ToRcVec3f(waypoint.Pos), out var closest, out _);
@@ -1043,8 +1112,8 @@ namespace ACE.Server.Pathfinding
                     continue;
 
                 // the ends of a ledge drop stay where it was found: it was only checked from there; a door's entry stays at
-                // its door
-                if (current.IsLedgeDropStart || waypoints[i - 1].IsLedgeDropStart || current.Doors != null)
+                // its door, and a pinch's on its vertex
+                if (current.IsLedgeDropStart || waypoints[i - 1].IsLedgeDropStart || current.Doors != null || current.IsPinch)
                     continue;
 
                 // already clear of every wall (e.g. the waypoint that replaced a corner cluster)
@@ -1107,7 +1176,8 @@ namespace ACE.Server.Pathfinding
         /// open side of the turn so that both straight legs to and from it stay on the mesh and it has CornerClearance of
         /// room around it. Creatures stop and start a move at every waypoint, so fewer of them at a corner is smoother; the
         /// route gets a little longer (under 1% on average). A cluster no such waypoint exists for is left as it is. The
-        /// first and last waypoint, the ends of a ledge drop and the waypoints after a ledge drop's start are never merged.
+        /// first and last waypoint, the ends of a ledge drop, the waypoints after a ledge drop's start and the ones on
+        /// terrain pinches are never merged.
         /// </summary>
         private static void MergeCornerClusters(DtNavMeshQuery query, IDtQueryFilter filter, List<Waypoint> waypoints)
         {
@@ -1142,11 +1212,11 @@ namespace ACE.Server.Pathfinding
 
         /// <summary>
         /// True if a waypoint can belong to a corner cluster: it is on a poly, and is neither a ledge drop's start nor
-        /// the landing after one, nor a door's entry.
+        /// the landing after one, nor a door's entry or a terrain pinch's vertex.
         /// </summary>
         private static bool IsMergeable(List<Waypoint> waypoints, int index)
         {
-            return waypoints[index].PolyRef != 0 && !waypoints[index].IsLedgeDropStart && !waypoints[index - 1].IsLedgeDropStart && waypoints[index].Doors == null;
+            return waypoints[index].PolyRef != 0 && !waypoints[index].IsLedgeDropStart && !waypoints[index - 1].IsLedgeDropStart && waypoints[index].Doors == null && !waypoints[index].IsPinch;
         }
 
         private static bool TryMergeCluster(DtNavMeshQuery query, IDtQueryFilter filter, Waypoint previous, List<Waypoint> waypoints, int first, int last, out Waypoint merged)

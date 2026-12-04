@@ -356,6 +356,16 @@ namespace ACE.Server.Pathfinding.Reachability
                     JoinBorder(i, i + 1, 1);
             }
 
+            foreach (var (_, pieces) in FindPinchJoins(summaries))
+            {
+                var first = nodeBase[pieces[0].landblock] + pieces[0].piece;
+                foreach (var (landblock, piece) in pieces)
+                {
+                    known.Union(first, nodeBase[landblock] + piece);
+                    areas.Union(first, nodeBase[landblock] + piece);
+                }
+            }
+
             // so far only outdoor ones
             foreach (var (a, b) in optimisticJoins)
                 areas.Union(a, b);
@@ -519,6 +529,28 @@ namespace ACE.Server.Pathfinding.Reachability
             }).ToArray();
 
             return graph;
+        }
+
+        /// <summary>
+        /// The pieces recorded at each border pinch, by its vertex in the world's terrain grid.
+        /// </summary>
+        internal static IEnumerable<((int x, int y) vertex, List<(int landblock, ushort piece)> pieces)> FindPinchJoins(TileSummary[] summaries)
+        {
+            var joins = new Dictionary<(int x, int y), List<(int landblock, ushort piece)>>();
+            for (var i = 0; i < summaries.Length; i++)
+            {
+                if (summaries[i] == null)
+                    continue;
+
+                foreach (var pinch in summaries[i].Pinches)
+                {
+                    var vertex = ((i >> 8) * Physics.Common.LandDefs.BlockSide + pinch.X, (i & 0xFF) * Physics.Common.LandDefs.BlockSide + pinch.Y);
+                    if (!joins.TryGetValue(vertex, out var pieces))
+                        joins[vertex] = pieces = new List<(int, ushort)>();
+                    pieces.Add((i, pinch.Piece));
+                }
+            }
+            return joins.Select(j => (j.Key, j.Value));
         }
 
         /// <summary>

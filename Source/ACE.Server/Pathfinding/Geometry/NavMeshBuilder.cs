@@ -138,6 +138,8 @@ namespace ACE.Server.Pathfinding.Geometry
                 var context = new RcContext();
                 var solid = RcVoxelizations.BuildSolidHeightfield(context, geom, bcfg);
                 ObstacleErosion.FilterAndErode(context, solid, bcfg.cfg, settings);
+                if (geom is NavMeshGeometry geometry)
+                    TerrainPinch.Open(solid, bcfg.cfg, settings, geometry.Pinches);
 
                 return new RcBuilder().Build(context, bcfg.tileX, bcfg.tileZ, geom, bcfg.cfg, solid, false);
             }
@@ -237,7 +239,7 @@ namespace ACE.Server.Pathfinding.Geometry
                 polyMesh.flags[i] = polyMesh.areas[i] switch
                 {
                     NavArea.Opening => NavPolyFlags.Opening,
-                    NavArea.Narrow => NavPolyFlags.Walk | NavPolyFlags.Narrow,
+                    NavArea.Narrow or NavArea.Pinch => NavPolyFlags.Walk | NavPolyFlags.Narrow,
                     _ => NavPolyFlags.Walk
                 };
             }

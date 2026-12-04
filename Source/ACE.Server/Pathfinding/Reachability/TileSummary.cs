@@ -47,6 +47,17 @@ namespace ACE.Server.Pathfinding.Reachability
     }
 
     /// <summary>
+    /// A piece at one side of a terrain pinch (see TerrainPinch) on the tile edge: the pinch vertex in the landblock's
+    /// terrain grid (0 to 8 each way). Pieces at the same world vertex can be walked between.
+    /// </summary>
+    public struct SummaryPinch
+    {
+        public ushort Piece;
+        public byte X;
+        public byte Y;
+    }
+
+    /// <summary>
     /// The piece at one opening of a cell group, by the opening's index in CellGroup.Openings: on a tile the outdoor
     /// piece in front of it, in an interior the piece inside.
     /// </summary>
@@ -84,7 +95,7 @@ namespace ACE.Server.Pathfinding.Reachability
         /// <summary>
         /// Bump when the summaries built from the same input change, so they are built again.
         /// </summary>
-        public const int Version = 4;
+        public const int Version = 5;
 
         public const ushort NoPiece = ushort.MaxValue;
 
@@ -107,6 +118,11 @@ namespace ACE.Server.Pathfinding.Reachability
         public List<SummaryPiece> Pieces { get; } = new List<SummaryPiece>();
 
         public List<SummarySpan> Spans { get; } = new List<SummarySpan>();
+
+        /// <summary>
+        /// The pieces at the terrain pinches on the tile edge, which spans don't join.
+        /// </summary>
+        public List<SummaryPinch> Pinches { get; } = new List<SummaryPinch>();
 
         /// <summary>
         /// One-way, from piece to piece.
@@ -146,6 +162,14 @@ namespace ACE.Server.Pathfinding.Reachability
                 writer.Write(span.End);
                 writer.Write(span.StartZ);
                 writer.Write(span.EndZ);
+            }
+
+            writer.Write(Pinches.Count);
+            foreach (var pinch in Pinches)
+            {
+                writer.Write(pinch.Piece);
+                writer.Write(pinch.X);
+                writer.Write(pinch.Y);
             }
 
             writer.Write(Openings.Count);
@@ -212,6 +236,10 @@ namespace ACE.Server.Pathfinding.Reachability
                     throw new InvalidDataException($"{label} has span side {span.Side}");
                 summary.Spans.Add(span);
             }
+
+            var pinchCount = SummaryFile.ReadCount(reader, label, ushort.MaxValue);
+            for (var i = 0; i < pinchCount; i++)
+                summary.Pinches.Add(new SummaryPinch { Piece = SummaryFile.ReadPiece(reader, label, pieceCount), X = reader.ReadByte(), Y = reader.ReadByte() });
 
             var openingCount = SummaryFile.ReadCount(reader, label, ushort.MaxValue);
             var openings = new HashSet<(ushort, ushort)>();

@@ -57,6 +57,13 @@ namespace ACE.Server.Pathfinding.Geometry
         public List<RcConvexVolume> RoadVolumes { get; } = new List<RcConvexVolume>();
 
         /// <summary>
+        /// The pinches of the terrain loaded by LoadSurface, on the tile's own landblock and its edges, in Recast space.
+        /// </summary>
+        public List<TerrainPinch> Pinches { get; } = new List<TerrainPinch>();
+
+        private readonly List<(Vector3 a, Vector3 b, Vector3 c)> terrainTriangles = new List<(Vector3, Vector3, Vector3)>();
+
+        /// <summary>
         /// Set by LoadSurface when a neighbor's building or static object reaches into the tile's own landblock (a bridge
         /// end, a wall on the border). Scenery doesn't count. Tested on polygon bounds, so it can only err towards true.
         /// </summary>
@@ -576,6 +583,10 @@ namespace ACE.Server.Pathfinding.Geometry
 
                 LoadTerrain(source.LandblockId, landblock, BuildFootprints(source.LandblockId, source.InteriorCells));
             }
+
+            // Recast space: y up
+            foreach (var pinch in TerrainPinch.Find(terrainTriangles, ownMin, ownMin + new Vector2(ACE.Entity.Position.BlockLength)))
+                Pinches.Add(new TerrainPinch { Vertex = new Vector3(pinch.Vertex.X, pinch.Vertex.Z, pinch.Vertex.Y), Direction = new Vector3(pinch.Direction.X, pinch.Direction.Z, pinch.Direction.Y) });
         }
 
         private bool IntersectsClip(float minX, float minY, float maxX, float maxY)
@@ -875,13 +886,15 @@ namespace ACE.Server.Pathfinding.Geometry
 
                     var relevant = footprints.Where(f => f.Bounds.IntersectsRect(x0 - 1f, y0 - 1f, x0 + cellLength + 1f, y0 + cellLength + 1f)).ToList();
 
+                    var p00 = new Vector3(x0, y0, z00);
+                    var p10 = new Vector3(x0 + cellLength, y0, z10);
+                    var p01 = new Vector3(x0, y0 + cellLength, z01);
+                    var p11 = new Vector3(x0 + cellLength, y0 + cellLength, z11);
+                    terrainTriangles.Add(swToNeCut ? (p00, p10, p11) : (p00, p10, p01));
+                    terrainTriangles.Add(swToNeCut ? (p00, p11, p01) : (p11, p01, p10));
+
                     if (relevant.Count == 0)
                     {
-                        var p00 = new Vector3(x0, y0, z00);
-                        var p10 = new Vector3(x0 + cellLength, y0, z10);
-                        var p01 = new Vector3(x0, y0 + cellLength, z01);
-                        var p11 = new Vector3(x0 + cellLength, y0 + cellLength, z11);
-
                         // counter-clockwise from above (upward facing), matching dat floor polygons
                         if (swToNeCut)
                         {

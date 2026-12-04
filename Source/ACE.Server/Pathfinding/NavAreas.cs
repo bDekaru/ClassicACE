@@ -41,6 +41,12 @@ namespace ACE.Server.Pathfinding
         public const int Narrow = 6;
 
         /// <summary>
+        /// The neck of a terrain pinch (see TerrainPinch). Walkable and priced like Narrow; a route over it goes through
+        /// the pinch vertex.
+        /// </summary>
+        public const int Pinch = 7;
+
+        /// <summary>
         /// The area Recast gives every walkable span (RcRecast.RC_WALKABLE_AREA). The mesh build turns it into Ground.
         /// </summary>
         public const int Walkable = RcRecast.RC_WALKABLE_AREA;
@@ -89,7 +95,7 @@ namespace ACE.Server.Pathfinding
     public static class NavPolyFlags
     {
         /// <summary>
-        /// Floor (Ground, Road, Narrow and Door areas).
+        /// Floor (Ground, Road, Narrow, Pinch and Door areas).
         /// </summary>
         public const int Walk = 0x01;
 
@@ -104,7 +110,7 @@ namespace ACE.Server.Pathfinding
         public const int LedgeDrop = 0x08;
 
         /// <summary>
-        /// Narrow floor (Narrow area), also flagged Walk.
+        /// Narrow floor (Narrow and Pinch areas), also flagged Walk.
         /// </summary>
         public const int Narrow = 0x10;
 

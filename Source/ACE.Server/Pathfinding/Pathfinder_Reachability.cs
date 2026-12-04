@@ -34,7 +34,7 @@ namespace ACE.Server.Pathfinding
         /// <summary>
         /// Part of the reachability world key: bump it when the terrain pass changes what it finds.
         /// </summary>
-        private const int TerrainPassVersion = 1;
+        private const int TerrainPassVersion = 2;
 
         public static string ReachabilityDirectory => Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Pathfinding", "Reachability");
 
@@ -165,6 +165,7 @@ namespace ACE.Server.Pathfinding
             {
                 summary.Fingerprint = GetTerrainFingerprint(cellLandblock, landblock);
                 SummarizeTerrain(summary, terrain);
+                AddBorderPinches(summary, terrain);
                 return summary;
             }
 
@@ -174,11 +175,64 @@ namespace ACE.Server.Pathfinding
 
             summary.Fingerprint = geom.GetFingerprint();
             var data = LoadOutdoorTileData(landblockId, PlayerAgentSize, geom, summary.Fingerprint, false);
-            return data != null && SummarizeRecast(summary, data, terrain) ? summary : null;
+            if (data == null || !SummarizeRecast(summary, data, terrain))
+                return null;
+
+            AddBorderPinches(summary, terrain);
+            return summary;
         }
 
         /// <summary>
-        /// Walkable terrain triangles (as physics takes them, normal.Z >= FloorZ) joined over shared edges.
+        /// Records the pieces on the landblock's sides of the terrain pinches on its edges. Whether a vertex there is a
+        /// pinch takes the neighbors' terrain too.
+        /// </summary>
+        private static void AddBorderPinches(TileSummary summary, List<Polygon> terrain)
+        {
+            const float length = LandDefs.BlockLength;
+            var triangles = new List<(Vector3 a, Vector3 b, Vector3 c)>();
+            for (var x = -1; x <= 1; x++)
+            {
+                for (var y = -1; y <= 1; y++)
+                {
+                    int blockX = (int)(summary.LandblockId >> 24) + x, blockY = (int)((summary.LandblockId >> 16) & 0xFF) + y;
+                    if (blockX < 0 || blockY < 0 || blockX >= LandDefs.LandLength / LandDefs.BlockSide || blockY >= LandDefs.LandLength / LandDefs.BlockSide)
+                        continue;
+
+                    var polys = x == 0 && y == 0 ? terrain : ReadTerrain((uint)(blockX << 24 | blockY << 16));
+                    if (polys == null)
+                        continue;
+
+                    var offset = new Vector3(x * length, y * length, 0f);
+                    triangles.AddRange(polys.Select(p => (p.Vertices[0].Origin + offset, p.Vertices[1].Origin + offset, p.Vertices[2].Origin + offset)));
+                }
+            }
+
+            foreach (var pinch in TerrainPinch.Find(triangles, Vector2.Zero, new Vector2(length)))
+            {
+                var vertex = pinch.Vertex;
+                if (vertex.X > 0f && vertex.X < length && vertex.Y > 0f && vertex.Y < length)
+                    continue;
+
+                // a Recast map has gaps next to the vertex, so a few spots along the arm are tried
+                for (var distance = 1.5f; distance <= 4.5f; distance += 1.5f)
+                {
+                    var spot = vertex + pinch.Direction * distance;
+                    if (spot.X <= 0f || spot.X >= length || spot.Y <= 0f || spot.Y >= length)
+                        break;
+
+                    var piece = GetSummaryPiece(summary, spot, terrain);
+                    if (piece == TileSummary.NoPiece)
+                        continue;
+
+                    summary.Pinches.Add(new SummaryPinch { Piece = piece, X = (byte)(vertex.X / LandDefs.CellLength), Y = (byte)(vertex.Y / LandDefs.CellLength) });
+                    break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Walkable terrain triangles (as physics takes them, normal.Z >= FloorZ) joined over shared edges, and over
+        /// shared vertices alone, which are pinches (see TerrainPinch).
         /// </summary>
         private static void SummarizeTerrain(TileSummary summary, List<Polygon> polys)
         {
@@ -186,20 +240,16 @@ namespace ACE.Server.Pathfinding
             int Find(int i) => parent[i] == i ? i : parent[i] = Find(parent[i]);
 
             var walkable = polys.Select(p => p.Plane.Normal.Z >= PhysicsGlobals.FloorZ).ToArray();
-            var edges = new Dictionary<(int, int), int>();
+            var atVertex = new Dictionary<int, int>();
             for (var i = 0; i < polys.Count; i++)
             {
                 if (!walkable[i])
                     continue;
 
-                for (var e = 0; e < 3; e++)
+                foreach (var vertex in polys[i].VertexIDs)
                 {
-                    int a = polys[i].VertexIDs[e], b = polys[i].VertexIDs[(e + 1) % 3];
-                    var key = (Math.Min(a, b), Math.Max(a, b));
-                    if (edges.TryGetValue(key, out var other))
-                        parent[Find(i)] = Find(other);
-                    else
-                        edges[key] = i;
+                    if (!atVertex.TryAdd(vertex, i))
+                        parent[Find(i)] = Find(atVertex[vertex]);
                 }
             }
 

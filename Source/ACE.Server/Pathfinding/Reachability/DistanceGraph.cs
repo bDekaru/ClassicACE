@@ -55,6 +55,13 @@ namespace ACE.Server.Pathfinding.Reachability
 
         public DistanceGraph(TileSummary[] summaries, InteriorSummary[] interiors, IEnumerable<DistanceLink> links, float climb)
         {
+            foreach (var (vertex, pieces) in WorldGraph.FindPinchJoins(summaries))
+            {
+                var node = AddNode(new Vector2(vertex.x, vertex.y) * Physics.Common.LandDefs.CellLength);
+                foreach (var key in pieces.Select(p => PieceKey(p.landblock, p.piece)).Distinct())
+                    Stand(node, key);
+            }
+
             for (var i = 0; i < summaries.Length; i++)
             {
                 if (i >> 8 < 0xFF)
