@@ -32,13 +32,13 @@ namespace ACE.Server.Pathfinding.Geometry
         /// <summary>
         /// Bump when the ledge drops or drop edges found from the same mesh change, so cached meshes are rebuilt.
         /// </summary>
-        public const int Version = 9; // 2: clearance tested up the whole body and along the path, 3: clearance from the agent's climb up, 4: landing tested from there down, 5: tested along a walking agent's fall, 6: the mesh reaches the ledge, 7: the real edge found, step-downs and the whole touchdown range tested, 8: drop edges flagged, 9: more landing candidates
+        public const int Version = 10; // 2: clearance tested up the whole body and along the path, 3: clearance from the agent's climb up, 4: landing tested from there down, 5: tested along a walking agent's fall, 6: the mesh reaches the ledge, 7: the real edge found, step-downs and the whole touchdown range tested, 8: drop edges flagged, 9: more landing candidates, 10: none from opening aprons
 
         /// <summary>
         /// The highest ledge drop a creature takes, from floor to floor. Higher indoors, where shafts and chasms are
         /// meant to be jumped down.
         /// </summary>
-        public const float MaxIndoorLedgeDropHeight = 40.0f;
+        public const float MaxIndoorLedgeDropHeight = 55.0f;
         public const float MaxOutdoorLedgeDropHeight = 6.0f;
 
         /// <summary>
@@ -129,7 +129,9 @@ namespace ACE.Server.Pathfinding.Geometry
 
             foreach (var (polyIndex, _, start, normal) in GetEdgeSamples(data, query, baseRef))
             {
-                if (IsNearAccepted(starts, start))
+                // an apron is floor added in front of an opening: where it ends is not a ledge (a surface doorway over a
+                // dungeon would drop into it)
+                if (data.polys[polyIndex].GetArea() == NavArea.Opening || IsNearAccepted(starts, start))
                     continue;
 
                 var polyRef = baseRef | (long)polyIndex;
