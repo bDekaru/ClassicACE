@@ -23,13 +23,15 @@ namespace ACE.Server.Pathfinding
     /// <summary>
     /// The navmeshes built per walkable area, one per agent size. A creature routes on the smallest one it fits (see
     /// Creature.GetPathfindingAgentSize). The sizes come from the collision spheres of the world's monsters, split so
-    /// the clearance wasted on creatures smaller than their mesh's agent is lowest (weighted by spawn count).
+    /// the clearance wasted on creatures smaller than their mesh's agent is lowest (weighted by spawn count), plus
+    /// Human, which players' routes and the reachability bake use.
     /// </summary>
     public enum AgentSize
     {
         Small,  // Fits most doorways
         Medium, // Fits regular corridors
-        Large   // Fits large rooms and outdoors only
+        Large,  // Fits large rooms and outdoors only
+        Human   // The player's size; smallest, but numbered last as mesh ids hold the number
     }
 
     /// <summary>
@@ -100,9 +102,12 @@ namespace ACE.Server.Pathfinding
         /// What each mesh is built for, per agent size.
         ///
         /// Radius: how far the walkable area keeps from walls, and from drops no deeper than MaxStepDown (see
-        /// ObstacleErosion). A creature's radius is that of its collision spheres (Setup.Sphere x scale), which is what
-        /// collides with walls. Small covers ~69% of monster spawns (drudges, olthoi, humans), Medium ~22% (tuskers,
-        /// burun, mattekars) and Large ~8% (guruks and other big creatures); the few wider than Large (under 1%) route on it anyway.
+        /// ObstacleErosion). Human is the player model's (setup 0x02000001), as are its climb of a stair riser and
+        /// its step down. A creature's radius is that of its collision spheres (Setup.Sphere x scale), which is what
+        /// collides with walls. Human covers
+        /// ~13% of monster spawns (those no bigger than a player that step down no deeper), Small ~55-70% (drudges,
+        /// olthoi), Medium ~10-20% (tuskers, burun, mattekars) and Large ~2-7% (guruks and other big creatures); the
+        /// few wider than Large (under 1%) route on it anyway.
         ///
         /// Height: the clearance needed overhead, which closes every opening lower than it on that mesh. Chosen from
         /// the world's openings: building doorways are nearly all 2.5m tall and dungeon corridors mostly 3.0m, and
@@ -127,8 +132,8 @@ namespace ACE.Server.Pathfinding
         /// is eroded by ceil(radius / cellSize) cells, so a radius that isn't a whole number of cells is rounded
         /// up (0.65m on 0.2m cells erodes 0.8m). Each mesh gets a cell size its agent radius divides into:
         ///
-        ///   Interior: Small 0.65/7 (~0.093m) x 7 = 0.65m, Medium 0.1 x 10 = 1.0m, Large 0.12 x 15 = 1.8m.
-        ///   Outdoor:  Small 0.16 x 4 = 0.64m, Medium 0.2 x 5 = 1.0m, Large 0.3 x 6 = 1.8m.
+        ///   Interior: Human 0.48/7 x 7 = 0.48m, Small 0.65/7 (~0.093m) x 7 = 0.65m, Medium 0.1 x 10 = 1.0m, Large 0.12 x 15 = 1.8m.
+        ///   Outdoor:  Human 0.16 x 3 = 0.48m, Small 0.16 x 4 = 0.64m, Medium 0.2 x 5 = 1.0m, Large 0.3 x 6 = 1.8m.
         ///
         /// Outdoor cell sizes must divide the landblock (192m) into a whole number of cells, as a tile must be; the
         /// only one that fits 0.65m exactly is 0.05m (16x the voxels), so Small erodes 1cm less there. Interiors keep
@@ -137,6 +142,8 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         private readonly record struct AgentProfile(float Radius, float Height, float MaxClimb, float MaxStepDown, float InteriorCellSize, int InteriorRadiusCells, float OutdoorCellSize, int OutdoorRadiusCells);
 
+        private static readonly AgentProfile HumanProfile = new AgentProfile(0.48f, 2.0f, 0.5f, 1.5f, 0.48f / 7f, 7, 0.16f, 3);
+
         private static readonly AgentProfile SmallProfile = new AgentProfile(0.65f, 2.4f, 0.4f, 2.4f, 0.65f / 7f, 7, 0.16f, 4);
 
         private static readonly AgentProfile MediumProfile = new AgentProfile(1.0f, 2.9f, 0.6f, 2.8f, 0.1f, 10, 0.2f, 5);
@@ -144,12 +151,18 @@ namespace ACE.Server.Pathfinding
         private static readonly AgentProfile LargeProfile = new AgentProfile(1.8f, 3.4f, 0.8f, 4.0f, 0.12f, 15, 0.3f, 6);
 
         /// <summary>
-        /// Every agent size, each with its own meshes.
+        /// Every agent size, each with its own meshes, smallest first.
         /// </summary>
-        private static readonly AgentSize[] AgentSizes = Enum.GetValues<AgentSize>();
+        private static readonly AgentSize[] AgentSizes = { AgentSize.Human, AgentSize.Small, AgentSize.Medium, AgentSize.Large };
+
+        /// <summary>
+        /// The mesh of routes walked or measured for a player, and of the reachability bake.
+        /// </summary>
+        public const AgentSize PlayerAgentSize = AgentSize.Human;
 
         private static AgentProfile GetProfile(AgentSize agentSize) => agentSize switch
         {
+            AgentSize.Human => HumanProfile,
             AgentSize.Small => SmallProfile,
             AgentSize.Medium => MediumProfile,
             _ => LargeProfile
@@ -162,25 +175,33 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         private const float AgentSizeTolerance = 0.01f;
 
+        /// <summary>
+        /// AgentSizeTolerance for Human's climb: the player's 0.48m foot sphere takes Human's 0.5m, which only
+        /// covers the voxel rounding of a 0.4m riser.
+        /// </summary>
+        private const float HumanClimbTolerance = 0.02f;
+
         public static float GetAgentRadius(AgentSize agentSize) => GetProfile(agentSize).Radius;
 
         public static float GetAgentHeight(AgentSize agentSize) => GetProfile(agentSize).Height;
 
         /// <summary>
         /// The smallest mesh a creature of this collision radius and height fits, that also climbs no higher than it
-        /// does and has no drop it walks down meant to be fallen. With no such mesh, the smallest its radius and height
-        /// fit, and for a creature too wide or too tall for every mesh Large, the closest fit.
+        /// does and has no drop it walks down meant to be fallen. With no such mesh, the one its radius and height fit
+        /// that climbs the least, and for a creature too wide or too tall for every mesh Large, the closest fit.
         /// </summary>
         public static AgentSize GetAgentSize(float radius, float height, float climb, float stepDown)
         {
             foreach (var agentSize in AgentSizes)
             {
                 var profile = GetProfile(agentSize);
-                if (FitsAgentSize(radius, height, agentSize) && climb >= profile.MaxClimb - AgentSizeTolerance && stepDown <= profile.MaxStepDown + AgentSizeTolerance)
+                var climbTolerance = agentSize == AgentSize.Human ? HumanClimbTolerance : AgentSizeTolerance;
+                if (FitsAgentSize(radius, height, agentSize) && climb >= profile.MaxClimb - climbTolerance && stepDown <= profile.MaxStepDown + AgentSizeTolerance)
                     return agentSize;
             }
 
-            foreach (var agentSize in AgentSizes)
+            // a stable sort: of equal climbs, the smaller mesh
+            foreach (var agentSize in AgentSizes.OrderBy(size => GetProfile(size).MaxClimb))
             {
                 if (FitsAgentSize(radius, height, agentSize))
                     return agentSize;

@@ -297,18 +297,18 @@ namespace ACE.Server.Entity
             if (!usePathfinder || straight >= limit)
                 return straight;
 
-            return Pathfinder.GetRouteLegsDistance(a, b, AgentSize.Small, out var distance, out _, out _) ? distance : straight;
+            return Pathfinder.GetRouteLegsDistance(a, b, Pathfinder.PlayerAgentSize, out var distance, out _, out _) ? distance : straight;
         }
 
         private static bool IsExplorationMarkerPathfindingMeshLoading(Position position)
         {
-            return Pathfinder.GetMeshLoadStatus(position, AgentSize.Small) == MeshLoadStatus.Loading
+            return Pathfinder.GetMeshLoadStatus(position, Pathfinder.PlayerAgentSize) == MeshLoadStatus.Loading
                 || Pathfinder.GetMeshLoadStatus(position, AgentSize.Medium) == MeshLoadStatus.Loading;
         }
 
         private static bool AreExplorationMarkerPathfindingMeshesLoaded(Position position)
         {
-            return Pathfinder.GetMeshLoadStatus(position, AgentSize.Small) == MeshLoadStatus.Loaded
+            return Pathfinder.GetMeshLoadStatus(position, Pathfinder.PlayerAgentSize) == MeshLoadStatus.Loaded
                 && Pathfinder.GetMeshLoadStatus(position, AgentSize.Medium) == MeshLoadStatus.Loaded;
         }
 

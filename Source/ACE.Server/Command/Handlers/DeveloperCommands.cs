@@ -4598,8 +4598,7 @@ namespace ACE.Server.Command.Handlers
 
             var player = walk.Player;
 
-            // players fit the Small mesh, as creatures of their size do
-            var legs = Pathfinder.FindRouteLegs(player.Location, walk.Destination, AgentSize.Small, out var reachesDestination);
+            var legs = Pathfinder.FindRouteLegs(player.Location, walk.Destination, Pathfinder.PlayerAgentSize, out var reachesDestination);
             var waypoints = legs?.SelectMany(leg => leg).ToList();
 
             if (waypoints == null || waypoints.Count == 0)

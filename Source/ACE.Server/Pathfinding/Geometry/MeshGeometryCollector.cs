@@ -464,8 +464,8 @@ namespace ACE.Server.Pathfinding.Geometry
 
         /// <summary>
         /// Terrain this far below an interior floor (or anywhere above it, up to the cell's ceiling) is removed.
-        /// A little under the smallest agent height (2.4 m for Small): terrain closer under a floor than this leaves too
-        /// little headroom to walk on anyway. Terrain above the ceiling stays, however close: it is the ground over a
+        /// The smallest agent height (Human): terrain closer under a floor than this leaves too little headroom to walk
+        /// on anyway. Terrain above the ceiling stays, however close: it is the ground over a
         /// cellar (B2A1's yard lies 0.2 m over one).
         /// </summary>
         private const float TerrainCutBelowFloor = 2.0f;

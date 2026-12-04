@@ -48,7 +48,7 @@ namespace ACE.Server.Pathfinding
         {
             var manifest = ReachabilityManifest.Load(ReachabilityManifestPath) ?? new ReachabilityManifest();
 
-            var worldKey = FormattableString.Invariant($"{TerrainPassVersion}|{PhysicsGlobals.FloorZ}|{GetMeshCacheKey(true, AgentSize.Small)}|{GetMeshCacheKey(false, AgentSize.Small)}");
+            var worldKey = FormattableString.Invariant($"{TerrainPassVersion}|{PhysicsGlobals.FloorZ}|{GetMeshCacheKey(true, PlayerAgentSize)}|{GetMeshCacheKey(false, PlayerAgentSize)}");
 
             // the server build too: the fingerprints change with the code that collects the geometry
             var datIdentity = string.Join("|", new[] { DatManager.CellDat.FilePath, DatManager.PortalDat.FilePath }.Select(path =>
@@ -146,7 +146,7 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
-        /// The summary of a landblock's outdoor surface, by its method: from the terrain, or from its Small (player)
+        /// The summary of a landblock's outdoor surface, by its method: from the terrain, or from its Human (player)
         /// tile, cached or built. Null if the tile can't be built.
         /// </summary>
         private static TileSummary BuildTileSummary(uint landblockId, ReachabilityMethod method)
@@ -171,7 +171,7 @@ namespace ACE.Server.Pathfinding
                 return null;
 
             summary.Fingerprint = geom.GetFingerprint();
-            var data = LoadOutdoorTileData(landblockId, AgentSize.Small, geom, summary.Fingerprint, false);
+            var data = LoadOutdoorTileData(landblockId, PlayerAgentSize, geom, summary.Fingerprint, false);
             return data != null && SummarizeRecast(summary, data, terrain) ? summary : null;
         }
 
@@ -277,7 +277,7 @@ namespace ACE.Server.Pathfinding
                 {
                     for (var d = 0; d < group.Openings.Count; d++)
                     {
-                        var point = ToMeshPoint(summary.LandblockId, GetOpeningOutsidePoint(group.Openings[d], AgentSize.Small), true);
+                        var point = ToMeshPoint(summary.LandblockId, GetOpeningOutsidePoint(group.Openings[d], PlayerAgentSize), true);
                         var polyRef = FindOpeningSeedPoly(lease.Query, point);
                         if (polyRef == 0)
                             continue;
@@ -509,8 +509,8 @@ namespace ACE.Server.Pathfinding
                 }
             }
 
-            var graph = WorldGraph.Build(summaries, unknown, interiors, unknownInterior, new[] { center }, GetTravelLinks(summaries, interiors), dungeon, dungeonInterior, SmallProfile.MaxClimb);
-            graph.Distances = new Lazy<DistanceGraph>(() => new DistanceGraph(graph.Summaries, graph.Interiors, GetDistanceLinks(graph.Summaries, graph.Interiors), SmallProfile.MaxClimb));
+            var graph = WorldGraph.Build(summaries, unknown, interiors, unknownInterior, new[] { center }, GetTravelLinks(summaries, interiors), dungeon, dungeonInterior, GetProfile(PlayerAgentSize).MaxClimb);
+            graph.Distances = new Lazy<DistanceGraph>(() => new DistanceGraph(graph.Summaries, graph.Interiors, GetDistanceLinks(graph.Summaries, graph.Interiors), GetProfile(PlayerAgentSize).MaxClimb));
             reachabilityGraph = graph;
             return graph;
         }

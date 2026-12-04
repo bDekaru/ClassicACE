@@ -925,7 +925,7 @@ namespace ACE.Server.WorldObjects
                     if (!Pathfinder.PathfindingEnabled)
                         return false;
 
-                    var onMesh = Pathfinder.GetClosestPointOnMesh(destination, AgentSize.Small);
+                    var onMesh = Pathfinder.GetClosestPointOnMesh(destination, Pathfinder.PlayerAgentSize);
                     if (onMesh == null)
                         return false;
 

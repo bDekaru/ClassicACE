@@ -827,7 +827,9 @@ namespace ACE.Server.Pathfinding
 
             var fingerprint = geom.GetFingerprint();
 
-            foreach (var agentSize in AgentSizes)
+            // cached tiles first, so no size waits for another's build
+            var cachedFirst = AgentSizes.OrderBy(size => !force && File.Exists(GetMeshPath(OutdoorMeshDirectory, GetMeshId(landblockId, OutdoorGroup, size), true, size, fingerprint)) ? 0 : 1);
+            foreach (var agentSize in cachedFirst)
             {
                 try
                 {

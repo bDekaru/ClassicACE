@@ -20,7 +20,7 @@ namespace ACE.Server.Pathfinding.Reachability
     }
 
     /// <summary>
-    /// What the world graph needs of one interior cell group, from its Small (player) mesh: the connected pieces, the
+    /// What the world graph needs of one interior cell group, from its Human (player) mesh: the connected pieces, the
     /// ledge drops between them, the piece each passable opening leads onto, and the pieces of each cell.
     /// </summary>
     public class GroupSummary
@@ -132,7 +132,7 @@ namespace ACE.Server.Pathfinding.Reachability
         /// <summary>
         /// Bump when the summaries built from the same input change, so they are built again.
         /// </summary>
-        public const int Version = 6;
+        public const int Version = 7;
 
         private const uint FileMagic = 0x49524341; // "ACRI"
 

@@ -11,12 +11,12 @@ using System.Security.Cryptography;
 namespace ACE.Server.Pathfinding
 {
     /// <summary>
-    /// The reachability of interiors: each landblock's cell groups summarized from their Small (player) meshes.
+    /// The reachability of interiors: each landblock's cell groups summarized from their Human (player) meshes.
     /// </summary>
     public static partial class Pathfinder
     {
         /// <summary>
-        /// Whether a landblock has interior cell groups, and the fingerprint of their Small mesh geometry, the same one
+        /// Whether a landblock has interior cell groups, and the fingerprint of their Human mesh geometry, the same one
         /// their cache files are named by (see TryLoadInteriorMesh).
         /// </summary>
         private static (ReachabilityMethod method, ulong fingerprint) GetInteriorInput(uint landblockId)
@@ -25,12 +25,12 @@ namespace ACE.Server.Pathfinding
             if (groups.Count == 0)
                 return (ReachabilityMethod.None, 0);
 
-            return (ReachabilityMethod.Recast, GetInteriorFingerprint(groups.Select(g => (g.Index, LoadSmallInteriorGeometry(g)?.GetFingerprint() ?? 0))));
+            return (ReachabilityMethod.Recast, GetInteriorFingerprint(groups.Select(g => (g.Index, LoadPlayerInteriorGeometry(g)?.GetFingerprint() ?? 0))));
         }
 
-        private static NavMeshGeometry LoadSmallInteriorGeometry(CellGroup group)
+        private static NavMeshGeometry LoadPlayerInteriorGeometry(CellGroup group)
         {
-            return NavMeshGeometry.LoadGeometry(group.Cells, group.Openings, DoorArea.GetDoors(group.Cells[0].Id), new[] { AgentSize.Small })?[AgentSize.Small];
+            return NavMeshGeometry.LoadGeometry(group.Cells, group.Openings, DoorArea.GetDoors(group.Cells[0].Id), new[] { PlayerAgentSize })?[PlayerAgentSize];
         }
 
         /// <summary>
@@ -52,7 +52,7 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
-        /// The summary of a landblock's interior cell groups, from their Small meshes, cached or built (and saved for
+        /// The summary of a landblock's interior cell groups, from their Human meshes, cached or built (and saved for
         /// the creatures' routing too). A group with no geometry or no walkable floor has no pieces.
         /// </summary>
         private static InteriorSummary BuildInteriorSummary(uint landblockId)
@@ -67,16 +67,16 @@ namespace ACE.Server.Pathfinding
                 var groupSummary = new GroupSummary { Index = (ushort)group.Index };
                 summary.Groups.Add(groupSummary);
 
-                var geom = LoadSmallInteriorGeometry(group);
+                var geom = LoadPlayerInteriorGeometry(group);
                 var fingerprint = geom?.GetFingerprint() ?? 0;
                 fingerprints.Add((group.Index, fingerprint));
                 if (geom == null)
                     continue;
 
-                var meshId = GetMeshId(landblockId, group.Index, AgentSize.Small);
-                var meshPath = GetMeshPath(InteriorMeshDirectory, meshId, false, AgentSize.Small, fingerprint);
+                var meshId = GetMeshId(landblockId, group.Index, PlayerAgentSize);
+                var meshPath = GetMeshPath(InteriorMeshDirectory, meshId, false, PlayerAgentSize, fingerprint);
                 if (!TryReadMeshFile(meshPath, out var mesh))
-                    mesh = BuildAndSaveMesh(geom, GetMeshSettings(false, AgentSize.Small), meshId, meshPath, $"{AgentSize.Small} mesh for cell group {group.Index} at landblock 0x{landblockId:X8}");
+                    mesh = BuildAndSaveMesh(geom, GetMeshSettings(false, PlayerAgentSize), meshId, meshPath, $"{PlayerAgentSize} mesh for cell group {group.Index} at landblock 0x{landblockId:X8}");
 
                 if (mesh != null)
                     SummarizeGroup(groupSummary, mesh, group, groups);
@@ -153,7 +153,7 @@ namespace ACE.Server.Pathfinding
             {
                 for (var d = 0; d < group.Openings.Count; d++)
                 {
-                    var openingRef = FindOpeningPoly(lease.Query, group, group.Openings[d], AgentSize.Small, OpeningFilter);
+                    var openingRef = FindOpeningPoly(lease.Query, group, group.Openings[d], PlayerAgentSize, OpeningFilter);
                     if (openingRef == 0)
                         continue;
 

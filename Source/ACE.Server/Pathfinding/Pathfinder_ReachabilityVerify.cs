@@ -303,7 +303,7 @@ namespace ACE.Server.Pathfinding
             {
                 foreach (var spanB in spansB)
                 {
-                    if (WorldGraph.OverlapSlabs(spanA, spanB, SmallProfile.MaxClimb))
+                    if (WorldGraph.OverlapSlabs(spanA, spanB, GetProfile(PlayerAgentSize).MaxClimb))
                         joins.Add((spanA.Piece, spanB.Piece));
                 }
             }
@@ -311,7 +311,7 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
-        /// The piece pairs Detour links between two neighboring landblocks' Small tiles, with pieces numbered as the
+        /// The piece pairs Detour links between two neighboring landblocks' Human tiles, with pieces numbered as the
         /// Recast summaries number them (components of each tile alone). Each tile is the cached one of the given
         /// fingerprint, the one its summary was made from; null if one isn't cached.
         /// </summary>
@@ -319,7 +319,7 @@ namespace ACE.Server.Pathfinding
         {
             DtMeshData Load(int i)
             {
-                var path = GetMeshPath(OutdoorMeshDirectory, GetMeshId((uint)i << 16, OutdoorGroup, AgentSize.Small), true, AgentSize.Small, i == a ? fingerprintA : fingerprintB);
+                var path = GetMeshPath(OutdoorMeshDirectory, GetMeshId((uint)i << 16, OutdoorGroup, PlayerAgentSize), true, PlayerAgentSize, i == a ? fingerprintA : fingerprintB);
                 return TryReadMeshData(path, out var data) ? data : null;
             }
 

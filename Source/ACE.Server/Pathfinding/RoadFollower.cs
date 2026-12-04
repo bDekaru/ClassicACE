@@ -734,7 +734,7 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         private static List<Position> GetRoute(Position from, Position target, bool allowPartial = false)
         {
-            var legs = Pathfinder.FindRouteLegs(from, target, AgentSize.Small, out var reachesTarget, RouteProfile.Road);
+            var legs = Pathfinder.FindRouteLegs(from, target, Pathfinder.PlayerAgentSize, out var reachesTarget, RouteProfile.Road);
             if (legs == null || !reachesTarget && !allowPartial)
                 return null;
 
@@ -852,7 +852,7 @@ namespace ACE.Server.Pathfinding
 
         private static bool IsMeshPending(Position position)
         {
-            var status = Pathfinder.GetMeshLoadStatus(position, AgentSize.Small);
+            var status = Pathfinder.GetMeshLoadStatus(position, Pathfinder.PlayerAgentSize);
             return status == MeshLoadStatus.Loading || status == MeshLoadStatus.NotLoaded;
         }
 
@@ -886,7 +886,7 @@ namespace ACE.Server.Pathfinding
         private static bool TryStepAside(Follow follow)
         {
             var aside = follow.Player.Location.GetRandomOffset(StepAsideMinAngle, StepAsideMaxAngle, StepAsideDistance);
-            var onMesh = Pathfinder.GetClosestPointOnMesh(aside, AgentSize.Small);
+            var onMesh = Pathfinder.GetClosestPointOnMesh(aside, Pathfinder.PlayerAgentSize);
             if (onMesh == null)
                 return false;
 
@@ -944,7 +944,7 @@ namespace ACE.Server.Pathfinding
                 if (bridge != null && !bridge.ExitOnRoad)
                 {
                     target.PositionZ = target.GetTerrainZ();
-                    target = Pathfinder.GetClosestPointOnMesh(target, AgentSize.Small, DeckReach) ?? target;
+                    target = Pathfinder.GetClosestPointOnMesh(target, Pathfinder.PlayerAgentSize, DeckReach) ?? target;
                 }
 
                 // a crossing longer than the search reaches goes in stages: the walk ends where the partial route does,

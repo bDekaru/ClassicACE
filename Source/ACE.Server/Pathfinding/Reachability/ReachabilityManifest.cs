@@ -55,7 +55,7 @@ namespace ACE.Server.Pathfinding.Reachability
         public ReachabilityStatus InteriorStatus;
 
         /// <summary>
-        /// The fingerprint of the groups' Small mesh geometry (see Pathfinder.GetInteriorInput).
+        /// The fingerprint of the groups' Human mesh geometry (see Pathfinder.GetInteriorInput).
         /// </summary>
         public ulong InteriorFingerprint;
     }
