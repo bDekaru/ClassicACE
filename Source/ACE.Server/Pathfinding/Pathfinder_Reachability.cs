@@ -180,7 +180,7 @@ namespace ACE.Server.Pathfinding
 
             summary.Fingerprint = geom.GetFingerprint();
             var data = LoadOutdoorTileData(landblockId, PlayerAgentSize, geom, summary.Fingerprint, false);
-            if (data == null || !SummarizeRecast(summary, data, terrain))
+            if (data == null || !SummarizeRecast(summary, data, landblock))
                 return null;
 
             AddBorderPinches(summary, terrain);
@@ -304,8 +304,10 @@ namespace ACE.Server.Pathfinding
         /// pieces in front of the openings, and a map of the piece found near terrain height and the layers above it.
         /// False if the tile can't be read as a mesh.
         /// </summary>
-        private static bool SummarizeRecast(TileSummary summary, DtMeshData data, List<Polygon> terrain)
+        private static bool SummarizeRecast(TileSummary summary, DtMeshData data, LandblockStruct landblock)
         {
+            var terrain = landblock.Polygons;
+
             var mesh = CreateTileMesh(data);
             if (mesh == null)
                 return false;
@@ -349,12 +351,16 @@ namespace ACE.Server.Pathfinding
                     }
                 }
 
+                // the ground in water is below the terrain
+                var waterDepths = new WaterDepthField();
+                waterDepths.Add(landblock, Vector2.Zero);
+
                 for (var x = 0; x < TileSummary.MapSide; x++)
                 {
                     for (var y = 0; y < TileSummary.MapSide; y++)
                     {
                         var point = new Vector3((x + 0.5f) * TileSummary.MapCellSize, (y + 0.5f) * TileSummary.MapCellSize, 0f);
-                        point.Z = GetTerrainZ(terrain, point);
+                        point.Z = GetTerrainZ(terrain, point) - waterDepths.GetDepth(point.X, point.Y);
 
                         var status = lease.Query.FindNearestPoly(ToMeshPoint(summary.LandblockId, point, true), halfExtents, AllPolysFilter, out var polyRef, out _, out _);
                         DtPoly poly = null;

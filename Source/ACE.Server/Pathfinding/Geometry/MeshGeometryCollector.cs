@@ -543,6 +543,8 @@ namespace ACE.Server.Pathfinding.Geometry
         /// </summary>
         private Vector2 ownMin;
 
+        private readonly WaterDepthField waterDepths = new WaterDepthField();
+
         /// <summary>
         /// Exports the outdoors around one landblock, for its outdoor tile: terrain, building exterior shells, static
         /// objects and scenery of the landblock itself and of the strip of each neighbor within SurfaceMargin of it.
@@ -559,6 +561,13 @@ namespace ACE.Server.Pathfinding.Geometry
             clipMaxX = origin.X + ACE.Entity.Position.BlockLength + SurfaceMargin;
             clipMaxY = origin.Y + ACE.Entity.Position.BlockLength + SurfaceMargin;
             ownMin = new Vector2(origin.X, origin.Y);
+
+            // a cell's depth ramps depend on its neighbors', also across landblocks
+            foreach (var source in sources)
+            {
+                var corner = GeometryHelpers.GetLandblockOrigin(source.LandblockId);
+                waterDepths.Add(source.Landblock, new Vector2(corner.X, corner.Y));
+            }
 
             foreach (var source in sources)
             {
@@ -580,7 +589,7 @@ namespace ACE.Server.Pathfinding.Geometry
 
             // Recast space: y up
             foreach (var pinch in TerrainPinch.Find(terrainTriangles, ownMin, ownMin + new Vector2(ACE.Entity.Position.BlockLength)))
-                Pinches.Add(new TerrainPinch { Vertex = new Vector3(pinch.Vertex.X, pinch.Vertex.Z, pinch.Vertex.Y), Direction = new Vector3(pinch.Direction.X, pinch.Direction.Z, pinch.Direction.Y) });
+                Pinches.Add(new TerrainPinch { Vertex = new Vector3(pinch.Vertex.X, pinch.Vertex.Z - waterDepths.GetDepth(pinch.Vertex.X, pinch.Vertex.Y), pinch.Vertex.Y), Direction = new Vector3(pinch.Direction.X, pinch.Direction.Z, pinch.Direction.Y) });
         }
 
         private bool IntersectsClip(float minX, float minY, float maxX, float maxY)
@@ -909,12 +918,54 @@ namespace ACE.Server.Pathfinding.Geometry
                         var (u, v) = (cx * half, cy * half);
                         float a = TerrainZ(u, v), b = TerrainZ(u + half, v), c = TerrainZ(u, v + half), d = TerrainZ(u + half, v + half);
                         WaterAreas.Add(new WaterArea(
-                            new Vector3(x0 + u, MathF.Min(MathF.Min(a, b), MathF.Min(c, d)) - WaterMarkHeight, y0 + v),
+                            new Vector3(x0 + u, MathF.Min(MathF.Min(a, b), MathF.Min(c, d)) - WaterDepthField.Deepest - WaterMarkHeight, y0 + v),
                             new Vector3(x0 + u + half, MathF.Max(MathF.Max(a, b), MathF.Max(c, d)) + WaterMarkHeight, y0 + v + half)));
+                    }
+
+                    // water terrain is lowered to where physics holds a walker
+                    var isLevel = waterDepths.IsLevel(new Vector2(x0, y0), out var levelDepth);
+
+                    Vector3 Sunk(Vector3 p) => new Vector3(p.X, p.Y, p.Z - waterDepths.GetDepth(p.X, p.Y));
+
+                    if (relevant.Count == 0 && !isLevel)
+                    {
+                        // grid lines at the ramps' ends. Symmetric, so the cell's diagonal runs through squares' corners
+                        const float reach = WaterDepthField.RampReach;
+                        var lines = new[] { 0f, reach, cellLength / 2 - reach, cellLength / 2 + reach, cellLength - reach, cellLength };
+                        var squares = lines.Length - 1;
+
+                        Vector3 At(int i, int j) => Sunk(new Vector3(x0 + lines[i], y0 + lines[j], TerrainZ(lines[i], lines[j])));
+
+                        for (var i = 0; i < squares; i++)
+                        {
+                            for (var j = 0; j < squares; j++)
+                            {
+                                var a = At(i, j);
+                                var b = At(i + 1, j);
+                                var c = At(i + 1, j + 1);
+                                var d = At(i, j + 1);
+
+                                // each square is split along the terrain's diagonal
+                                if (swToNeCut)
+                                {
+                                    AddPolygon(new List<Vector3>() { a, b, c });
+                                    AddPolygon(new List<Vector3>() { a, c, d });
+                                }
+                                else
+                                {
+                                    AddPolygon(new List<Vector3>() { a, b, d });
+                                    AddPolygon(new List<Vector3>() { d, b, c });
+                                }
+                            }
+                        }
+                        continue;
                     }
 
                     if (relevant.Count == 0)
                     {
+                        var sink = new Vector3(0f, 0f, levelDepth);
+                        (p00, p10, p01, p11) = (p00 - sink, p10 - sink, p01 - sink, p11 - sink);
+
                         // counter-clockwise from above (upward facing), matching dat floor polygons
                         if (swToNeCut)
                         {
@@ -954,10 +1005,10 @@ namespace ACE.Server.Pathfinding.Geometry
                             if (covered[i, j] && covered[i + 1, j] && covered[i, j + 1] && covered[i + 1, j + 1])
                                 continue;
 
-                            var a = points[i, j];
-                            var b = points[i + 1, j];
-                            var c = points[i + 1, j + 1];
-                            var d = points[i, j + 1];
+                            var a = Sunk(points[i, j]);
+                            var b = Sunk(points[i + 1, j]);
+                            var c = Sunk(points[i + 1, j + 1]);
+                            var d = Sunk(points[i, j + 1]);
                             AddPolygon(new List<Vector3>() { a, b, c });
                             AddPolygon(new List<Vector3>() { a, c, d });
                         }

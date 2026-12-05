@@ -451,9 +451,15 @@ namespace ACE.Server.Pathfinding
                 // every point of a pinch poly is next to its vertex; mesh points are y up
                 var corner = poly.verts[0] * 3;
                 var terrain = TerrainPinch.GetNearestVertex(tile.data.verts[corner], tile.data.verts[corner + 2]);
-                var vertex = new Waypoint(new Vector3(terrain.X, terrain.Z, terrain.Y), polys[i], isPinch: true);
-                if (!added.Add(vertex.Pos))
+                if (!added.Add(terrain))
                     continue;
+
+                // the mesh's height, below the terrain's in water
+                var vertexPos = new Vector3(terrain.X, terrain.Z, terrain.Y);
+                if (query.ClosestPointOnPoly(polys[i], ToRcVec3f(vertexPos), out var onMesh, out _).Succeeded())
+                    vertexPos.Y = onMesh.Y;
+
+                var vertex = new Waypoint(vertexPos, polys[i], isPinch: true);
 
                 // the leg of the path that passes nearest the vertex
                 var leg = -1;

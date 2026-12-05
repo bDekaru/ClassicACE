@@ -1,4 +1,5 @@
 using ACE.Entity;
+using ACE.Server.Entity;
 using ACE.Server.Managers;
 using ACE.Server.Pathfinding.Geometry;
 using DotRecast.Core.Numerics;
@@ -12,6 +13,9 @@ using System.Numerics;
 using System.Reflection;
 using System.Text;
 
+using LandCell = ACE.Server.Physics.Common.LandCell;
+using LandDefs = ACE.Server.Physics.Common.LandDefs;
+using LScape = ACE.Server.Physics.Common.LScape;
 using Position = ACE.Entity.Position;
 
 namespace ACE.Server.Pathfinding
@@ -24,6 +28,11 @@ namespace ACE.Server.Pathfinding
     {
         private const float ExportFloorRaise = 0.05f;
         private const float ExportEdgeRaise = 0.08f;
+
+        /// <summary>
+        /// The furthest below the terrain a vertex can be for it to be the water's floor (see WaterDepthField).
+        /// </summary>
+        private const float ExportWaterReach = WaterDepthField.Deepest + 0.3f;
 
         private sealed class ExportMesh
         {
@@ -114,7 +123,7 @@ namespace ACE.Server.Pathfinding
                 if (lease == null)
                     return null;
 
-                polyCount += AddExportPolys(lease.Query.GetAttachedNavMesh(), Offset(group), radius, meshes);
+                polyCount += AddExportPolys(lease.Query.GetAttachedNavMesh(), Offset(group), radius, meshes, group.IsOutdoor);
             }
 
             if (TryGetCellGroup(group, out var cellGroup) && !cellGroup.ConnectsToOutside)
@@ -126,7 +135,7 @@ namespace ACE.Server.Pathfinding
             {
                 using var outdoors = AcquireMesh(location, MeshGroupKey.Outdoors, agentSize);
                 if (outdoors != null)
-                    polyCount += AddExportPolys(outdoors.Query.GetAttachedNavMesh(), Offset(MeshGroupKey.Outdoors), radius, meshes);
+                    polyCount += AddExportPolys(outdoors.Query.GetAttachedNavMesh(), Offset(MeshGroupKey.Outdoors), radius, meshes, true);
             }
 
             foreach (var key in GetExportInteriors(center, radius))
@@ -136,7 +145,7 @@ namespace ACE.Server.Pathfinding
 
                 using var lease = AcquireMesh(location, key, agentSize);
                 if (lease != null)
-                    polyCount += AddExportPolys(lease.Query.GetAttachedNavMesh(), Offset(key), radius, meshes);
+                    polyCount += AddExportPolys(lease.Query.GetAttachedNavMesh(), Offset(key), radius, meshes, false);
                 else if (Meshes.TryGetValue(GetMeshId(key.LandblockId, key.Index, agentSize), out var interiorMesh) && interiorMesh.Status == MeshLoadStatus.Loading)
                     loading++;
             }
@@ -181,9 +190,9 @@ namespace ACE.Server.Pathfinding
 
         /// <summary>
         /// Adds a mesh's polys within the radius, moved by the offset (to be relative to the exported position), and
-        /// returns how many.
+        /// returns how many. Outdoors, water floor is drawn up at the terrain, where it can be seen.
         /// </summary>
-        private static int AddExportPolys(DtNavMesh mesh, Vector3 offset, float radius, Dictionary<string, ExportMesh> meshes)
+        private static int AddExportPolys(DtNavMesh mesh, Vector3 offset, float radius, Dictionary<string, ExportMesh> meshes, bool outdoors)
         {
             var polyCount = 0;
             var radiusSquared = radius * radius;
@@ -210,7 +219,13 @@ namespace ACE.Server.Pathfinding
                 {
                     var poly = data.polys[p];
 
-                    Vector3 Vertex(float[] vertices, int index) => new Vector3(vertices[index * 3], vertices[index * 3 + 1], vertices[index * 3 + 2]) + offset;
+                    Vector3 Vertex(float[] vertices, int index)
+                    {
+                        var point = new RcVec3f(vertices[index * 3], vertices[index * 3 + 1], vertices[index * 3 + 2]);
+                        if (outdoors)
+                            point.Y = GetWaterSurfaceHeight(point);
+                        return new Vector3(point.X, point.Y, point.Z) + offset;
+                    }
 
                     // any part of the poly within the radius: a large one can reach far from its middle
                     for (var v = 0; v < poly.vertCount; v++)
@@ -291,6 +306,19 @@ namespace ACE.Server.Pathfinding
             }
 
             return polyCount;
+        }
+
+        /// <summary>
+        /// The terrain's height at an outdoor mesh point on a water floor, otherwise the point's own height.
+        /// </summary>
+        private static float GetWaterSurfaceHeight(RcVec3f point)
+        {
+            var position = CreateOutdoorPosition(FromMeshPoint(point));
+            if (!LandblockManager.IsLoaded(position.LandblockId) || LScape.get_landcell(position.Cell) is not LandCell cell || cell.WaterType == LandDefs.WaterType.NotWater)
+                return point.Y;
+
+            var below = position.GetTerrainZ() - position.PositionZ;
+            return below > 0f && below <= ExportWaterReach ? point.Y + below : point.Y;
         }
 
         private static void RequestMissingTiles(RcVec3f center, float radius, AgentSize agentSize, out int loading, out int unloaded)
