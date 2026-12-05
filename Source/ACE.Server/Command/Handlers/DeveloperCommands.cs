@@ -4451,9 +4451,10 @@ namespace ACE.Server.Command.Handlers
 
         /// <summary>
         /// How often moving to a waypoint is re-issued after it timed out while still making progress, e.g. a long
-        /// stretch at walking speed.
+        /// stretch at walking speed. The first PathToStuckRetries of these need no progress.
         /// </summary>
         private const int PathToMaxWaypointRetries = 5;
+        private const int PathToStuckRetries = 2;
 
         [CommandHandler("pathto", AccessLevel.Developer, CommandHandlerFlag.RequiresWorld, 1,
             "Makes your character walk to a location along a pathfinder route.",
@@ -4689,9 +4690,10 @@ namespace ACE.Server.Command.Handlers
                 return;
             }
 
-            // the move-to timed out: go on while it is getting closer
+            // the move-to failed: go on while it is getting closer, and push a couple of times more even if not, as a graze
+            // on a corner often gives way
             var distance = player.Location.DistanceTo(walk.Waypoints[walk.Index]);
-            if (distance < walk.DistanceAtStart - 1f && ++walk.WaypointRetries <= PathToMaxWaypointRetries)
+            if (++walk.WaypointRetries <= PathToMaxWaypointRetries && (walk.WaypointRetries <= PathToStuckRetries || distance < walk.DistanceAtStart - 1f))
             {
                 EnqueuePathToStep(walk, WalkToNextWaypoint);
                 return;
