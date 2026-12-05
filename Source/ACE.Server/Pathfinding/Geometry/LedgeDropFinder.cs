@@ -32,7 +32,7 @@ namespace ACE.Server.Pathfinding.Geometry
         /// <summary>
         /// Bump when the ledge drops or drop edges found from the same mesh change, so cached meshes are rebuilt.
         /// </summary>
-        public const int Version = 10; // 2: clearance tested up the whole body and along the path, 3: clearance from the agent's climb up, 4: landing tested from there down, 5: tested along a walking agent's fall, 6: the mesh reaches the ledge, 7: the real edge found, step-downs and the whole touchdown range tested, 8: drop edges flagged, 9: more landing candidates, 10: none from opening aprons
+        public const int Version = 11; // 2: clearance tested up the whole body and along the path, 3: clearance from the agent's climb up, 4: landing tested from there down, 5: tested along a walking agent's fall, 6: the mesh reaches the ledge, 7: the real edge found, step-downs and the whole touchdown range tested, 8: drop edges flagged, 9: more landing candidates, 10: none from opening aprons, 11: ledge widths
 
         /// <summary>
         /// The highest ledge drop a creature takes, from floor to floor. Higher indoors, where shafts and chasms are
@@ -108,12 +108,21 @@ namespace ACE.Server.Pathfinding.Geometry
         private const int MaxLandingCandidates = 128;
 
         /// <summary>
+        /// A drop's ledge (see GetLedge) is tested this far apart, up to this far each way (drops next to each other overlap anyway; at most 25.5, as packed),
+        /// at points no further than this from the mesh.
+        /// </summary>
+        private const float LedgeShiftStep = 0.5f;
+        private const float MaxLedgeShift = 3f;
+        private const float LedgeSnapDistance = 0.2f;
+
+        /// <summary>
         /// Finds the ledge drops of a single tile mesh, built from geom (in the same coordinates).
         /// </summary>
+        /// <returns>Each drop's connection, and its ledge as the connection's userId (see GetLedge)</returns>
         /// <param name="agentMaxStepDown">The deepest drop the agent steps down instead of falling</param>
-        public static List<RcOffMeshConnection> Find(DtMeshData data, IRcInputGeomProvider geom, float agentRadius, float agentHeight, float agentMaxClimb, float agentMaxStepDown, float maxDropHeight)
+        public static List<(RcOffMeshConnection connection, int ledge)> Find(DtMeshData data, IRcInputGeomProvider geom, float agentRadius, float agentHeight, float agentMaxClimb, float agentMaxStepDown, float maxDropHeight)
         {
-            var ledgeDrops = new List<RcOffMeshConnection>();
+            var ledgeDrops = new List<(RcOffMeshConnection connection, int ledge)>();
 
             if (!TryCreateQuery(data, out var query, out var baseRef))
                 return ledgeDrops;
@@ -134,15 +143,51 @@ namespace ACE.Server.Pathfinding.Geometry
                 if (data.polys[polyIndex].GetArea() == NavArea.Opening || IsNearAccepted(starts, start))
                     continue;
 
-                var polyRef = baseRef | (long)polyIndex;
+                if (!TryFindDrop(baseRef | (long)polyIndex, start, normal, out var landing))
+                    continue;
+
+                var tangent = new RcVec3f(-normal.Z, 0f, normal.X);
+
+                starts.Add(start);
+                ledgeDrops.Add((new RcOffMeshConnection(start, landing, agentRadius * 0.5f, false, NavArea.LedgeDrop, NavPolyFlags.LedgeDrop),
+                    PackLedge(tangent, GetLedgeReach(start, normal, new RcVec3f(-tangent.X, 0f, -tangent.Z), landing), GetLedgeReach(start, normal, tangent, landing))));
+            }
+
+            return ledgeDrops;
+
+            // how far the drop can be shifted along its ledge in one direction, with a drop to the same floor all the way
+            float GetLedgeReach(RcVec3f start, RcVec3f normal, RcVec3f direction, RcVec3f landing)
+            {
+                var reach = 0f;
+                for (var shift = LedgeShiftStep; shift <= MaxLedgeShift; shift += LedgeShiftStep)
+                {
+                    var at = Along(start, direction, shift);
+                    if (query.FindNearestPoly(at, new RcVec3f(LedgeSnapDistance, agentMaxClimb, LedgeSnapDistance), filter, out var polyRef, out var onMesh, out _).Failed() ||
+                        polyRef == 0 || IsApartOnPlane(at, onMesh, LedgeSnapDistance) || data.polys[(int)(polyRef - baseRef)].GetArea() == NavArea.Opening)
+                        break;
+
+                    if (!TryFindDrop(polyRef, onMesh, normal, out var other) || Math.Abs(other.Y - landing.Y) > SurfaceTolerance ||
+                        IsApartOnPlane(Along(landing, direction, shift), other, LandingOvershoot))
+                        break;
+
+                    reach = shift;
+                }
+
+                return reach;
+            }
+
+            // the drop from a point at a boundary edge, out along its normal, if an agent can take it
+            bool TryFindDrop(long polyRef, RcVec3f start, RcVec3f normal, out RcVec3f landing)
+            {
+                landing = default;
 
                 if (!TryFindEdge(geom, start, normal, agentMaxClimb, agentRadius + EdgeSearchMargin, out var ledgeEdge))
-                    continue;
+                    return false;
 
                 // the floor below, just past the lower floor's eroded edge
                 var landingDistance = ledgeEdge + agentRadius + LandingOvershoot;
-                if (!TryFindLanding(query, filter, landingCandidates, polyRef, start, Along(start, normal, landingDistance), minLedgeDrop, maxDropHeight, data.header.bmax, out var landing))
-                    continue;
+                if (!TryFindLanding(query, filter, landingCandidates, polyRef, start, Along(start, normal, landingDistance), minLedgeDrop, maxDropHeight, data.header.bmax, out landing))
+                    return false;
 
                 // Where the agent comes down, from the start: a radius past the edge if it steps the drop down,
                 // else FallDistance past where it leaves the ground, between the edge and a radius past it
@@ -157,7 +202,7 @@ namespace ACE.Server.Pathfinding.Geometry
                 {
                     if (!TryFindLanding(query, filter, landingCandidates, polyRef, start, Along(start, normal, farthest), minLedgeDrop, maxDropHeight, data.header.bmax, out var farLanding) ||
                         Math.Abs(farLanding.Y - landing.Y) > SurfaceTolerance)
-                        continue;
+                        return false;
 
                     landing = farLanding;
                 }
@@ -167,18 +212,33 @@ namespace ACE.Server.Pathfinding.Geometry
                 if (!HasFallClearance(geom, start, normal, ledgeEdge, farthest, landing.Y, clearanceBottom, clearanceTop) ||
                     !HasFallClearance(geom, start, normal, ledgeEdge + agentRadius, farthest, landing.Y, clearanceBottom, clearanceTop) ||
                     stepsDown && SegmentHitsGeometry(geom, Offset(stepDownAt, clearanceTop), new RcVec3f(stepDownAt.X, landing.Y + clearanceBottom, stepDownAt.Z)))
-                    continue;
+                    return false;
 
-                if (!LandsBetween(geom, start, normal, nearest, farthest, landing.Y, landing.Y + clearanceBottom, agentRadius))
-                    continue;
-
-                starts.Add(start);
-                ledgeDrops.Add(new RcOffMeshConnection(start, landing, agentRadius * 0.5f, false,
-                    NavArea.LedgeDrop, NavPolyFlags.LedgeDrop));
+                return LandsBetween(geom, start, normal, nearest, farthest, landing.Y, landing.Y + clearanceBottom, agentRadius);
             }
-
-            return ledgeDrops;
         }
+
+        /// <summary>
+        /// The ledge of a drop, from its connection's userId: the horizontal direction along it, and how far back and
+        /// forth along that (min is 0 or below) the drop's start and landing may be shifted together.
+        /// </summary>
+        public static (RcVec3f tangent, float min, float max) GetLedge(int userId)
+        {
+            var angle = (userId >>> 16) * MathF.Tau / 65536f;
+            return (new RcVec3f(MathF.Cos(angle), 0f, MathF.Sin(angle)), -((userId >> 8) & 0xFF) * 0.1f, (userId & 0xFF) * 0.1f);
+        }
+
+        /// <summary>
+        /// The userId GetLedge reads: the direction as 16 bits of a turn, then the reach back and forth in decimeters.
+        /// </summary>
+        private static int PackLedge(RcVec3f tangent, float back, float forth)
+        {
+            var angle = (int)MathF.Round(MathF.Atan2(tangent.Z, tangent.X) / MathF.Tau * 65536f) & 0xFFFF;
+            return angle << 16 | (int)MathF.Round(back * 10f) << 8 | (int)MathF.Round(forth * 10f);
+        }
+
+        private static bool IsApartOnPlane(RcVec3f a, RcVec3f b, float distance) =>
+            (a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z) > distance * distance;
 
         /// <summary>
         /// Flags the boundary edges of a single tile mesh that are drops (see NavPolyFlags.DropEdge): somewhere along

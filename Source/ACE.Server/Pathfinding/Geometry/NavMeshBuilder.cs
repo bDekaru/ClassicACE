@@ -344,7 +344,7 @@ namespace ACE.Server.Pathfinding.Geometry
             return meshData;
         }
 
-        private static void SetOffMeshConnections(DtNavMeshCreateParams option, List<RcOffMeshConnection> connections)
+        private static void SetOffMeshConnections(DtNavMeshCreateParams option, List<(RcOffMeshConnection connection, int ledge)> connections)
         {
             var count = connections.Count;
             option.offMeshConCount = count;
@@ -357,13 +357,13 @@ namespace ACE.Server.Pathfinding.Geometry
 
             for (var i = 0; i < count; i++)
             {
-                var connection = connections[i];
+                var (connection, ledge) = connections[i];
                 Array.Copy(connection.verts, 0, option.offMeshConVerts, i * 6, 6);
                 option.offMeshConRad[i] = connection.radius;
                 option.offMeshConDir[i] = connection.bidir ? DtDetour.DT_OFFMESH_CON_BIDIR : 0;
                 option.offMeshConAreas[i] = connection.area;
                 option.offMeshConFlags[i] = connection.flags;
-                option.offMeshConUserID[i] = i;
+                option.offMeshConUserID[i] = ledge;
             }
         }
     }

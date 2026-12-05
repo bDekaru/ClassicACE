@@ -229,6 +229,13 @@ namespace ACE.Server.Pathfinding
                     if (poly.GetPolyType() == DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION)
                     {
                         meshes["drops"].AddStrip(Vertex(data.verts, poly.verts[0]), Vertex(data.verts, poly.verts[1]), 0.15f);
+
+                        // and the width of its ledge, across the takeoff
+                        var (tangent, min, max) = LedgeDropFinder.GetLedge(data.offMeshCons[p - data.header.offMeshBase].userId);
+                        var takeoff = Vertex(data.verts, poly.verts[0]);
+                        var along = new Vector3(tangent.X, tangent.Y, tangent.Z);
+                        if (max > min)
+                            meshes["drops"].AddStrip(takeoff + along * min, takeoff + along * max, 0.15f);
                         continue;
                     }
 

@@ -86,6 +86,12 @@ namespace ACE.Server.Pathfinding
         private static readonly ConcurrentDictionary<Vector3, Vector3[]> PinchArms = new ConcurrentDictionary<Vector3, Vector3[]>();
 
         /// <summary>
+        /// How far the floor may be from a ledge drop's shifted start or landing, across and up or down.
+        /// </summary>
+        private const float LedgeShiftTolerance = 0.3f;
+        private const float LedgeShiftHeightTolerance = 0.6f;
+
+        /// <summary>
         /// Every poly but narrow floor and water, for smoothing a route: its raycasts ignore costs, and would pull a
         /// straight leg across a wall top or a ford.
         /// </summary>
@@ -228,6 +234,7 @@ namespace ACE.Server.Pathfinding
             // clusters of corner waypoints become one with room around it; the corners left are pushed off their walls
             MergeCornerClusters(query, smoothingFilter, waypoints);
             OffsetCorners(query, smoothingFilter, waypoints);
+            SlideLedgeDrops(query, smoothingFilter, new Waypoint(ToVector3(startPt), startRef), waypoints);
 
             for (int i = 0; i < waypoints.Count; i++)
                 waypoints[i] = SnapToFloor(query, waypoints[i]);
@@ -473,10 +480,10 @@ namespace ACE.Server.Pathfinding
                 return false;
 
             var pos = vertex.Pos + new Vector3(arms[arm].X, arms[arm].Z, arms[arm].Y) * PinchApproachDistance;
-            if (!TryFindNearestPoly(query, filter, ToRcVec3f(pos), out var polyRef, out var nearest) || Flatten(ToVector3(nearest) - pos).Length() > CornerClearance || MathF.Abs(ToVector3(nearest).Y - pos.Y) > PinchHeightTolerance)
+            if (!TryFindFloorAt(query, filter, pos, CornerClearance, PinchHeightTolerance, out var floor))
                 return false;
 
-            approach = new Waypoint(ToVector3(nearest), polyRef, isPinch: true);
+            approach = new Waypoint(floor.Pos, floor.PolyRef, isPinch: true);
             return true;
         }
 
@@ -1214,6 +1221,67 @@ namespace ACE.Server.Pathfinding
 
             // t is float.MaxValue when the ray reaches the end; allow a little slack for end points on a boundary.
             return status.Succeeded() && t >= 0.99f;
+        }
+
+        /// <summary>
+        /// Shifts each ledge drop's start and landing together along its ledge (see LedgeDropFinder.GetLedge) to where
+        /// the route's straight line crosses it, so creatures coming from different places drop side by side instead of
+        /// queuing at the drop's one spot. A drop stays where it is unless the legs to and from its new place are clear.
+        /// </summary>
+        private static void SlideLedgeDrops(DtNavMeshQuery query, IDtQueryFilter filter, Waypoint start, List<Waypoint> waypoints)
+        {
+            // a drop whose landing ends the route stays, as the route's end would move with it
+            for (var i = 0; i + 2 < waypoints.Count; i++)
+            {
+                var (takeoff, landing) = (waypoints[i], waypoints[i + 1]);
+                // not in a chain of drops, where one's landing is the other's start, nor at a door or a pinch
+                if (!takeoff.IsLedgeDropStart || landing.IsLedgeDropStart || i > 0 && waypoints[i - 1].IsLedgeDropStart ||
+                    takeoff.Doors != null || landing.Doors != null || takeoff.IsPinch || landing.IsPinch)
+                    continue;
+
+                if (query.GetAttachedNavMesh().GetTileAndPolyByRef(takeoff.PolyRef, out var tile, out var poly).Failed() || poly.GetPolyType() != DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION)
+                    continue;
+
+                var (tangent, min, max) = LedgeDropFinder.GetLedge(tile.data.offMeshCons[poly.index - tile.data.header.offMeshBase].userId);
+                var from = i == 0 ? start : waypoints[i - 1];
+                var along = ToVector3(tangent);
+
+                // where the line from the waypoint before to the one after crosses the ledge's line, seen from above
+                var line = waypoints[i + 2].Pos - from.Pos;
+                var crossing = along.X * line.Z - along.Z * line.X;
+                if (MathF.Abs(crossing) < 0.001f)
+                    continue;
+
+                var offset = from.Pos - takeoff.Pos;
+                // only where the leg itself crosses it: on a route doubling back under the ledge the lines meet beyond it
+                var crossedAt = (offset.X * along.Z - offset.Z * along.X) / crossing;
+                if (crossedAt < 0f || crossedAt > 1f)
+                    continue;
+
+                var shift = along * Math.Clamp((offset.X * line.Z - offset.Z * line.X) / crossing, min, max);
+
+                if (!TryFindShifted(takeoff, out var newTakeoff) || !TryFindShifted(landing, out var newLanding) ||
+                    !HasLineOfSight(query, filter, from, newTakeoff) || !HasLineOfSight(query, filter, newLanding, waypoints[i + 2]))
+                    continue;
+
+                // the takeoff stays on its connection's ref, as a ledge drop's start is
+                waypoints[i] = new Waypoint(newTakeoff.Pos, takeoff.PolyRef, true);
+                waypoints[i + 1] = newLanding;
+
+                bool TryFindShifted(Waypoint waypoint, out Waypoint shifted) =>
+                    TryFindFloorAt(query, filter, waypoint.Pos + shift, LedgeShiftTolerance, LedgeShiftHeightTolerance, out shifted);
+            }
+        }
+
+        /// <summary>
+        /// The floor at a point, as a waypoint, if there is some within these distances across and up or down.
+        /// </summary>
+        private static bool TryFindFloorAt(DtNavMeshQuery query, IDtQueryFilter filter, Vector3 pos, float across, float upDown, out Waypoint floor)
+        {
+            var found = TryFindNearestPoly(query, filter, ToRcVec3f(pos), out var polyRef, out var nearest) &&
+                Flatten(ToVector3(nearest) - pos).Length() <= across && MathF.Abs(ToVector3(nearest).Y - pos.Y) <= upDown;
+            floor = found ? new Waypoint(ToVector3(nearest), polyRef) : default;
+            return found;
         }
 
         /// <summary>
