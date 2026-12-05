@@ -266,6 +266,14 @@ namespace ACE.Server.Pathfinding
                 return;
             }
 
+            var entrance = Pathfinder.GetBuildingEntrance(destination, player.Location, onTerrain);
+            if (entrance != null)
+            {
+                name = $"the entrance of the building at {name}";
+                destination = entrance;
+                onTerrain = false;
+            }
+
             var follow = new Follow { Player = player, Destination = name, DestinationPosition = destination, DestinationOnTerrain = onTerrain, UsePortals = usePortals };
             var route = FindRoute(follow);
             if (route == null)
@@ -340,6 +348,9 @@ namespace ACE.Server.Pathfinding
                 }
             }
 
+            // some places have two names, as "Abandoned Mine" and "Abandoned Mines"
+            matches = matches.OrderBy(n => n).DistinctBy(n => DatabaseManager.World.GetCachedPointOfInterest(n).WeenieClassId).ToList();
+
             var textInfo = CultureInfo.InvariantCulture.TextInfo;
             if (matches.Count == 1)
             {
@@ -351,7 +362,8 @@ namespace ACE.Server.Pathfinding
 
             if (matches.Count > 1)
             {
-                Tell(player, $"Which place? {string.Join(", ", matches.OrderBy(n => n).Take(8).Select(textInfo.ToTitleCase))}");
+                var others = matches.Count > 8 ? $", and {matches.Count - 8} more" : "";
+                Tell(player, $"Which place? {string.Join(", ", matches.Take(8).Select(textInfo.ToTitleCase))}{others}");
                 return false;
             }
 

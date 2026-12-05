@@ -729,6 +729,46 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
+        /// A doorway higher above the terrain than this is no entrance (a balcony or an upper floor).
+        /// </summary>
+        private const float MaxEntranceHeight = 2.0f;
+
+        /// <summary>
+        /// For an outdoor position that is inside a building, the point outside the building's doorway nearest to from;
+        /// null when it is in no building.
+        /// </summary>
+        /// <param name="onTerrain">True if the position has no height yet: it is taken to be on the terrain</param>
+        public static Position GetBuildingEntrance(Position position, Position from, bool onTerrain)
+        {
+            var groups = GetGroups(position.Cell);
+            var buildings = groups.ByIndex.Values.Where(g => g.ConnectsToOutside).ToList();
+            if (buildings.Count == 0)
+                return null;
+
+            // from the dat: PositionExtensions.GetTerrainZ would load a far landblock on the command thread
+            var terrain = ReadTerrain(position.Cell & 0xFFFF0000);
+            if (terrain == null)
+                return null;
+
+            var height = onTerrain ? GetTerrainZ(terrain, position.Pos) : position.PositionZ;
+            var point = new Vector3(position.PositionX, position.PositionY, height);
+            var building = buildings.FirstOrDefault(g => new[] { CellProbeHeight, 1.5f }.Any(h => groups.FindCell(g.Index, 0, point + new Vector3(0f, 0f, h)) != 0));
+            if (building == null)
+                return null;
+
+            var key = new MeshGroupKey(position.Cell, building.Index);
+            var start = ToGlobal(from);
+            var doorways = GetOpenings(key, building, PlayerAgentSize, out _, out _)
+                .Where(d => !d.IsHoleEdge && IsOpeningBigEnough(d, PlayerAgentSize))
+                .Select(d => GetOpeningOutsidePoint(d, PlayerAgentSize))
+                .Where(d => d.Z - GetTerrainZ(terrain, Vector3.Clamp(d, Vector3.Zero, new Vector3(LandDefs.BlockLength - 0.001f, LandDefs.BlockLength - 0.001f, float.MaxValue))) <= MaxEntranceHeight)
+                .Select(d => ToGlobal(key.LandblockId, d))
+                .ToList();
+
+            return doorways.Count > 0 ? RoadNetwork.ToPosition(doorways.MinBy(d => Vector3.DistanceSquared(start, d))) : null;
+        }
+
+        /// <summary>
         /// A way from one mesh group into another through an opening: between an interior group and the outdoors (either
         /// way), or between two interior groups through touching openings (see FindTouchingOpenings). Near is where a
         /// leg on From's mesh heads for it, Far where the next leg starts on To's mesh: the threshold on an interior
