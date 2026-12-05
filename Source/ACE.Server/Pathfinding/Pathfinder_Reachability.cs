@@ -34,7 +34,12 @@ namespace ACE.Server.Pathfinding
         /// <summary>
         /// Part of the reachability world key: bump it when the terrain pass changes what it finds.
         /// </summary>
-        private const int TerrainPassVersion = 2;
+        private const int TerrainPassVersion = 3;
+
+        /// <summary>
+        /// Only small jumps count for reachability: those a player of about Jump 200 and Run 200 makes.
+        /// </summary>
+        private static readonly JumpAbility ReachabilityJumps = new JumpAbility(2.0f, 6.3f);
 
         public static string ReachabilityDirectory => Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Pathfinding", "Reachability");
 
@@ -295,7 +300,7 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
-        /// The tile's connected components, the poly edges Detour links to the neighbor tiles, its ledge drops, the
+        /// The tile's connected components, the poly edges Detour links to the neighbor tiles, its ledge drops and jumps, the
         /// pieces in front of the openings, and a map of the piece found near terrain height and the layers above it.
         /// False if the tile can't be read as a mesh.
         /// </summary>
@@ -407,7 +412,7 @@ namespace ACE.Server.Pathfinding
 
         /// <summary>
         /// Adds a single-tile mesh's connected components (see FindComponents) as pieces, with their heights, and the
-        /// ledge drops between them. Returns the piece of each poly, -1 for a ledge drop.
+        /// ledge drops and jumps between them. Returns the piece of each poly, -1 for an off-mesh connection.
         /// </summary>
         /// <param name="origin">Where the landblock starts on the mesh: an outdoor tile is in world coordinates, an
         /// interior mesh in the landblock's own</param>
@@ -433,7 +438,7 @@ namespace ACE.Server.Pathfinding
                 }
             }
 
-            foreach (var (_, from, to) in FindLedgeDrops(mesh, tile))
+            foreach (var (_, from, to) in FindOneWayLinks(mesh, tile, ReachabilityJumps))
             {
                 if (from < 0 || to < 0 || component[from] == component[to])
                     continue;

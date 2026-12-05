@@ -36,6 +36,11 @@ namespace ACE.Server.Pathfinding.Geometry
         public float MaxLedgeDropHeight;
 
         /// <summary>
+        /// Whether there are jumps across pits (see JumpFinder).
+        /// </summary>
+        public bool JumpsAcross;
+
+        /// <summary>
         /// Regions smaller than MinRegionArea (in m²) are removed; ones smaller than MergedRegionArea are merged into
         /// their neighbors.
         /// </summary>

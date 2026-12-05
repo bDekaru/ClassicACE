@@ -249,6 +249,7 @@ namespace ACE.Server.Pathfinding
         /// Every poly, islands included.
         /// </summary>
         private static readonly DtQueryDefaultFilter AllPolysFilter = new DtQueryDefaultFilter();
+        private static readonly DtQueryDefaultFilter NoJumpsFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Jump | NavPolyFlags.FlightUp, Array.Empty<float>());
 
         /// <summary>
         /// Every poly except islands.
@@ -259,9 +260,9 @@ namespace ACE.Server.Pathfinding
         /// Random points don't spread over ledge drops: what is placed there could be down a shaft nobody gets out of.
         /// Wandering also keeps off islands and narrow floor, its fallback off islands, and on an island neither.
         /// </summary>
-        private static readonly DtQueryDefaultFilter WanderFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Island | NavPolyFlags.Narrow | NavPolyFlags.LedgeDrop, Array.Empty<float>());
-        private static readonly DtQueryDefaultFilter WanderFallbackFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Island | NavPolyFlags.LedgeDrop, Array.Empty<float>());
-        private static readonly DtQueryDefaultFilter IslandWanderFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.LedgeDrop, Array.Empty<float>());
+        private static readonly DtQueryDefaultFilter WanderFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Island | NavPolyFlags.Narrow | NavPolyFlags.LedgeDrop | NavPolyFlags.Jump | NavPolyFlags.FlightUp, Array.Empty<float>());
+        private static readonly DtQueryDefaultFilter WanderFallbackFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Island | NavPolyFlags.LedgeDrop | NavPolyFlags.Jump | NavPolyFlags.FlightUp, Array.Empty<float>());
+        private static readonly DtQueryDefaultFilter IslandWanderFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.LedgeDrop | NavPolyFlags.Jump | NavPolyFlags.FlightUp, Array.Empty<float>());
 
         /// <summary>
         /// Per landblock (0xAAAA0000), its interior cell groups.
@@ -641,6 +642,10 @@ namespace ACE.Server.Pathfinding
             public int NextInt32() => ACE.Common.ThreadSafeRandom.Next(0, int.MaxValue - 1);
         }
 
+        private const int MaxWalkableLinePolys = 256;
+        private const float WalkableLineSlack = 0.5f;
+        private const float MaxWalkableLineHeightDifference = 1.5f;
+
         public static Position GetRandomPointWithinCircle(Position location, float radius, AgentSize agentSize)
         {
             try
@@ -699,6 +704,57 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
+        /// False if a straight run from one position at another would stop well short of it, at a wall, a ledge or a gap,
+        /// or pass over or under it (unless anyHeight, for a target in the air). True when that can't be told: no mesh, the two on different meshes, or no mesh near the
+        /// target (off it, or in a tile not loaded yet).
+        /// </summary>
+        public static bool HasWalkableLine(Position from, Position to, AgentSize agentSize, bool anyHeight = false)
+        {
+            try
+            {
+                var group = GetGroupKey(from);
+                if (!GetGroupKey(to).Equals(group))
+                    return true;
+
+                using var lease = AcquireMesh(from, group, agentSize);
+                if (lease == null)
+                    return true;
+
+                var query = lease.Query;
+
+                if (!TryFindNearestReachablePoly(query, lease.ToMesh(from), out var startRef, out var startPt, out _))
+                    return true;
+
+                var target = lease.ToMesh(to);
+
+                // the mesh stops an agent's radius short of walls, where a target can still stand
+                var reach = GetAgentRadius(agentSize) + WalkableLineSlack;
+                if (!anyHeight && (query.FindNearestPoly(target, new RcVec3f(reach, MaxWalkableLineHeightDifference, reach), AllPolysFilter, out var targetRef, out _, out _).Failed() || targetRef == 0))
+                    return true;
+
+                Span<long> polys = stackalloc long[MaxWalkableLinePolys];
+                var status = query.Raycast(startRef, startPt, target, AllPolysFilter, out var t, out _, polys, out var count, polys.Length);
+                if (status.Failed() || count == 0)
+                    return true;
+
+                // t is float.MaxValue when the ray reaches the end
+                var end = t < 1.0f ? RcVec3f.Lerp(startPt, target, t) : target;
+
+                if (Vector2.DistanceSquared(new Vector2(end.X, end.Z), new Vector2(target.X, target.Z)) > reach * reach)
+                    return false;
+
+                // the ray is flat, so it can end on another floor than the target's. With too many polys the last one isn't known.
+                return anyHeight || count == polys.Length || query.ClosestPointOnPoly(polys[count - 1], end, out var floor, out _).Failed() ||
+                    Math.Abs(floor.Y - target.Y) <= MaxWalkableLineHeightDifference;
+            }
+            catch (Exception e)
+            {
+                log.LogError($"Pathfinder: failed to check the line from {from.ToLOCString()} to {to.ToLOCString()}: {e}");
+                return true;
+            }
+        }
+
+        /// <summary>
         /// The nearest point on a boundary edge within radius of a position, on the mesh of the given agent size, facing
         /// away from the edge (or towards it with faceEdge). Edges the floor drops away from count only with
         /// includeDrops; the others are walls, or anything else. Null if there is none in range or the mesh isn't loaded.
@@ -747,7 +803,7 @@ namespace ACE.Server.Pathfinding
             Span<long> parents = stackalloc long[MaxEdgeSearchPolys];
             Span<float> costs = stackalloc float[MaxEdgeSearchPolys];
 
-            if (query.FindPolysAroundCircle(startRef, center, radius, AllPolysFilter, polys, parents, costs, out var count, MaxEdgeSearchPolys).Failed())
+            if (query.FindPolysAroundCircle(startRef, center, radius, NoJumpsFilter, polys, parents, costs, out var count, MaxEdgeSearchPolys).Failed())
                 return false;
 
             var nearestSquared = radius * radius;

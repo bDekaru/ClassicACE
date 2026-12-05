@@ -55,6 +55,14 @@ namespace ACE.Server.Pathfinding
         private const float LedgeDropCostFactor = 5.0f;
 
         /// <summary>
+        /// A jump costs this much plus this many times its length: taken only when walking around is much longer.
+        /// </summary>
+        private const float JumpCost = 30.0f;
+        private const float JumpCostFactor = 3.0f;
+        // a takeoff another creature has claimed: another jump close by is better than waiting for it
+        private const float ClaimedJumpCost = 20.0f;
+
+        /// <summary>
         /// Narrow floor costs this many times its length: physics lets a creature walk along a wall or fence top, but
         /// it should not choose to over the floor beside it.
         /// </summary>
@@ -102,8 +110,8 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         private static readonly DtQueryDefaultFilter RouteFilter = CreateRouteFilter(1.0f, LedgeDropCostFactor);
 
-        /// <param name="offRoadCost">The cost factor of every area but the road (1), ledge drops and narrow floor. Water is
-        /// this times WaterCostFactor</param>
+        /// <param name="offRoadCost">The cost factor of every area but the road (1), ledge drops, jumps and narrow floor.
+        /// Water is this times WaterCostFactor</param>
         private static DtQueryDefaultFilter CreateRouteFilter(float offRoadCost, float ledgeDropCost, int excludeFlags = 0)
         {
             var areaCosts = new float[DtDetour.DT_MAX_AREAS];
@@ -111,9 +119,11 @@ namespace ACE.Server.Pathfinding
             areaCosts[NavArea.Road] = 1.0f;
             areaCosts[NavArea.Water] = offRoadCost * WaterCostFactor;
             areaCosts[NavArea.LedgeDrop] = ledgeDropCost;
+            areaCosts[NavArea.Jump] = JumpCostFactor;
             areaCosts[NavArea.Narrow] = NarrowCostFactor;
             areaCosts[NavArea.Pinch] = NarrowCostFactor;
-            return new DtQueryDefaultFilter(0xFFFF, excludeFlags, areaCosts);
+            // no walker flies
+            return new DtQueryDefaultFilter(0xFFFF, excludeFlags | NavPolyFlags.FlightUp, areaCosts);
         }
 
         /// <summary>
@@ -124,10 +134,55 @@ namespace ACE.Server.Pathfinding
         internal const float OffRoadCostFactor = 2.0f;
 
         /// <summary>
-        /// Like RouteFilter, but the road is preferred over the ground, and no ledge drops: RoadFollower walks every
-        /// waypoint with a wide arrival radius, which would cut a drop short.
+        /// Like RouteFilter, but the road is preferred over the ground, and no ledge drops or jumps: RoadFollower walks
+        /// every waypoint with a wide arrival radius, which would cut a drop short.
         /// </summary>
-        private static readonly DtQueryDefaultFilter RoadRouteFilter = CreateRouteFilter(OffRoadCostFactor, LedgeDropCostFactor, NavPolyFlags.LedgeDrop);
+        private static readonly DtQueryDefaultFilter RoadRouteFilter = CreateRouteFilter(OffRoadCostFactor, LedgeDropCostFactor, NavPolyFlags.LedgeDrop | NavPolyFlags.Jump);
+
+        /// <summary>
+        /// Passes only the jumps within the ability (none without one), and adds their fixed cost, and a further one at a
+        /// takeoff in claimed (takeoffs in mesh space, with the radii that have to fit side by side there).
+        /// </summary>
+        private sealed class JumpFilter : IDtQueryFilter
+        {
+            private readonly IDtQueryFilter inner;
+            private readonly JumpAbility? ability;
+            private readonly List<(RcVec3f takeoff, float radii)> claimed;
+
+            public JumpFilter(IDtQueryFilter inner, JumpAbility? ability, List<(RcVec3f takeoff, float radii)> claimed)
+            {
+                this.inner = inner;
+                this.ability = ability;
+                this.claimed = claimed;
+            }
+
+            public bool PassFilter(long refs, DtMeshTile tile, DtPoly poly)
+            {
+                return inner.PassFilter(refs, tile, poly) && (poly.GetArea() != NavArea.Jump || ability is { } jumps && jumps.CanTake(tile, poly));
+            }
+
+            public float GetCost(RcVec3f pa, RcVec3f pb, long prevRef, DtMeshTile prevTile, DtPoly prevPoly, long curRef, DtMeshTile curTile, DtPoly curPoly, long nextRef, DtMeshTile nextTile, DtPoly nextPoly)
+            {
+                var cost = inner.GetCost(pa, pb, prevRef, prevTile, prevPoly, curRef, curTile, curPoly, nextRef, nextTile, nextPoly);
+                if (curPoly.GetArea() != NavArea.Jump)
+                    return cost;
+
+                cost += JumpCost;
+
+                if (claimed != null)
+                {
+                    var start = curTile.data.offMeshCons[curPoly.index - curTile.data.header.offMeshBase].pos[0];
+                    foreach (var (takeoff, radii) in claimed)
+                    {
+                        var (x, z) = (takeoff.X - start.X, takeoff.Z - start.Z);
+                        if (JumpClaims.Overlaps(MathF.Sqrt(x * x + z * z), takeoff.Y - start.Y, radii))
+                            return cost + ClaimedJumpCost;
+                    }
+                }
+
+                return cost;
+            }
+        }
 
         /// <summary>
         /// Limits a search to the outdoor tiles in a rect of landblocks, so a route towards an unreachable target
@@ -172,7 +227,7 @@ namespace ACE.Server.Pathfinding
         /// <param name="reached">The index of the target the route leads all the way to, or -1 for a partial route,
         /// which leads as close to the most promising target as the mesh allows.</param>
         /// <returns>A list of positions</returns>
-        private static List<Position> FindRoute(Position start, MeshGroupKey group, List<(Position target, float remaining)> targets, AgentSize agentSize, RouteProfile profile, DoorRules? doors, out int reached)
+        private static List<Position> FindRoute(Position start, MeshGroupKey group, List<(Position target, float remaining)> targets, AgentSize agentSize, RouteProfile profile, DoorRules? doors, JumpAbility? jumps, out int reached)
         {
             reached = -1;
 
@@ -194,7 +249,7 @@ namespace ACE.Server.Pathfinding
             if (!TryFindNearestReachablePoly(query, lease.ToMesh(start), out var startRef, out var startPt, out var startOnIsland))
                 return null; // the start is not on the mesh
 
-            var pathFilter = GetPathFilter(lease, start, profile, doors);
+            var pathFilter = GetPathFilter(lease, start, profile, doors, jumps);
 
             // smoothing must not pull a leg through a closed door the search went around
             var smoothingFilter = doors != null ? new DoorFilter(SmoothingFilter, new DoorRules(false, true)) : (IDtQueryFilter)SmoothingFilter;
@@ -231,6 +286,9 @@ namespace ACE.Server.Pathfinding
             if (waypoints == null)
                 return null;
 
+            if (best == null && TrimAtDeepDrop(waypoints) && waypoints.Count == 0)
+                return null;
+
             // clusters of corner waypoints become one with room around it; the corners left are pushed off their walls
             MergeCornerClusters(query, smoothingFilter, waypoints);
             OffsetCorners(query, smoothingFilter, waypoints);
@@ -244,7 +302,7 @@ namespace ACE.Server.Pathfinding
             var previous = start;
             foreach (var waypoint in waypoints)
             {
-                previous = new RoutePosition(CreatePosition(previous, group, ToRcVec3f(waypoint.Pos)), waypoint.IsLedgeDropStart, waypoint.Doors);
+                previous = new RoutePosition(CreatePosition(previous, group, ToRcVec3f(waypoint.Pos)), waypoint.Link, waypoint.Doors, waypoint.LinkData);
                 positionList.Add(previous);
             }
 
@@ -252,12 +310,40 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
+        /// Ends a partial route before its first drop too deep to jump back up: getting closer to a target that can't be
+        /// reached is no reason to go down there. The drop's start goes too, as a runner would carry on over the edge.
+        /// </summary>
+        private static bool TrimAtDeepDrop(List<Waypoint> waypoints)
+        {
+            for (var i = 0; i + 1 < waypoints.Count; i++)
+            {
+                if (waypoints[i].Link == RouteLink.LedgeDrop && waypoints[i].Pos.Y - waypoints[i + 1].Pos.Y > JumpFinder.MaxJumpHeight)
+                {
+                    waypoints.RemoveRange(i, waypoints.Count - i);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// The filter a route search runs with: every poly, but outdoors only within the profile's span
         /// landblocks of the start. With door rules, doors are judged by them (see DoorFilter).
         /// </summary>
-        private static IDtQueryFilter GetPathFilter(MeshLease lease, Position start, RouteProfile profile, DoorRules? doors)
+        private static IDtQueryFilter GetPathFilter(MeshLease lease, Position start, RouteProfile profile, DoorRules? doors, JumpAbility? jumps)
         {
-            IDtQueryFilter filter = profile == RouteProfile.Road ? RoadRouteFilter : RouteFilter;
+            List<(RcVec3f takeoff, float radii)> claimed = null;
+            if (jumps is { } walker)
+            {
+                // an indoor mesh's coordinates are local to its landblock
+                claimed = JumpClaims.GetOthers(walker.Walker)
+                    .Where(c => lease.IsOutdoor || c.takeoff.Landblock == start.Landblock)
+                    .Select(c => (lease.ToMesh(c.takeoff), c.radius + walker.Radius))
+                    .ToList();
+            }
+
+            IDtQueryFilter filter = new JumpFilter(profile == RouteProfile.Road ? RoadRouteFilter : RouteFilter, jumps, claimed);
             if (doors is { } rules)
                 filter = new DoorFilter(filter, rules);
 
@@ -313,14 +399,24 @@ namespace ACE.Server.Pathfinding
                 for (int i = 0; i < points.Count; i++)
                 {
                     var (entry, entered) = points[i];
-                    var isLedgeDropStart = (entry.flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0;
+                    var link = RouteLink.None;
+                    var linkData = 0;
+                    if ((entry.flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0)
+                    {
+                        link = RouteLink.LedgeDrop;
+                        if (query.GetAttachedNavMesh().GetTileAndPolyByRef(entry.refs, out var tile, out var poly).Succeeded() && poly.GetArea() == NavArea.Jump)
+                        {
+                            link = RouteLink.Jump;
+                            linkData = tile.data.offMeshCons[poly.index - tile.data.header.offMeshBase].userId;
+                        }
+                    }
 
                     // the end vertex of a straight path carries no poly ref, fall back to the last poly of the corridor
-                    waypoints.Add(new Waypoint(ToVector3(entry.pos), entry.refs != 0 ? entry.refs : lastPolyRef, isLedgeDropStart, entered));
+                    waypoints.Add(new Waypoint(ToVector3(entry.pos), entry.refs != 0 ? entry.refs : lastPolyRef, link, entered, linkData: linkData));
 
-                    // The landing of a ledge drop must be a waypoint of its own, so the ledge drop is followed as found. String
+                    // The landing of a ledge drop or jump must be a waypoint of its own, so it is followed as found. String
                     // pulling can leave it out when the path goes on straight from it.
-                    if (isLedgeDropStart && TryGetLedgeDropLanding(query, polys, polyCount, entry.refs, out var landing) &&
+                    if (link != RouteLink.None && TryGetLinkLanding(query, polys, polyCount, entry.refs, out var landing) &&
                         (i + 1 >= points.Count || Vector3.DistanceSquared(ToVector3(points[i + 1].point.pos), landing.Pos) > 0.01f))
                         waypoints.Add(landing);
                 }
@@ -365,7 +461,7 @@ namespace ACE.Server.Pathfinding
                 var nearest = float.MaxValue;
                 for (var j = 0; j + 1 < waypoints.Count; j++)
                 {
-                    if (waypoints[j].IsLedgeDropStart)
+                    if (waypoints[j].IsLinkStart)
                         continue;
 
                     // with height: a path can pass over or under the vertex on another floor
@@ -551,19 +647,19 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
-        /// The landing of a ledge drop (an off-mesh connection) on a path corridor, on the poly after it.
+        /// The landing of a ledge drop or jump (an off-mesh connection) on a path corridor, on the poly after it.
         /// </summary>
-        private static bool TryGetLedgeDropLanding(DtNavMeshQuery query, long[] polys, int polyCount, long ledgeDropRef, out Waypoint landing)
+        private static bool TryGetLinkLanding(DtNavMeshQuery query, long[] polys, int polyCount, long linkRef, out Waypoint landing)
         {
             landing = default;
 
-            var index = Array.IndexOf(polys, ledgeDropRef, 0, polyCount);
+            var index = Array.IndexOf(polys, linkRef, 0, polyCount);
             if (index <= 0 || index + 1 >= polyCount)
                 return false;
 
             var start = RcVec3f.Zero;
             var end = RcVec3f.Zero;
-            var status = query.GetAttachedNavMesh().GetOffMeshConnectionPolyEndPoints(polys[index - 1], ledgeDropRef, ref start, ref end);
+            var status = query.GetAttachedNavMesh().GetOffMeshConnectionPolyEndPoints(polys[index - 1], linkRef, ref start, ref end);
             if (status.Failed())
                 return false;
 
@@ -660,7 +756,7 @@ namespace ACE.Server.Pathfinding
         /// out of the group through one opening and back through another, outdoors through the buildings GetDetourGroups
         /// gives. The group is then only entered again through openings a path leads from to the end.
         /// </summary>
-        private static ILookup<MeshGroupKey, (Crossing crossing, float remaining)> PlanCrossings(WorldGraph graph, Position start, MeshGroupKey startGroup, Position end, MeshGroupKey endGroup, int endComponent, AgentSize agentSize, RouteProfile profile)
+        private static ILookup<MeshGroupKey, (Crossing crossing, float remaining)> PlanCrossings(WorldGraph graph, Position start, MeshGroupKey startGroup, Position end, MeshGroupKey endGroup, int endComponent, AgentSize agentSize, RouteProfile profile, JumpAbility? jumps)
         {
             var detour = startGroup == endGroup;
             // road routes never take ledge drops (see RoadRouteFilter)
@@ -772,7 +868,7 @@ namespace ACE.Server.Pathfinding
                         continue;
 
                     tried.Add(at);
-                    FindRoute(crossings[i].Far, endGroup, new List<(Position, float)> { (end, 0f) }, agentSize, profile, null, out var reached);
+                    FindRoute(crossings[i].Far, endGroup, new List<(Position, float)> { (end, 0f) }, agentSize, profile, null, jumps, out var reached);
                     if (reached >= 0)
                         leading.Add(i);
 
@@ -964,7 +1060,8 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         /// <param name="reachesEnd">True if the legs lead all the way to the end position</param>
         /// <param name="doors">How closed doors are treated (see DoorRules); null ignores doors</param>
-        public static List<List<Position>> FindRouteLegs(Position start, Position end, AgentSize agentSize, out bool reachesEnd, RouteProfile profile = RouteProfile.Default, DoorRules? doors = null)
+        /// <param name="jumps">What the walker can jump; null takes no jumps</param>
+        public static List<List<Position>> FindRouteLegs(Position start, Position end, AgentSize agentSize, out bool reachesEnd, RouteProfile profile = RouteProfile.Default, DoorRules? doors = null, JumpAbility? jumps = null)
         {
             reachesEnd = false;
 
@@ -977,14 +1074,14 @@ namespace ACE.Server.Pathfinding
 
                 // read once: a bake swaps in a new graph, and area numbers differ between graphs
                 var graph = reachabilityGraph;
-                var plan = group == endGroup ? null : PlanCrossings(graph, start, group, end, endGroup, GetOutdoorArea(graph, end), agentSize, profile);
-                var legs = FollowPlan(graph, plan, start, group, end, endGroup, agentSize, profile, doors, out reachesEnd);
+                var plan = group == endGroup ? null : PlanCrossings(graph, start, group, end, endGroup, GetOutdoorArea(graph, end), agentSize, profile, jumps);
+                var legs = FollowPlan(graph, plan, start, group, end, endGroup, agentSize, profile, doors, jumps, out reachesEnd);
 
                 // creatures replan towards targets they can't reach: no detour where the direct search already shows
                 // none can help (not even a first leg, or an end beyond the search span)
                 if (group == endGroup && !reachesEnd && legs != null && profile != RouteProfile.Road && (!group.IsOutdoor || IsWithinRouteSpan(start, end, profile)))
                 {
-                    var detourLegs = FindDetourLegs(graph, start, end, group, agentSize, profile, doors);
+                    var detourLegs = FindDetourLegs(graph, start, end, group, agentSize, profile, doors, jumps);
                     if (detourLegs != null)
                     {
                         reachesEnd = true;
@@ -1008,12 +1105,12 @@ namespace ACE.Server.Pathfinding
         /// The legs of a detour between two positions of one mesh group (see PlanCrossings), or null if none reaches the
         /// end.
         /// </summary>
-        private static List<List<Position>> FindDetourLegs(WorldGraph graph, Position start, Position end, MeshGroupKey group, AgentSize agentSize, RouteProfile profile, DoorRules? doors)
+        private static List<List<Position>> FindDetourLegs(WorldGraph graph, Position start, Position end, MeshGroupKey group, AgentSize agentSize, RouteProfile profile, DoorRules? doors, JumpAbility? jumps)
         {
             try
             {
-                var plan = PlanCrossings(graph, start, group, end, group, GetOutdoorArea(graph, end), agentSize, profile);
-                var legs = FollowPlan(graph, plan, start, group, end, group, agentSize, profile, doors, out var reachesEnd);
+                var plan = PlanCrossings(graph, start, group, end, group, GetOutdoorArea(graph, end), agentSize, profile, jumps);
+                var legs = FollowPlan(graph, plan, start, group, end, group, agentSize, profile, doors, jumps, out var reachesEnd);
                 return reachesEnd ? legs : null;
             }
             catch (Exception e)
@@ -1036,7 +1133,7 @@ namespace ACE.Server.Pathfinding
         /// The legs of a route along a plan (see PlanCrossings), or the single leg to the end without one. Null if not
         /// even the first leg was found.
         /// </summary>
-        private static List<List<Position>> FollowPlan(WorldGraph graph, ILookup<MeshGroupKey, (Crossing crossing, float remaining)> plan, Position start, MeshGroupKey group, Position end, MeshGroupKey endGroup, AgentSize agentSize, RouteProfile profile, DoorRules? doors, out bool reachesEnd)
+        private static List<List<Position>> FollowPlan(WorldGraph graph, ILookup<MeshGroupKey, (Crossing crossing, float remaining)> plan, Position start, MeshGroupKey group, Position end, MeshGroupKey endGroup, AgentSize agentSize, RouteProfile profile, DoorRules? doors, JumpAbility? jumps, out bool reachesEnd)
         {
             reachesEnd = false;
 
@@ -1062,7 +1159,7 @@ namespace ACE.Server.Pathfinding
                 var reached = -1;
                 for (var first = 0; reached < 0 && first < targets.Count; first += MaxOpeningCandidates)
                 {
-                    var found = FindRoute(current, group, targets.GetRange(first, Math.Min(MaxOpeningCandidates, targets.Count - first)), agentSize, profile, doors, out var index);
+                    var found = FindRoute(current, group, targets.GetRange(first, Math.Min(MaxOpeningCandidates, targets.Count - first)), agentSize, profile, doors, jumps, out var index);
                     if (index >= 0)
                         (leg, reached) = (found, first + index);
                     else
@@ -1151,14 +1248,15 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
-        /// A route point in Recast space (Y up) and the poly it lies on. At the start of a ledge drop, the poly
-        /// is the ledge drop's off-mesh connection, and the next waypoint is its landing.
+        /// A route point in Recast space (Y up) and the poly it lies on. At the start of a ledge drop or jump, the poly
+        /// is its off-mesh connection, and the next waypoint is its landing.
         /// </summary>
         private readonly struct Waypoint
         {
             public readonly Vector3 Pos;
             public readonly long PolyRef;
-            public readonly bool IsLedgeDropStart;
+            public readonly RouteLink Link;
+            public bool IsLinkStart => Link != RouteLink.None;
             public readonly uint[] Doors;
 
             /// <summary>
@@ -1166,11 +1264,17 @@ namespace ACE.Server.Pathfinding
             /// </summary>
             public readonly bool IsPinch;
 
-            public Waypoint(Vector3 pos, long polyRef, bool isLedgeDropStart = false, uint[] doors = null, bool isPinch = false)
+            /// <summary>
+            /// See RoutePosition.LinkData.
+            /// </summary>
+            public readonly int LinkData;
+
+            public Waypoint(Vector3 pos, long polyRef, RouteLink link = RouteLink.None, uint[] doors = null, bool isPinch = false, int linkData = 0)
             {
+                LinkData = linkData;
                 Pos = pos;
                 PolyRef = polyRef;
-                IsLedgeDropStart = isLedgeDropStart;
+                Link = link;
                 Doors = doors;
                 IsPinch = isPinch;
             }
@@ -1182,8 +1286,8 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         private static Waypoint SnapToFloor(DtNavMeshQuery query, Waypoint waypoint)
         {
-            // a ledge drop starts on its connection, which was placed on the floor when the mesh was built
-            if (waypoint.PolyRef == 0 || waypoint.IsLedgeDropStart || waypoint.IsPinch)
+            // a ledge drop or jump starts on its connection, which was placed on the floor when the mesh was built
+            if (waypoint.PolyRef == 0 || waypoint.IsLinkStart || waypoint.IsPinch)
                 return waypoint;
 
             var status = query.ClosestPointOnPoly(waypoint.PolyRef, ToRcVec3f(waypoint.Pos), out var closest, out _);
@@ -1235,7 +1339,7 @@ namespace ACE.Server.Pathfinding
             {
                 var (takeoff, landing) = (waypoints[i], waypoints[i + 1]);
                 // not in a chain of drops, where one's landing is the other's start, nor at a door or a pinch
-                if (!takeoff.IsLedgeDropStart || landing.IsLedgeDropStart || i > 0 && waypoints[i - 1].IsLedgeDropStart ||
+                if (takeoff.Link != RouteLink.LedgeDrop || landing.IsLinkStart || i > 0 && waypoints[i - 1].IsLinkStart ||
                     takeoff.Doors != null || landing.Doors != null || takeoff.IsPinch || landing.IsPinch)
                     continue;
 
@@ -1265,7 +1369,7 @@ namespace ACE.Server.Pathfinding
                     continue;
 
                 // the takeoff stays on its connection's ref, as a ledge drop's start is
-                waypoints[i] = new Waypoint(newTakeoff.Pos, takeoff.PolyRef, true);
+                waypoints[i] = new Waypoint(newTakeoff.Pos, takeoff.PolyRef, RouteLink.LedgeDrop);
                 waypoints[i + 1] = newLanding;
 
                 bool TryFindShifted(Waypoint waypoint, out Waypoint shifted) =>
@@ -1298,9 +1402,9 @@ namespace ACE.Server.Pathfinding
                 if (current.PolyRef == 0)
                     continue;
 
-                // the ends of a ledge drop stay where it was found: it was only checked from there; a door's entry stays at
+                // the ends of a ledge drop or jump stay where it was found: it was only checked from there; a door's entry stays at
                 // its door, and a pinch's on its vertex and arms
-                if (current.IsLedgeDropStart || waypoints[i - 1].IsLedgeDropStart || current.Doors != null || current.IsPinch)
+                if (current.IsLinkStart || waypoints[i - 1].IsLinkStart || current.Doors != null || current.IsPinch)
                     continue;
 
                 // already clear of every wall (e.g. the waypoint that replaced a corner cluster)
@@ -1363,7 +1467,7 @@ namespace ACE.Server.Pathfinding
         /// open side of the turn so that both straight legs to and from it stay on the mesh and it has CornerClearance of
         /// room around it. Creatures stop and start a move at every waypoint, so fewer of them at a corner is smoother; the
         /// route gets a little longer (under 1% on average). A cluster no such waypoint exists for is left as it is. The
-        /// first and last waypoint, the ends of a ledge drop, the waypoints after a ledge drop's start and the ones on
+        /// first and last waypoint, the ends of a ledge drop or jump, the waypoints after their start and the ones on
         /// terrain pinches are never merged.
         /// </summary>
         private static void MergeCornerClusters(DtNavMeshQuery query, IDtQueryFilter filter, List<Waypoint> waypoints)
@@ -1403,7 +1507,7 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         private static bool IsMergeable(List<Waypoint> waypoints, int index)
         {
-            return waypoints[index].PolyRef != 0 && !waypoints[index].IsLedgeDropStart && !waypoints[index - 1].IsLedgeDropStart && waypoints[index].Doors == null && !waypoints[index].IsPinch;
+            return waypoints[index].PolyRef != 0 && !waypoints[index].IsLinkStart && !waypoints[index - 1].IsLinkStart && waypoints[index].Doors == null && !waypoints[index].IsPinch;
         }
 
         private static bool TryMergeCluster(DtNavMeshQuery query, IDtQueryFilter filter, Waypoint previous, List<Waypoint> waypoints, int first, int last, out Waypoint merged)

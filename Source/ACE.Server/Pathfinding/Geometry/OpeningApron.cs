@@ -75,7 +75,20 @@ namespace ACE.Server.Pathfinding.Geometry
         /// </summary>
         public static RcConvexVolume GetOpeningVolume(CellGroupOpening opening, AgentSize agentSize)
         {
-            var quad = GetQuad(opening, MarkStart, GetDepth(agentSize));
+            return GetVolume(opening, agentSize, MarkStart);
+        }
+
+        /// <summary>
+        /// A volume over all of the apron's floor, also the part inside the opening (Recast space).
+        /// </summary>
+        public static RcConvexVolume GetFloorVolume(CellGroupOpening opening, AgentSize agentSize)
+        {
+            return GetVolume(opening, agentSize, -Overlap);
+        }
+
+        private static RcConvexVolume GetVolume(CellGroupOpening opening, AgentSize agentSize, float from)
+        {
+            var quad = GetQuad(opening, from, GetDepth(agentSize));
 
             var verts = new float[quad.Count * 3];
             for (var i = 0; i < quad.Count; i++)

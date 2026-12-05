@@ -1,5 +1,4 @@
 using DotRecast.Recast;
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 
@@ -23,24 +22,11 @@ namespace ACE.Server.Pathfinding.Geometry
         {
             foreach (var patch in patches)
             {
-                // the columns whose centre is in the patch
-                var minX = Math.Max(0, (int)MathF.Ceiling((patch.Min.X - solid.bmin.X) / solid.cs - 0.5f));
-                var maxX = Math.Min(solid.width - 1, (int)MathF.Floor((patch.Max.X - solid.bmin.X) / solid.cs - 0.5f));
-                var minZ = Math.Max(0, (int)MathF.Ceiling((patch.Min.Z - solid.bmin.Z) / solid.cs - 0.5f));
-                var maxZ = Math.Min(solid.height - 1, (int)MathF.Floor((patch.Max.Z - solid.bmin.Z) / solid.cs - 0.5f));
-
-                for (var z = minZ; z <= maxZ; z++)
+                solid.ForEachSpan(patch.Min.X, patch.Max.X, patch.Min.Z, patch.Max.Z, (span, at) =>
                 {
-                    for (var x = minX; x <= maxX; x++)
-                    {
-                        for (var span = solid.spans[x + z * solid.width]; span != null; span = span.next)
-                        {
-                            var top = solid.bmin.Y + span.smax * solid.ch;
-                            if (span.area == NavArea.Walkable && top >= patch.Min.Y && top <= patch.Max.Y)
-                                span.area = NavArea.Water;
-                        }
-                    }
-                }
+                    if (span.area == NavArea.Walkable && at.Y >= patch.Min.Y && at.Y <= patch.Max.Y)
+                        span.area = NavArea.Water;
+                });
             }
         }
     }

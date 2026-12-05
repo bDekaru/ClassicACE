@@ -97,9 +97,9 @@ namespace ACE.Server.Pathfinding
             var polyCount = data.header.polyCount;
 
             var (component, componentArea, componentHasOpening) = FindComponents(mesh, tile);
-            var ledgeDrops = FindLedgeDrops(mesh, tile);
+            var links = FindOneWayLinks(mesh, tile);
 
-            // all connected: everything is kept, and only a ledge drop that isn't attached to the floor on both ends leads nowhere
+            // all connected: everything is kept, and only a one-way link that isn't attached to the floor on both ends leads nowhere
             var keep = componentArea.Count <= 1 ? Enumerable.Repeat(true, componentArea.Count).ToArray() : GetKeptComponents();
             FlagIslands(keep);
 
@@ -162,12 +162,12 @@ namespace ACE.Server.Pathfinding
                     }
                 }
 
-                // What a kept component drops down onto can be reached too (a pit, the floor below a balcony). Ledge drops
-                // only go down, so only the way down: a component kept this way can still be left only by its own ledge drops.
+                // What a kept component drops or jumps onto can be reached too (a pit, the floor below a balcony, a roof).
+                // The links are one-way: a component kept this way can still be left only by its own links.
                 for (var changed = true; changed;)
                 {
                     changed = false;
-                    foreach (var (_, from, to) in ledgeDrops)
+                    foreach (var (_, from, to) in links)
                     {
                         if (from < 0 || to < 0)
                             continue;
@@ -187,18 +187,18 @@ namespace ACE.Server.Pathfinding
 
             void FlagIslands(bool[] kept)
             {
-                // a ledge drop is usable if its start is
-                foreach (var (ledgeDropPoly, from, to) in ledgeDrops)
+                // a one-way link is usable if its start is
+                foreach (var (linkPoly, from, to) in links)
                 {
                     if (from < 0 || to < 0 || !kept[component[from]])
-                        data.polys[ledgeDropPoly].flags |= NavPolyFlags.Island;
+                        data.polys[linkPoly].flags |= NavPolyFlags.Island;
                 }
 
                 var islandPolys = 0;
                 for (var i = 0; i < polyCount; i++)
                 {
                     if (component[i] < 0)
-                        continue; // a ledge drop, flagged above
+                        continue; // an off-mesh connection
 
                     if (kept[component[i]])
                         continue;
@@ -213,18 +213,23 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
-        /// The ledge drops (one-way off-mesh connections) of a tile as (ledge drop, from, to) poly indices: the poly at
-        /// its start (link edge 0) and the one it lands on (edge 1), -1 for an end that isn't attached.
+        /// The one-way off-mesh connections a player takes, ledge drops and jumps (not flights up), of a tile as (link,
+        /// from, to) poly indices: the poly at its start (link edge 0) and the one it lands on (edge 1), -1 for an end
+        /// that isn't attached.
         /// </summary>
-        private static List<(int ledgeDropPoly, int from, int to)> FindLedgeDrops(DtNavMesh mesh, DtMeshTile tile)
+        /// <param name="jumps">Leaves out the jumps beyond this ability; null takes every jump</param>
+        private static List<(int linkPoly, int from, int to)> FindOneWayLinks(DtNavMesh mesh, DtMeshTile tile, JumpAbility? jumps = null)
         {
             var data = tile.data;
-            var ledgeDrops = new List<(int ledgeDropPoly, int from, int to)>();
+            var links = new List<(int linkPoly, int from, int to)>();
 
             for (var i = 0; i < data.header.polyCount; i++)
             {
                 var poly = data.polys[i];
-                if (poly.GetPolyType() != DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION)
+                if (poly.GetPolyType() != DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION || poly.GetArea() != NavArea.LedgeDrop && poly.GetArea() != NavArea.Jump)
+                    continue;
+
+                if (poly.GetArea() == NavArea.Jump && jumps is { } ability && !ability.CanTake(tile, poly))
                     continue;
 
                 int from = -1, to = -1;
@@ -240,15 +245,15 @@ namespace ACE.Server.Pathfinding
                         to = endPoly.index;
                 }
 
-                ledgeDrops.Add((i, from, to));
+                links.Add((i, from, to));
             }
 
-            return ledgeDrops;
+            return links;
         }
 
         /// <summary>
         /// The pairs of mesh components (see FindComponents) where "to" can be reached from "from" over one or more
-        /// ledge drops; null if none.
+        /// ledge drops or jumps; null if none.
         /// </summary>
         private static HashSet<(int from, int to)> FindComponentDrops(DtNavMesh mesh)
         {
@@ -257,7 +262,7 @@ namespace ACE.Server.Pathfinding
                 return null;
 
             var component = FindComponents(mesh, tile).component;
-            var direct = FindLedgeDrops(mesh, tile)
+            var direct = FindOneWayLinks(mesh, tile)
                 .Where(d => d.from >= 0 && d.to >= 0 && component[d.from] != component[d.to])
                 .Select(d => (from: component[d.from], to: component[d.to]))
                 .ToHashSet();
@@ -279,10 +284,10 @@ namespace ACE.Server.Pathfinding
 
         /// <summary>
         /// The connected components of a tile over its poly links, within the tile: the component of each poly (-1 for
-        /// a ledge drop, which belongs to none), and for each component its area without opening aprons and whether it
+        /// an off-mesh connection, which belongs to none), and for each component its area without opening aprons and whether it
         /// has opening apron polys.
         /// </summary>
-        private static (int[] component, List<float> area, List<bool> hasOpening) FindComponents(DtNavMesh mesh, DtMeshTile tile)
+        internal static (int[] component, List<float> area, List<bool> hasOpening) FindComponents(DtNavMesh mesh, DtMeshTile tile)
         {
             var data = tile.data;
             var polyCount = data.header.polyCount;
@@ -334,7 +339,7 @@ namespace ACE.Server.Pathfinding
         /// <summary>
         /// The openings of a cell group an agent can get through on the group's mesh (built for that agent's size), from
         /// the opening aprons it has left (see OpeningApron), each with the mesh component its opening poly is in (see
-        /// FindComponents): inside the group one opening leads to another only if they share one, or ledge drops lead
+        /// FindComponents): inside the group one opening leads to another only if they share one, or ledge drops or jumps lead
         /// from the first's to the other's (see FindComponentDrops). Islands must be marked first.
         /// </summary>
         private static List<(CellGroupOpening opening, int component)> FindPassableOpenings(DtNavMesh mesh, CellGroup cellGroup, AgentSize agentSize)

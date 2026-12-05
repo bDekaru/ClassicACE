@@ -14,7 +14,7 @@ namespace ACE.Server.Pathfinding.Geometry
 {
     /// <summary>
     /// Builds navmeshes with Recast and Detour: one single-tile mesh per interior cell group, one tile per landblock
-    /// outdoors, each with its ledge drops (see LedgeDropFinder).
+    /// outdoors, each with its ledge drops (see LedgeDropFinder) and jumps (see JumpFinder).
     /// </summary>
     public static class NavMeshBuilder
     {
@@ -79,11 +79,11 @@ namespace ACE.Server.Pathfinding.Geometry
             // the erosion needs the columns past the outermost geometry to be empty, not off the grid
             var padding = new RcVec3f(BoundsPaddingCells * settings.CellSize, 0f, BoundsPaddingCells * settings.CellSize);
             var bcfg = new RcBuilderConfig(CreateConfig(settings), geom.GetMeshBoundsMin() - padding, geom.GetMeshBoundsMax() + padding);
-            var rcResult = RunBuild(geom, settings, bcfg, name);
+            var rcResult = RunBuild(geom, settings, bcfg, name, out var solid);
             if (rcResult?.Mesh == null || rcResult.Mesh.npolys == 0)
                 return null;
 
-            return CreateMeshData(GetCreateParams(rcResult, settings), geom, settings);
+            return CreateMeshData(GetCreateParams(rcResult, settings), geom, solid, settings);
         }
 
         /// <summary>
@@ -104,12 +104,13 @@ namespace ACE.Server.Pathfinding.Geometry
             // DotRecast throws where Recast trims a poly's detail mesh to 255 triangles (one huge poly over rolling
             // ground): a coarser height fit keeps the tile, and its polys are the same
             RcBuilderResult rcResult;
+            RcHeightfield solid;
             for (var detailError = settings.DetailSampleMaxError; ; detailError = MathF.Min(MathF.Max(detailError * 2, 1f), MaxDetailSampleMaxError))
             {
                 var bcfg = new RcBuilderConfig(CreateConfig(settings, true, tileCells, borderSize, detailError), bmin, bmax, tileX, tileZ);
                 try
                 {
-                    rcResult = RunBuild(geom, settings, bcfg, name);
+                    rcResult = RunBuild(geom, settings, bcfg, name, out solid);
                     break;
                 }
                 catch (Exception e) when (e.Message.StartsWith("rcBuildPolyMeshDetail") && detailError < MaxDetailSampleMaxError)
@@ -124,22 +125,25 @@ namespace ACE.Server.Pathfinding.Geometry
             option.tileX = tileX;
             option.tileZ = tileZ;
 
-            return CreateMeshData(option, geom, settings);
+            return CreateMeshData(option, geom, solid, settings);
         }
 
         /// <summary>
-        /// Recast's build with its filters and erosion replaced by ObstacleErosion's.
+        /// Recast's build with its filters and erosion replaced by ObstacleErosion's. Also gives the voxels (solid) it was
+        /// built from.
         /// </summary>
-        private static RcBuilderResult RunBuild(NavMeshGeometry geom, MeshBuildSettings settings, RcBuilderConfig bcfg, string name)
+        private static RcBuilderResult RunBuild(NavMeshGeometry geom, MeshBuildSettings settings, RcBuilderConfig bcfg, string name, out RcHeightfield solid)
         {
             recastMessages = new List<string>();
             try
             {
                 var context = new RcContext();
-                var solid = RcVoxelizations.BuildSolidHeightfield(context, geom, bcfg);
+                solid = RcVoxelizations.BuildSolidHeightfield(context, geom, bcfg);
                 ObstacleErosion.FilterAndErode(context, solid, bcfg.cfg, settings);
                 if (geom is NavMeshGeometry geometry)
                 {
+                    if (geometry.InteriorCells != null)
+                        CellFloor.Mark(solid, geometry.InteriorCells, geometry.ApronVolumes);
                     WaterArea.Mark(solid, geometry.WaterAreas);
                     TerrainPinch.Open(solid, bcfg.cfg, settings, geometry.Pinches);
                 }
@@ -323,28 +327,31 @@ namespace ACE.Server.Pathfinding.Geometry
         }
 
         /// <summary>
-        /// Creates the mesh data, with its ledge drops (see LedgeDropFinder) as one-way off-mesh connections:
-        /// the ledges are found on the mesh without them, then the mesh data is created again with them. The ledge drops
-        /// get their area and flags from their connections.
+        /// Creates the mesh data, with its ledge drops and jumps (see LedgeDropFinder and JumpFinder) as one-way off-mesh
+        /// connections: they are found on the mesh without them, then the mesh data is created again with them. They get
+        /// their area and flags from their connections.
         /// </summary>
-        private static DtMeshData CreateMeshData(DtNavMeshCreateParams option, IRcInputGeomProvider geom, MeshBuildSettings settings)
+        private static DtMeshData CreateMeshData(DtNavMeshCreateParams option, IRcInputGeomProvider geom, RcHeightfield solid, MeshBuildSettings settings)
         {
             var meshData = DtNavMeshBuilder.CreateNavMeshData(option);
             if (meshData == null)
                 return null;
 
-            var ledgeDrops = LedgeDropFinder.Find(meshData, geom, settings.AgentRadius, settings.AgentHeight, settings.AgentMaxClimb, settings.AgentMaxStepDown, settings.MaxLedgeDropHeight);
-            if (ledgeDrops.Count > 0)
-            {
-                SetOffMeshConnections(option, ledgeDrops);
-                meshData = DtNavMeshBuilder.CreateNavMeshData(option) ?? meshData;
-            }
+            // the jumps tell walls from drops by the drop edges; the flags are copied for the mesh data created again
+            LedgeDropFinder.MarkDropEdges(meshData, geom, solid, settings.AgentRadius, settings.AgentHeight, settings.AgentMaxClimb);
+            for (var i = 0; i < option.polyCount; i++)
+                option.polyFlags[i] = meshData.polys[i].flags;
 
-            LedgeDropFinder.MarkDropEdges(meshData, geom, settings.AgentRadius, settings.AgentHeight, settings.AgentMaxClimb);
-            return meshData;
+            var connections = LedgeDropFinder.Find(meshData, geom, solid, settings.AgentRadius, settings.AgentHeight, settings.AgentMaxClimb, settings.AgentMaxStepDown, settings.MaxLedgeDropHeight);
+            connections.AddRange(JumpFinder.Find(meshData, geom, solid, settings.AgentRadius, settings.AgentHeight, settings.AgentMaxClimb, settings.JumpsAcross));
+            if (connections.Count == 0)
+                return meshData;
+
+            SetOffMeshConnections(option, connections);
+            return DtNavMeshBuilder.CreateNavMeshData(option) ?? meshData;
         }
 
-        private static void SetOffMeshConnections(DtNavMeshCreateParams option, List<(RcOffMeshConnection connection, int ledge)> connections)
+        private static void SetOffMeshConnections(DtNavMeshCreateParams option, List<(RcOffMeshConnection connection, int userId)> connections)
         {
             var count = connections.Count;
             option.offMeshConCount = count;
@@ -357,13 +364,13 @@ namespace ACE.Server.Pathfinding.Geometry
 
             for (var i = 0; i < count; i++)
             {
-                var (connection, ledge) = connections[i];
+                var (connection, userId) = connections[i];
                 Array.Copy(connection.verts, 0, option.offMeshConVerts, i * 6, 6);
                 option.offMeshConRad[i] = connection.radius;
                 option.offMeshConDir[i] = connection.bidir ? DtDetour.DT_OFFMESH_CON_BIDIR : 0;
                 option.offMeshConAreas[i] = connection.area;
                 option.offMeshConFlags[i] = connection.flags;
-                option.offMeshConUserID[i] = ledge;
+                option.offMeshConUserID[i] = userId;
             }
         }
     }

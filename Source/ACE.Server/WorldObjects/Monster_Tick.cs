@@ -113,6 +113,14 @@ namespace ACE.Server.WorldObjects
                 }
             }
 
+            // a jump runs undisturbed: no attacks and no re-planning until it lands. In the air it is seen through even if
+            // the creature is stunned or put to sleep; before the leap it waits.
+            if (IsRouteJumping && !IsDead && (IsJumpInFlight || !interruptTick && IsAwake))
+            {
+                UpdateJump();
+                return;
+            }
+
             if (interruptTick)
                 return;
 
@@ -138,6 +146,9 @@ namespace ACE.Server.WorldObjects
 
                     if (MonsterProjectile_OnCollideEnvironment_Counter > 0)
                         MonsterProjectile_OnCollideEnvironment_Counter--;
+
+                    if (FailedJumpCount > 0)
+                        FailedJumpCount--;
 
                     NextFailureCountersDecayTime = currentUnixTime + 10;
                 }
@@ -324,10 +335,17 @@ namespace ACE.Server.WorldObjects
                 isMeleeVisible = IsMeleeVisible(AttackTarget, true);
                 isDirectiVisible = IsDirectVisible(AttackTarget, true);
 
+                // beyond reach, the straight run at the target has to be walkable too
+                var isLineWalkable = inRange || !isMelee && !IsMoving || HasWalkableLineTo(AttackTarget);
+
                 if (isMelee)
-                    isInSight = isMeleeVisible;
+                    isInSight = isMeleeVisible && isLineWalkable;
                 else
                     isInSight = isDirectiVisible;
+
+                // a chase under way stops at once, short of the drop
+                if (!isLineWalkable && IsMoving && !IsTurning && !IsRouting && !IsWandering && !IsGrantingPassage && !IsMovingToHome)
+                    CancelPendingMovement();
 
                 if ((isMelee && isInSight) || (!isMelee && isInSight && inRange))
                 {

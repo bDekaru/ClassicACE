@@ -92,6 +92,13 @@ namespace ACE.Server.WorldObjects
             var turnTo = (IsRanged && targetDist <= MaxRange) || (CurrentAttackType == CombatType.Magic && targetDist <= GetSpellMaxRange()) || AiImmobile;
             if (turnTo)
                 TurnTo(AttackTarget, interruptAnimations: Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM);
+            else if (!HasWalkableLineTo(AttackTarget))
+            {
+                if (Time.GetUnixTime() - LastRouteTime >= RouteReplanMinInterval)
+                    TryRoute();
+                else if (!IsFacing(AttackTarget))
+                    TurnTo(AttackTarget, interruptAnimations: true);
+            }
             else
                 MoveTo(AttackTarget, MaxMeleeRange - 0.05f, interruptAnimations: Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM);
         }
@@ -797,6 +804,8 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).ForceHome({homePos.ToLOCString()})");
 
+            CancelJump();
+
             var setPos = new SetPosition();
             setPos.Pos = new Physics.Common.Position(homePos);
             setPos.Flags = SetPositionFlags.Teleport;
@@ -1075,7 +1084,7 @@ namespace ACE.Server.WorldObjects
         private int PartialRouteReplanCount = 0;
 
         /// <summary>
-        /// True while heading from the start of a ledge drop to its landing (see RoutePosition.IsLedgeDropStart).
+        /// True while heading from the start of a ledge drop to its landing (see RoutePosition.IsLedgeDrop).
         /// </summary>
         private bool IsLedgeDropping = false;
 
@@ -1091,6 +1100,11 @@ namespace ACE.Server.WorldObjects
         public bool CanRoute => UsesPathfinding && Location != null;
 
         /// <summary>
+        /// False if running straight at the target would end at a wall, a ledge or a pit (see Pathfinder.HasWalkableLine).
+        /// </summary>
+        private bool HasWalkableLineTo(WorldObject target) => !CanRoute || Pathfinder.HasWalkableLine(Location, target.Location, GetPathfindingAgentSize(), target is Player { IsJumping: true });
+
+        /// <summary>
         /// Routes to the attack target if it can't be reached in a straight line: a melee attacker that can't touch it,
         /// or a missile attacker that has no line to it or is out of range.
         /// </summary>
@@ -1099,7 +1113,7 @@ namespace ACE.Server.WorldObjects
             if (!CanRoute || AttackTarget == null)
                 return;
 
-            if ((!IsRanged && !IsMeleeVisible(AttackTarget, true)) || (IsRanged && (!IsDirectVisible(AttackTarget, true) || GetDistanceToTarget() > GetMaxMissileRange())))
+            if ((!IsRanged && (!IsMeleeVisible(AttackTarget, true) || !HasWalkableLineTo(AttackTarget))) || (IsRanged && (!IsDirectVisible(AttackTarget, true) || GetDistanceToTarget() > GetMaxMissileRange())))
                 TryRoute();
         }
 
@@ -1215,7 +1229,7 @@ namespace ACE.Server.WorldObjects
         private List<Position> FindRouteThroughOpenings(Position goal, AgentSize agentSize, out bool reachesTarget)
         {
             List<Position> Find(bool blockImpassable, out bool reaches) =>
-                Pathfinder.FindRouteLegs(Location, goal, agentSize, out reaches, doors: new DoorRules(CanOpenDoors, blockImpassable))?.SelectMany(leg => leg).ToList();
+                Pathfinder.FindRouteLegs(Location, goal, agentSize, out reaches, doors: new DoorRules(CanOpenDoors, blockImpassable), jumps: GetJumpAbility())?.SelectMany(leg => leg).ToList();
 
             var route = Find(false, out reachesTarget);
 
@@ -1474,6 +1488,12 @@ namespace ACE.Server.WorldObjects
                 // At the start of a ledge drop, the next waypoint is where it lands: head straight for it, off the ledge.
                 var atLedgeDropStart = CurrentRouteIndex > 0 && RoutePosition.IsLedgeDrop(CurrentRoute[CurrentRouteIndex - 1]);
 
+                if (CurrentRouteIndex > 0 && RoutePosition.GetLink(CurrentRoute[CurrentRouteIndex - 1]) == RouteLink.Jump)
+                {
+                    BeginJump();
+                    return;
+                }
+
                 RoutePositionTarget = CurrentRoute[CurrentRouteIndex];
                 CurrentRouteIndex++;
 
@@ -1513,7 +1533,12 @@ namespace ACE.Server.WorldObjects
             // where LedgeDropFinder tested: running, it would land further out.
             var radius = RoutePosition.GetDoors(RoutePositionTarget).Length > 0 ? RouteWaypointRadius + PhysicsObj.GetRadius() : RouteWaypointRadius;
 
-            MoveTo(RoutePositionTarget, radius, 1.0f, false, useSpheres: false, walk: IsRouteWalking || IsLedgeDropping, interruptAnimations: true);
+            // a jump's takeoff has its own approach (see ApproachTakeoff)
+            var walkToTakeoff = false;
+            if (RoutePosition.GetLink(RoutePositionTarget) == RouteLink.Jump && !ApproachTakeoff(out radius, out walkToTakeoff))
+                return;
+
+            MoveTo(RoutePositionTarget, radius, 1.0f, false, useSpheres: false, walk: IsRouteWalking || IsLedgeDropping || walkToTakeoff, interruptAnimations: true);
         }
 
         /// <summary>
@@ -1657,6 +1682,17 @@ namespace ACE.Server.WorldObjects
             CancelPendingMovement();
 
             EndLedgeDrop();
+
+            // a jump not yet leapt is called off; one in the air still lands (see UpdateJump)
+            if (!IsJumpLaunched)
+            {
+                JumpTakeoff = null;
+                JumpLanding = null;
+            }
+            JumpTakeoffTries = 0;
+            HasReplannedForJump = false;
+            HasSteppedBackFromJump = false;
+            JumpClaims.Release(Guid.Full);
 
             // back to the creature's own setting for its other moves
             if (IsRouting)

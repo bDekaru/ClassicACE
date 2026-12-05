@@ -212,13 +212,15 @@ namespace ACE.Server.WorldObjects
         /// Used by the emote system, which has the target rotation stored in positions
         /// </summary>
         /// <returns>The amount of time in seconds for the rotation to complete</returns>
-        public float TurnTo(Position position, float speed = 1.0f, bool clientOnly = false)
+        public float TurnTo(Position position, float speed = 1.0f, bool clientOnly = false, bool interruptAnimations = false)
         {
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).TurnTo({position.ToLOCString()}, {speed}, {clientOnly})");
 
             // send network message to start turning creature
             var turnToMotion = GetTurnToMotion(position, speed);
+            if (interruptAnimations)
+                turnToMotion.MotionFlags |= MotionFlags.AnimationBreak;
             EnqueueBroadcastMotion(turnToMotion);
 
             var angle = GetAngle(position);
@@ -230,6 +232,10 @@ namespace ACE.Server.WorldObjects
 
             if (!clientOnly)
             {
+                // the server's own copy of the animation break the clients were just sent
+                if (interruptAnimations)
+                    PhysicsObj.RemoveLinkAnimations();
+
                 OnMovementStarted(true);
                 // update server object rotation on completion
                 // TODO: proper incremental rotation
@@ -556,6 +562,8 @@ namespace ACE.Server.WorldObjects
                 log.LogError("{Name} tried to teleport from {Location} to a different landblock {NewPosition}", Name, Location, newPosition);
                 return;
             }
+
+            CancelJump();
 
             // force out of hotspots
             PhysicsObj.report_collision_end(true);

@@ -44,6 +44,13 @@ namespace ACE.Server.Pathfinding.Geometry
         public IReadOnlyList<WaterArea> WaterAreas { get; private set; } = new List<WaterArea>();
 
         /// <summary>
+        /// For interior cells: the cells, outside which nothing is walkable, and the opening aprons, which are (see
+        /// CellFloor).
+        /// </summary>
+        public IReadOnlyList<EnvCell> InteriorCells { get; private set; }
+        public IReadOnlyList<RcConvexVolume> ApronVolumes { get; private set; }
+
+        /// <summary>
         /// For an outdoor tile: the landblock is entirely water, so it may well have nothing to walk on.
         /// </summary>
         public bool IsSea { get; private set; }
@@ -82,8 +89,11 @@ namespace ACE.Server.Pathfinding.Geometry
 
                 // before the aprons, which stay opening areas outside a doorway whose door reaches into them
                 geometry.AddDoorVolumes(doors);
-                foreach (var opening in apronOpenings)
-                    geometry.AddConvexVolume(OpeningApron.GetOpeningVolume(opening, agentSize));
+                var apronVolumes = apronOpenings.Select(o => OpeningApron.GetOpeningVolume(o, agentSize)).ToList();
+                foreach (var volume in apronVolumes)
+                    geometry.AddConvexVolume(volume);
+                geometry.InteriorCells = cells;
+                geometry.ApronVolumes = apronOpenings.Select(o => OpeningApron.GetFloorVolume(o, agentSize)).ToList();
                 geometries[agentSize] = geometry;
 
                 collector.Truncate(cellsEnd);

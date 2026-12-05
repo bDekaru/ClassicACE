@@ -92,7 +92,9 @@ namespace ACE.Server.Pathfinding
                 { "edges", new ExportMesh(0xA0FFFFFF) }, // white
                 { "walls", new ExportMesh(0xE00040FF) }, // blue
                 { "dropedges", new ExportMesh(0xE0FF0000) }, // red
-                { "drops", new ExportMesh(0xE0FF40A0) } // pink
+                { "drops", new ExportMesh(0xE0FF40A0) }, // pink
+                { "jumps", new ExportMesh(0xE000FFFF) }, // cyan
+                { "flights", new ExportMesh(0xE000FF80) } // spring green
             };
 
             // the exported vertices are relative to the position, in world coordinates
@@ -228,10 +230,25 @@ namespace ACE.Server.Pathfinding
 
                     if (poly.GetPolyType() == DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION)
                     {
-                        meshes["drops"].AddStrip(Vertex(data.verts, poly.verts[0]), Vertex(data.verts, poly.verts[1]), 0.15f);
+                        var area = poly.GetArea();
+                        var links = meshes[area == NavArea.Jump ? "jumps" : area == NavArea.FlightUp ? "flights" : "drops"];
+                        var userId = data.offMeshCons[p - data.header.offMeshBase].userId;
+                        if (area == NavArea.FlightUp)
+                        {
+                            // its two legs
+                            var corner = LedgeDropFinder.GetFlightCorner(LedgeDropFinder.GetVertex(data.verts, poly.verts[0]), LedgeDropFinder.GetVertex(data.verts, poly.verts[1]), userId);
+                            var turn = new Vector3(corner.X, corner.Y, corner.Z) + offset;
+                            links.AddStrip(Vertex(data.verts, poly.verts[0]), turn, 0.15f);
+                            links.AddStrip(turn, Vertex(data.verts, poly.verts[1]), 0.15f);
+                            continue;
+                        }
+
+                        links.AddStrip(Vertex(data.verts, poly.verts[0]), Vertex(data.verts, poly.verts[1]), 0.15f);
+                        if (area != NavArea.LedgeDrop)
+                            continue;
 
                         // and the width of its ledge, across the takeoff
-                        var (tangent, min, max) = LedgeDropFinder.GetLedge(data.offMeshCons[p - data.header.offMeshBase].userId);
+                        var (tangent, min, max) = LedgeDropFinder.GetLedge(userId);
                         var takeoff = Vertex(data.verts, poly.verts[0]);
                         var along = new Vector3(tangent.X, tangent.Y, tangent.Z);
                         if (max > min)

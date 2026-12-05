@@ -1,11 +1,19 @@
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using ACE.DatLoader.Entity;
+using DotRecast.Core.Numerics;
+using DotRecast.Recast;
 
 namespace ACE.Server.Pathfinding.Geometry
 {
     public static class GeometryHelpers
     {
+        /// <summary>
+        /// The distance across between two points in Recast space (Y up).
+        /// </summary>
+        public static float HorizontalDistance(RcVec3f a, RcVec3f b) => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z));
+
         /// <summary>
         /// A point local to a dat frame (e.g. a cell's or a static's) in the frame's parent coordinates, as the physics
         /// engine places it (see Physics.Animation.AFrame.LocalToGlobal).
@@ -23,6 +31,25 @@ namespace ACE.Server.Pathfinding.Geometry
         public static Vector3 GetLandblockOrigin(uint cellId)
         {
             return new Vector3(((cellId >> 24) & 0xFF) * ACE.Entity.Position.BlockLength, ((cellId >> 16) & 0xFF) * ACE.Entity.Position.BlockLength, 0f);
+        }
+
+        /// <summary>
+        /// Calls action for every span in the heightfield columns whose centre is in the bounds (Recast space: x and z),
+        /// with the centre of the span's floor.
+        /// </summary>
+        public static void ForEachSpan(this RcHeightfield solid, float minX, float maxX, float minZ, float maxZ, Action<RcSpan, RcVec3f> action)
+        {
+            int First(float coordinate, float origin) => (int)Math.Max(0f, MathF.Ceiling((coordinate - origin) / solid.cs - 0.5f));
+            int Last(float coordinate, float origin, int size) => (int)Math.Min(size - 1, MathF.Floor((coordinate - origin) / solid.cs - 0.5f));
+
+            for (var z = First(minZ, solid.bmin.Z); z <= Last(maxZ, solid.bmin.Z, solid.height); z++)
+            {
+                for (var x = First(minX, solid.bmin.X); x <= Last(maxX, solid.bmin.X, solid.width); x++)
+                {
+                    for (var span = solid.spans[x + z * solid.width]; span != null; span = span.next)
+                        action(span, new RcVec3f(solid.bmin.X + (x + 0.5f) * solid.cs, solid.bmin.Y + span.smax * solid.ch, solid.bmin.Z + (z + 0.5f) * solid.cs));
+                }
+            }
         }
 
         /// <summary>

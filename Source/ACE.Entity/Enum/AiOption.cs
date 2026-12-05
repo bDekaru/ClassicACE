@@ -11,6 +11,7 @@ namespace ACE.Entity.Enum
     public enum AiOption
     {
         None         = 0,
-        CanOpenDoors = 1
+        CanOpenDoors = 1,
+        NeverJumps   = 2
     };
 }

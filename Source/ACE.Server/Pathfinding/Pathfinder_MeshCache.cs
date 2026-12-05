@@ -39,7 +39,7 @@ namespace ACE.Server.Pathfinding
         /// Part of the interior mesh cache file names. Build setting changes are picked up automatically; bump this
         /// when the exported geometry changes, so cached meshes built from the old geometry are not loaded.
         /// </summary>
-        private const int MeshGeometryVersion = 7; // 2: opening aprons, 3: cell statics clipped to the cells they collide in, aprons built per agent size, 4: cell statics shaped as the server's physics objects, spheres at their centers, 5: cells only grouped through two-way portals, hole edge openings for portals not in a wall, 6: no small sphere obstacles, 7: no apron at openings too small, shared hole edges dropped, detail heights repaired
+        private const int MeshGeometryVersion = 10; // 2: opening aprons, 3: cell statics clipped to the cells they collide in, aprons built per agent size, 4: cell statics shaped as the server's physics objects, spheres at their centers, 5: cells only grouped through two-way portals, hole edge openings for portals not in a wall, 6: no small sphere obstacles, 7: no apron at openings too small, shared hole edges dropped, detail heights repaired, 8: the ceilings of walkable roof environments, 9: no floor outside the cells, 10: that goes for narrow floor too, and the aprons are kept whole
 
         /// <summary>
         /// Like MeshGeometryVersion, for the outdoor tiles. 2: tiles in world coordinates with a border from the
@@ -408,7 +408,7 @@ namespace ACE.Server.Pathfinding
 
                 // partitioning is keyed by its number, as when the settings were the DotRecast toolset's
                 var text = FormattableString.Invariant(
-                    $"{geometryVersion}|{MaxVertsPerPoly}|{s.VertsPerPoly}|{(int)s.Partitioning}|{s.CellSize}|{s.CellHeight}|{s.AgentHeight}|{s.AgentRadius}|{s.AgentMaxClimb}|{s.AgentMaxSlope}|{s.AgentMaxStepDown}|{s.MinRegionArea}|{s.MergedRegionArea}|{s.EdgeMaxLen}|{s.EdgeMaxError}|{s.DetailSampleDist}|{s.DetailSampleMaxError}|{s.FilterLowHangingObstacles}|{s.FilterLedgeSpans}|{s.FilterWalkableLowHeightSpans}|ledgedrops|{LedgeDropFinder.Version}|{s.MaxLedgeDropHeight}|erosion|{ObstacleErosion.Version}");
+                    $"{geometryVersion}|{MaxVertsPerPoly}|{s.VertsPerPoly}|{(int)s.Partitioning}|{s.CellSize}|{s.CellHeight}|{s.AgentHeight}|{s.AgentRadius}|{s.AgentMaxClimb}|{s.AgentMaxSlope}|{s.AgentMaxStepDown}|{s.MinRegionArea}|{s.MergedRegionArea}|{s.EdgeMaxLen}|{s.EdgeMaxError}|{s.DetailSampleDist}|{s.DetailSampleMaxError}|{s.FilterLowHangingObstacles}|{s.FilterLedgeSpans}|{s.FilterWalkableLowHeightSpans}|ledgedrops|{LedgeDropFinder.Version}|{s.MaxLedgeDropHeight}|erosion|{ObstacleErosion.Version}|jumps|{JumpFinder.Version}|{JumpFinder.MaxJumpHeight}|{s.JumpsAcross}");
 
                 if (key.outdoor)
                     text += FormattableString.Invariant($"|tiled|{OutdoorMeshGeometryVersion}|{Position.BlockLength}|{MeshGeometryCollector.SurfaceMargin}");
@@ -751,7 +751,7 @@ namespace ACE.Server.Pathfinding
                             continue;
                         }
 
-                        log.LogDebug($"Pathfinder: built {agentSize} nav mesh for cell group {group} ({cellGroup.Cells.Count} cells) at {location} in {stopwatch.ElapsedMilliseconds}ms ({mesh.GetTile(0)?.data?.header?.offMeshConCount ?? 0} ledge drops)");
+                        log.LogDebug($"Pathfinder: built {agentSize} nav mesh for cell group {group} ({cellGroup.Cells.Count} cells) at {location} in {stopwatch.ElapsedMilliseconds}ms ({mesh.GetTile(0)?.data?.header?.offMeshConCount ?? 0} off-mesh links)");
                     }
                     catch (Exception e)
                     {
@@ -929,7 +929,7 @@ namespace ACE.Server.Pathfinding
 
             SaveMeshData(data, meshId, meshPath);
 
-            log.LogInformation($"Pathfinder: built {agentSize} outdoor tile for 0x{landblockId:X8} in {stopwatch.ElapsedMilliseconds}ms ({geom.Vertices.Length / 3} vertices, {geom.Faces.Length / 3} triangles, {data.header.offMeshConCount} ledge drops)");
+            log.LogInformation($"Pathfinder: built {agentSize} outdoor tile for 0x{landblockId:X8} in {stopwatch.ElapsedMilliseconds}ms ({geom.Vertices.Length / 3} vertices, {geom.Faces.Length / 3} triangles, {data.header.offMeshConCount} off-mesh links)");
             return data;
         }
 
@@ -1040,6 +1040,7 @@ namespace ACE.Server.Pathfinding
                 AgentMaxSlope = MaxWalkableSlope,
                 AgentMaxStepDown = profile.MaxStepDown,
                 MaxLedgeDropHeight = outdoor ? LedgeDropFinder.MaxOutdoorLedgeDropHeight : LedgeDropFinder.MaxIndoorLedgeDropHeight,
+                JumpsAcross = !outdoor,
                 CellHeight = 0.1f,
                 CellSize = cellSize,
 

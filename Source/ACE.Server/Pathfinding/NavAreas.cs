@@ -52,6 +52,16 @@ namespace ACE.Server.Pathfinding
         public const int Water = 8;
 
         /// <summary>
+        /// A jump (see JumpFinder): a one-way off-mesh connection up a ledge or across a pit.
+        /// </summary>
+        public const int Jump = 9;
+
+        /// <summary>
+        /// A ledge drop flown back up (see LedgeDropFinder): a one-way off-mesh connection for flyers.
+        /// </summary>
+        public const int FlightUp = 10;
+
+        /// <summary>
         /// The area Recast gives every walkable span (RcRecast.RC_WALKABLE_AREA). The mesh build turns it into Ground.
         /// </summary>
         public const int Walkable = RcRecast.RC_WALKABLE_AREA;
@@ -94,8 +104,8 @@ namespace ACE.Server.Pathfinding
     }
 
     /// <summary>
-    /// The flags of navmesh polys, which query filters include or exclude. Walk, Opening, LedgeDrop, Narrow, Water and the
-    /// drop edges are saved in the cached mesh files; Island is set when a mesh is loaded.
+    /// The flags of navmesh polys, which query filters include or exclude. Walk, Opening, LedgeDrop, Narrow, Water, Jump, FlightUp
+    /// and the drop edges are saved in the cached mesh files; Island is set when a mesh is loaded.
     /// </summary>
     public static class NavPolyFlags
     {
@@ -123,6 +133,16 @@ namespace ACE.Server.Pathfinding
         /// Fordable water (Water area), also flagged Walk.
         /// </summary>
         public const int Water = 0x20;
+
+        /// <summary>
+        /// A jump (Jump area). A route only takes the ones within its creature's JumpAbility.
+        /// </summary>
+        public const int Jump = 0x40;
+
+        /// <summary>
+        /// A flight up (FlightUp area). No route takes them yet.
+        /// </summary>
+        public const int FlightUp = 0x80;
 
         /// <summary>
         /// Islands: parts of a mesh that cannot be walked to from its main area or its openings, like the top of a

@@ -139,7 +139,7 @@ namespace ACE.Server.Pathfinding
         {
             var missing = doors.Except(leg.SelectMany(RoutePosition.GetDoors)).ToArray();
             if (missing.Length > 0)
-                leg[^1] = new RoutePosition(leg[^1], RoutePosition.IsLedgeDrop(leg[^1]), RoutePosition.GetDoors(leg[^1]).Concat(missing).ToArray());
+                leg[^1] = new RoutePosition(leg[^1], RoutePosition.GetLink(leg[^1]), RoutePosition.GetDoors(leg[^1]).Concat(missing).ToArray(), (leg[^1] as RoutePosition)?.LinkData ?? 0);
         }
 
         private sealed class DoorFilter : IDtQueryFilter

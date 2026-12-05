@@ -335,30 +335,12 @@ namespace ACE.Server.Pathfinding.Geometry
 
         #endregion
 
-        private static bool ShouldIgnoreEnvironment(uint environmentId)
-        {
-            switch (environmentId)
-            {
-                // roof tiles with "walkable" ceilings. the normal of the top ceiling poly is facing up
-                case 0x0D0000CA:
-                case 0x0D00016D:
-                    return true;
-                default:
-                    return false;
-            }
-        }
-
         /// <summary>
         /// Adds the physics polygons of one cell structure of an environment, posed by the frame.
         /// </summary>
         private void LoadEnvironment(uint cellFileIndex, Frame frame, int cellStructure)
         {
             var environment = DatManager.PortalDat.ReadFromDat<Environment>(cellFileIndex);
-
-            // weird vaulted ceiling environments we dont need... they have outwards facing polys on the roof
-            // so we end up generating unneeded navmesh polys "outside" the dungeon if these are left in
-            if (ShouldIgnoreEnvironment(environment.Id))
-                return;
 
             var cellStruct = environment.Cells[(uint)cellStructure];
             foreach (var poly in cellStruct.PhysicsPolygons.Values)

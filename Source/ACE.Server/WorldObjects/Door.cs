@@ -259,10 +259,8 @@ namespace ACE.Server.WorldObjects
         {
             if (IsOpen) return;
 
-            // currently the only AI options appear to be 0 or 1,
-            // 1 meaning able to open doors?
             var creature = target as Creature;
-            if (creature == null || creature.AiOptions == 0)
+            if (creature == null || !creature.CanOpenDoors)
                 return;
 
             // CustomDM: bumping must not open a door only a lever or script opens

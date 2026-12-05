@@ -1,6 +1,7 @@
 using DotRecast.Core;
 using DotRecast.Core.Numerics;
 using DotRecast.Detour;
+using DotRecast.Recast;
 using DotRecast.Recast.Geom;
 using ACE.Server.Physics;
 using ACE.Server.Physics.Animation;
@@ -24,15 +25,17 @@ namespace ACE.Server.Pathfinding.Geometry
     /// off, and falls with no control in the air (see FallDistance). The lower floor's mesh keeps the radius from the
     /// ledge's face, so for a sheer ledge it starts about a radius out. A ledge drop is only kept if the geometry agrees
     /// for every one of them: nothing in the way of the agent's body along its walk to the edge and its fall (walls,
-    /// railings, ceilings), and the first surface below every touchdown is the landing's floor (not a slope, crate or
-    /// ledge in between).
+    /// railings, ceilings; see IsBodyInWay), and the first surface below every touchdown is the landing's floor (not a
+    /// slope, crate or ledge in between). Each drop a flyer can also take backwards gets a second connection
+    /// for that (FlightUp): a straight diagonal from the landing to a corner out from the ledge at its height, then level onto
+    /// it (see GetFlightCorner).
     /// </summary>
     public static class LedgeDropFinder
     {
         /// <summary>
         /// Bump when the ledge drops or drop edges found from the same mesh change, so cached meshes are rebuilt.
         /// </summary>
-        public const int Version = 11; // 2: clearance tested up the whole body and along the path, 3: clearance from the agent's climb up, 4: landing tested from there down, 5: tested along a walking agent's fall, 6: the mesh reaches the ledge, 7: the real edge found, step-downs and the whole touchdown range tested, 8: drop edges flagged, 9: more landing candidates, 10: none from opening aprons, 11: ledge widths
+        public const int Version = 18; // 2: clearance tested up the whole body and along the path, 3: clearance from the agent's climb up, 4: landing tested from there down, 5: tested along a walking agent's fall, 6: the mesh reaches the ledge, 7: the real edge found, step-downs and the whole touchdown range tested, 8: drop edges flagged, 9: more landing candidates, 10: none from opening aprons, 11: ledge widths, 12: flights up, 13: fence rails seen, 14: clearance tested in the voxels, across the body's width, 15: the head rounded, 16: flights go diagonally, 17: the head may graze during a fall, 18: and during a flight up
 
         /// <summary>
         /// The highest ledge drop a creature takes, from floor to floor. Higher indoors, where shafts and chasms are
@@ -85,20 +88,32 @@ namespace ACE.Server.Pathfinding.Geometry
         private const float TouchdownSpacing = 0.5f;
 
         /// <summary>
+        /// The furthest a flight up's corner may be out from the ledge, in body widths (see TryFindFlightUp).
+        /// </summary>
+        private const int MaxFlightCornerWidths = 2;
+
+        /// <summary>
         /// How far below the agent's height the highest clearance test is, so a surface the agent just fits under
         /// doesn't count as in the way.
         /// </summary>
         private const float ClearanceTopMargin = 0.2f;
 
         /// <summary>
-        /// The spacing of the horizontal clearance tests up the agent's body.
+        /// How much more of the head may touch something while falling or flying up: it slides past.
         /// </summary>
-        private const float ClearanceHeightSpacing = 0.4f;
+        private const float HeadGraze = 0.2f;
 
         /// <summary>
-        /// The spacing of the vertical clearance tests along a ledge drop's path.
+        /// How much of the agent's radius to either side of its path must be clear: not all of it, as a voxel is solid
+        /// wherever a surface only touches it.
         /// </summary>
-        private const float ClearancePathSpacing = 0.25f;
+        internal const float ClearanceWidthRadii = 0.8f;
+
+        /// <summary>
+        /// The spacing, in voxels, of the columns tested across and along a path: under one, so a diagonal path can't
+        /// slip between two.
+        /// </summary>
+        internal const float SweepSpacingCells = 0.5f;
 
         /// <summary>
         /// How far inside the tile's max x and z edges a landing must be.
@@ -116,11 +131,12 @@ namespace ACE.Server.Pathfinding.Geometry
         private const float LedgeSnapDistance = 0.2f;
 
         /// <summary>
-        /// Finds the ledge drops of a single tile mesh, built from geom (in the same coordinates).
+        /// Finds the ledge drops of a single tile mesh, built from geom and its voxels, solid (in the same coordinates).
         /// </summary>
-        /// <returns>Each drop's connection, and its ledge as the connection's userId (see GetLedge)</returns>
+        /// <returns>Each drop's connection, with its ledge as userId (see GetLedge), and its flight up, with the corner's
+        /// distance (see GetFlightCorner)</returns>
         /// <param name="agentMaxStepDown">The deepest drop the agent steps down instead of falling</param>
-        public static List<(RcOffMeshConnection connection, int ledge)> Find(DtMeshData data, IRcInputGeomProvider geom, float agentRadius, float agentHeight, float agentMaxClimb, float agentMaxStepDown, float maxDropHeight)
+        public static List<(RcOffMeshConnection connection, int ledge)> Find(DtMeshData data, IRcInputGeomProvider geom, RcHeightfield solid, float agentRadius, float agentHeight, float agentMaxClimb, float agentMaxStepDown, float maxDropHeight)
         {
             var ledgeDrops = new List<(RcOffMeshConnection connection, int ledge)>();
 
@@ -133,6 +149,7 @@ namespace ACE.Server.Pathfinding.Geometry
             // a lip lower than the agent's climb is stepped over on the way off the ledge; a higher one stops it
             var clearanceBottom = agentMaxClimb;
             var clearanceTop = Math.Max(clearanceBottom, agentHeight - ClearanceTopMargin);
+            var halfWidth = agentRadius * ClearanceWidthRadii;
             var landingCandidates = new long[MaxLandingCandidates];
             var starts = new List<RcVec3f>();
 
@@ -140,7 +157,7 @@ namespace ACE.Server.Pathfinding.Geometry
             {
                 // an apron is floor added in front of an opening: where it ends is not a ledge (a surface doorway over a
                 // dungeon would drop into it)
-                if (data.polys[polyIndex].GetArea() == NavArea.Opening || IsNearAccepted(starts, start))
+                if (data.polys[polyIndex].GetArea() == NavArea.Opening || IsNearAccepted(starts, start, LinkSpacing))
                     continue;
 
                 if (!TryFindDrop(baseRef | (long)polyIndex, start, normal, out var landing))
@@ -149,11 +166,58 @@ namespace ACE.Server.Pathfinding.Geometry
                 var tangent = new RcVec3f(-normal.Z, 0f, normal.X);
 
                 starts.Add(start);
-                ledgeDrops.Add((new RcOffMeshConnection(start, landing, agentRadius * 0.5f, false, NavArea.LedgeDrop, NavPolyFlags.LedgeDrop),
-                    PackLedge(tangent, GetLedgeReach(start, normal, new RcVec3f(-tangent.X, 0f, -tangent.Z), landing), GetLedgeReach(start, normal, tangent, landing))));
+                var ledge = PackLedge(tangent, GetLedgeReach(start, normal, new RcVec3f(-tangent.X, 0f, -tangent.Z), landing), GetLedgeReach(start, normal, tangent, landing));
+                ledgeDrops.Add((new RcOffMeshConnection(start, landing, agentRadius * 0.5f, false, NavArea.LedgeDrop, NavPolyFlags.LedgeDrop), ledge));
+
+                if (TryFindFlightUp(start, normal, landing, out var corner))
+                    ledgeDrops.Add((new RcOffMeshConnection(landing, start, agentRadius * 0.5f, false, NavArea.FlightUp, NavPolyFlags.FlightUp), corner));
             }
 
             return ledgeDrops;
+
+            // the fall doesn't cover this way: something may hang over the landing. The corner is one body width out from
+            // the ledge, or two, so the diagonal doesn't clip its lip
+            bool TryFindFlightUp(RcVec3f start, RcVec3f normal, RcVec3f landing, out int corner)
+            {
+                corner = 0;
+
+                var x = landing.X - start.X;
+                var z = landing.Z - start.Z;
+                var distance = GeometryHelpers.HorizontalDistance(start, landing);
+                if (distance < StartInset || !TryFindEdge(geom, start, normal, agentMaxClimb, agentRadius + EdgeSearchMargin, out var ledgeEdge))
+                    return false;
+
+                var direction = new RcVec3f(x / distance, 0f, z / distance);
+
+                for (var widths = 1; widths <= MaxFlightCornerWidths; widths++)
+                {
+                    corner = (int)MathF.Round((ledgeEdge + widths * 2f * agentRadius) * 10f);
+                    var cornerPoint = GetFlightCorner(landing, start, corner);
+
+                    // the body's center, front and back
+                    if (IsSlopeClear(landing, cornerPoint, direction, 0f) && IsSlopeClear(landing, cornerPoint, direction, halfWidth) &&
+                        IsSlopeClear(landing, cornerPoint, direction, -halfWidth) &&
+                        IsLevelWayClear(solid, start, cornerPoint, halfWidth, clearanceBottom, clearanceTop - HeadGraze))
+                        return true;
+                }
+
+                return false;
+            }
+
+            // the body, shifted along direction, all the way up a straight line
+            bool IsSlopeClear(RcVec3f from, RcVec3f to, RcVec3f direction, float shift)
+            {
+                var samples = Math.Max(1, (int)MathF.Ceiling(RcVec3f.Distance(from, to) / (solid.cs * SweepSpacingCells)));
+
+                for (var i = 0; i <= samples; i++)
+                {
+                    var at = Along(RcVec3f.Lerp(from, to, (float)i / samples), direction, shift);
+                    if (IsBodyInWay(solid, at, direction, halfWidth, at.Y + clearanceBottom, at.Y + clearanceTop - HeadGraze))
+                        return false;
+                }
+
+                return true;
+            }
 
             // how far the drop can be shifted along its ledge in one direction, with a drop to the same floor all the way
             float GetLedgeReach(RcVec3f start, RcVec3f normal, RcVec3f direction, RcVec3f landing)
@@ -209,9 +273,9 @@ namespace ACE.Server.Pathfinding.Geometry
 
                 // falling from the edge and from a radius past it, and coming straight down by the face
                 var stepDownAt = Along(start, normal, nearest);
-                if (!HasFallClearance(geom, start, normal, ledgeEdge, farthest, landing.Y, clearanceBottom, clearanceTop) ||
-                    !HasFallClearance(geom, start, normal, ledgeEdge + agentRadius, farthest, landing.Y, clearanceBottom, clearanceTop) ||
-                    stepsDown && SegmentHitsGeometry(geom, Offset(stepDownAt, clearanceTop), new RcVec3f(stepDownAt.X, landing.Y + clearanceBottom, stepDownAt.Z)))
+                if (!HasFallClearance(solid, start, normal, ledgeEdge, farthest, landing.Y, halfWidth, clearanceBottom, clearanceTop) ||
+                    !HasFallClearance(solid, start, normal, ledgeEdge + agentRadius, farthest, landing.Y, halfWidth, clearanceBottom, clearanceTop) ||
+                    stepsDown && IsBodyInWay(solid, stepDownAt, normal, halfWidth, landing.Y + clearanceBottom, start.Y + clearanceTop))
                     return false;
 
                 return LandsBetween(geom, start, normal, nearest, farthest, landing.Y, landing.Y + clearanceBottom, agentRadius);
@@ -237,6 +301,18 @@ namespace ACE.Server.Pathfinding.Geometry
             return angle << 16 | (int)MathF.Round(back * 10f) << 8 | (int)MathF.Round(forth * 10f);
         }
 
+        /// <summary>
+        /// Where a flight up (from the lower floor, to the upper) turns level: at the upper end's height, out from it
+        /// towards the lower end by the distance in the connection's userId, in decimeters.
+        /// </summary>
+        public static RcVec3f GetFlightCorner(RcVec3f from, RcVec3f to, int userId)
+        {
+            var x = from.X - to.X;
+            var z = from.Z - to.Z;
+            var distance = GeometryHelpers.HorizontalDistance(from, to);
+            return Along(to, new RcVec3f(x / distance, 0f, z / distance), userId * 0.1f);
+        }
+
         private static bool IsApartOnPlane(RcVec3f a, RcVec3f b, float distance) =>
             (a.X - b.X) * (a.X - b.X) + (a.Z - b.Z) * (a.Z - b.Z) > distance * distance;
 
@@ -245,7 +321,7 @@ namespace ACE.Server.Pathfinding.Geometry
         /// them the floor ends within the erosion's reach, with nothing in the way of the agent's body before that. The
         /// others have a wall, or anything else, past them.
         /// </summary>
-        public static void MarkDropEdges(DtMeshData data, IRcInputGeomProvider geom, float agentRadius, float agentHeight, float agentMaxClimb)
+        public static void MarkDropEdges(DtMeshData data, IRcInputGeomProvider geom, RcHeightfield solid, float agentRadius, float agentHeight, float agentMaxClimb)
         {
             if (!TryCreateQuery(data, out var query, out var baseRef))
                 return;
@@ -257,12 +333,59 @@ namespace ACE.Server.Pathfinding.Geometry
             {
                 var poly = data.polys[polyIndex];
                 var flag = NavPolyFlags.DropEdge << edge;
-                if ((poly.flags & flag) == 0 && IsDropAt(geom, start, normal, agentMaxClimb, top, reach))
+                if ((poly.flags & flag) == 0 && IsDropAt(geom, solid, start, normal, agentMaxClimb, top, agentRadius * ClearanceWidthRadii, reach))
                     poly.flags |= flag;
             }
         }
 
-        private static bool TryCreateQuery(DtMeshData data, out DtNavMeshQuery query, out long baseRef)
+        /// <summary>
+        /// True if a voxel is solid between minY and maxY anywhere across the agent's body: along the line through at, at
+        /// right angles to direction, halfWidth (ClearanceWidthRadii of the radius) to either side. The top comes down
+        /// towards the sides as the head sphere does (an arch is passed under). Anything is seen, however thin (a fence
+        /// rail).
+        /// </summary>
+        internal static bool IsBodyInWay(RcHeightfield solid, RcVec3f at, RcVec3f direction, float halfWidth, float minY, float maxY)
+        {
+            // voxels are rounded outwards: one of leeway at each end, or the floor under minY would be in the way
+            var bottom = (int)MathF.Round((minY - solid.bmin.Y) / solid.ch) + 1;
+            var radius = halfWidth / ClearanceWidthRadii;
+            var steps = Math.Max(1, (int)MathF.Ceiling(2f * halfWidth / (solid.cs * SweepSpacingCells)));
+
+            for (var i = 0; i <= steps; i++)
+            {
+                var sideways = halfWidth * (2f * i / steps - 1f);
+                var x = (int)MathF.Floor((at.X - direction.Z * sideways - solid.bmin.X) / solid.cs);
+                var z = (int)MathF.Floor((at.Z + direction.X * sideways - solid.bmin.Z) / solid.cs);
+                if (x < 0 || z < 0 || x >= solid.width || z >= solid.height)
+                    continue;
+
+                var headDrop = radius - MathF.Sqrt(radius * radius - sideways * sideways);
+                var top = (int)MathF.Round((maxY - headDrop - solid.bmin.Y) / solid.ch) - 1;
+                for (var span = solid.spans[x + z * solid.width]; span != null; span = span.next)
+                {
+                    if (span.smin < top && span.smax > bottom)
+                        return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// True if the agent's body, from bottom to top above its feet, is clear all along the level way between two
+        /// points, at the height of the first.
+        /// </summary>
+        internal static bool IsLevelWayClear(RcHeightfield solid, RcVec3f from, RcVec3f to, float halfWidth, float bottom, float top)
+        {
+            var x = to.X - from.X;
+            var z = to.Z - from.Z;
+            var distance = GeometryHelpers.HorizontalDistance(from, to);
+            var direction = new RcVec3f(x / distance, 0f, z / distance);
+
+            return HasFallClearance(solid, from, direction, distance, distance, from.Y, halfWidth, bottom, top);
+        }
+
+        internal static bool TryCreateQuery(DtMeshData data, out DtNavMeshQuery query, out long baseRef)
         {
             query = null;
             baseRef = 0;
@@ -284,7 +407,7 @@ namespace ACE.Server.Pathfinding.Geometry
         /// Points to probe along the boundary edges of the ground polys, SampleSpacing apart, each with its edge's
         /// normal out of the poly.
         /// </summary>
-        private static IEnumerable<(int polyIndex, int edge, RcVec3f start, RcVec3f normal)> GetEdgeSamples(DtMeshData data, DtNavMeshQuery query, long baseRef)
+        internal static IEnumerable<(int polyIndex, int edge, RcVec3f start, RcVec3f normal)> GetEdgeSamples(DtMeshData data, DtNavMeshQuery query, long baseRef)
         {
             var verts = data.verts;
 
@@ -311,14 +434,17 @@ namespace ACE.Server.Pathfinding.Geometry
             }
         }
 
-        private static bool IsDropAt(IRcInputGeomProvider geom, RcVec3f start, RcVec3f normal, float climb, float top, float reach)
+        private static bool IsDropAt(IRcInputGeomProvider geom, RcHeightfield solid, RcVec3f start, RcVec3f normal, float climb, float top, float halfWidth, float reach)
         {
             // the floor must end short of whatever is in the way of the body, from a lip too high to step over up
             var floorReach = reach;
-            for (var height = climb; height <= top; height += ClearanceHeightSpacing)
+            for (var distance = 0f; distance <= reach; distance += solid.cs * SweepSpacingCells)
             {
-                if (RaycastGeometry(geom, Offset(start, height), Offset(Along(start, normal, reach), height), out var t))
-                    floorReach = Math.Min(floorReach, t * reach - EdgeProbeStep);
+                if (IsBodyInWay(solid, Along(start, normal, distance), normal, halfWidth, start.Y + climb, start.Y + top))
+                {
+                    floorReach = distance - EdgeProbeStep;
+                    break;
+                }
             }
 
             return TryFindEdge(geom, start, normal, climb, floorReach, out _);
@@ -336,7 +462,7 @@ namespace ACE.Server.Pathfinding.Geometry
 
             var x = b.X - a.X;
             var z = b.Z - a.Z;
-            length = MathF.Sqrt(x * x + z * z);
+            length = GeometryHelpers.HorizontalDistance(a, b);
             if (poly.neis[index] != 0 || length < 0.01f)
                 return false;
 
@@ -438,7 +564,7 @@ namespace ACE.Server.Pathfinding.Geometry
         /// each within the agent's climb of the last: 0 if there is no floor under the start itself (the mesh can run
         /// past the edge by about a cell). False if the floor goes on past maxDistance.
         /// </summary>
-        private static bool TryFindEdge(IRcInputGeomProvider geom, RcVec3f start, RcVec3f normal, float climb, float maxDistance, out float edge)
+        internal static bool TryFindEdge(IRcInputGeomProvider geom, RcVec3f start, RcVec3f normal, float climb, float maxDistance, out float edge)
         {
             edge = 0f;
 
@@ -483,7 +609,7 @@ namespace ACE.Server.Pathfinding.Geometry
             return true;
         }
 
-        private static RcVec3f Along(RcVec3f start, RcVec3f normal, float distance) =>
+        internal static RcVec3f Along(RcVec3f start, RcVec3f normal, float distance) =>
             new RcVec3f(start.X + normal.X * distance, start.Y, start.Z + normal.Z * distance);
 
         /// <summary>
@@ -506,52 +632,30 @@ namespace ACE.Server.Pathfinding.Geometry
         /// <summary>
         /// True if nothing is in the way of the agent's body as it walks from the ledge drop's start, leaves the ground
         /// leave out and falls to the touchdown (touchdownDistance out), from bottom (its climb: a lower lip is
-        /// stepped over) up to top above its feet (see FallHeight). Between points along the way, tests at heights up the
-        /// body catch walls and railings across the path; at each point, a vertical test catches a ceiling or overhang
-        /// above it. Tests at fixed heights alone miss a ceiling edge that lies between two of them (e.g. landblock
-        /// 0xCE95, where a ledge drop off the side of a stair ran under the ground floor's ceiling).
+        /// stepped over) up to top above its feet (see FallHeight, IsBodyInWay).
         /// </summary>
-        private static bool HasFallClearance(IRcInputGeomProvider geom, RcVec3f start, RcVec3f normal, float leave, float touchdownDistance, float landingY, float bottom, float top)
+        private static bool HasFallClearance(RcHeightfield solid, RcVec3f start, RcVec3f normal, float leave, float touchdownDistance, float landingY, float halfWidth, float bottom, float top)
         {
-            var samples = Math.Max(1, (int)MathF.Ceiling(touchdownDistance / ClearancePathSpacing));
-            var previous = start;
+            var samples = Math.Max(1, (int)MathF.Ceiling(touchdownDistance / (solid.cs * SweepSpacingCells)));
 
             for (var i = 0; i <= samples; i++)
             {
                 var distance = touchdownDistance * i / samples;
-                var at = Along(start, normal, distance);
-                at.Y = FallHeight(start.Y, landingY, leave, distance);
+                var feet = FallHeight(start.Y, landingY, leave, distance);
 
-                if (SegmentHitsGeometry(geom, Offset(at, bottom), Offset(at, top)))
+                var head = feet < start.Y ? top - HeadGraze : top;
+
+                if (IsBodyInWay(solid, Along(start, normal, distance), normal, halfWidth, feet + bottom, feet + head))
                     return false;
-
-                if (i > 0)
-                {
-                    for (var height = bottom; height < top; height += ClearanceHeightSpacing)
-                    {
-                        if (SegmentHitsGeometry(geom, Offset(previous, height), Offset(at, height)))
-                            return false;
-                    }
-
-                    if (SegmentHitsGeometry(geom, Offset(previous, top), Offset(at, top)))
-                        return false;
-                }
-
-                previous = at;
             }
 
             return true;
         }
 
-        private static bool SegmentHitsGeometry(IRcInputGeomProvider geom, RcVec3f from, RcVec3f to)
-        {
-            return RaycastGeometry(geom, from, to, out _);
-        }
-
         /// <summary>
         /// The nearest hit of a segment with the geometry's triangles, from either side, as a fraction of the segment.
         /// </summary>
-        private static bool RaycastGeometry(IRcInputGeomProvider geom, RcVec3f from, RcVec3f to, out float nearest)
+        internal static bool RaycastGeometry(IRcInputGeomProvider geom, RcVec3f from, RcVec3f to, out float nearest)
         {
             nearest = float.MaxValue;
 
@@ -594,19 +698,19 @@ namespace ACE.Server.Pathfinding.Geometry
             a < from && a < to && b < from && b < to && c < from && c < to ||
             a > from && a > to && b > from && b > to && c > from && c > to;
 
-        private static bool IsNearAccepted(List<RcVec3f> starts, RcVec3f start)
+        internal static bool IsNearAccepted(List<RcVec3f> starts, RcVec3f start, float spacing)
         {
             foreach (var other in starts)
             {
                 var dx = other.X - start.X;
                 var dz = other.Z - start.Z;
-                if (dx * dx + dz * dz < LinkSpacing * LinkSpacing && Math.Abs(other.Y - start.Y) < 1f)
+                if (dx * dx + dz * dz < spacing * spacing && Math.Abs(other.Y - start.Y) < 1f)
                     return true;
             }
             return false;
         }
 
-        private static RcVec3f Offset(RcVec3f point, float height) => new RcVec3f(point.X, point.Y + height, point.Z);
+        internal static RcVec3f Offset(RcVec3f point, float height) => new RcVec3f(point.X, point.Y + height, point.Z);
 
         internal static RcVec3f GetVertex(float[] verts, int index) => new RcVec3f(verts[index * 3], verts[index * 3 + 1], verts[index * 3 + 2]);
 

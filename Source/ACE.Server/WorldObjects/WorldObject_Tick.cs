@@ -250,7 +250,7 @@ namespace ACE.Server.WorldObjects
 
             if (this is Creature creature)
             {
-                if (LastPhysicsUpdate + UpdateRate_Creature > PhysicsTimer.CurrentTime)
+                if (LastPhysicsUpdate + UpdateRate_Creature > PhysicsTimer.CurrentTime && !creature.IsJumpAirborne)
                     return false;
 
                 LastPhysicsUpdate = PhysicsTimer.CurrentTime;
@@ -258,7 +258,7 @@ namespace ACE.Server.WorldObjects
                 isDying = creature.IsDead;
 
                 // determine if updates should be run for object
-                var runUpdate = PhysicsObj.IsAnimating || isDying || PhysicsObj.InitialUpdates <= 1 || PhysicsObj.MovementManager.MoveToManager.PendingActions.Count > 0 || PhysicsObj.IsSticky;
+                var runUpdate = PhysicsObj.IsAnimating || isDying || PhysicsObj.InitialUpdates <= 1 || PhysicsObj.MovementManager.MoveToManager.PendingActions.Count > 0 || PhysicsObj.IsSticky || creature.IsJumpAirborne;
 
                 if (!runUpdate)
                     return false;
