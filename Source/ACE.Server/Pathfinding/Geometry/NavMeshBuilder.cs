@@ -139,9 +139,14 @@ namespace ACE.Server.Pathfinding.Geometry
                 var solid = RcVoxelizations.BuildSolidHeightfield(context, geom, bcfg);
                 ObstacleErosion.FilterAndErode(context, solid, bcfg.cfg, settings);
                 if (geom is NavMeshGeometry geometry)
+                {
+                    WaterArea.Mark(solid, geometry.WaterAreas);
                     TerrainPinch.Open(solid, bcfg.cfg, settings, geometry.Pinches);
+                }
 
-                return new RcBuilder().Build(context, bcfg.tileX, bcfg.tileZ, geom, bcfg.cfg, solid, false);
+                var result = new RcBuilder().Build(context, bcfg.tileX, bcfg.tileZ, geom, bcfg.cfg, solid, true);
+                RepairDetailHeights(result, bcfg.cfg, name);
+                return result;
             }
             finally
             {
@@ -153,6 +158,77 @@ namespace ACE.Server.Pathfinding.Geometry
                 foreach (var message in messages)
                     log.LogInformation($"[RECAST] {name}: {message}");
             }
+        }
+
+        /// <summary>
+        /// Recast takes no heights by region for a poly merged from several regions (region 0): it walks from the best
+        /// matching corner to the center without leaving the poly's bounds, and where that corner's floor only connects
+        /// outside them, detail points are left without a height, far above the mesh. Those polys get a neighbor's
+        /// region for another detail build. Only them, as a region's floor can be a different level where floors overlap.
+        /// </summary>
+        private static void RepairDetailHeights(RcBuilderResult result, RcConfig config, string name)
+        {
+            var mesh = result?.Mesh;
+            var detail = result?.MeshDetail;
+            if (detail == null)
+                return;
+
+            var bad = PolysWithoutDetailHeights(mesh, detail);
+            if (bad.Count == 0)
+                return;
+
+            var regions = (int[])mesh.regs.Clone();
+            for (var edge = 0; edge < mesh.nvp && bad.Count > 0; edge++)
+            {
+                var changed = false;
+                foreach (var poly in bad)
+                {
+                    var neighbor = mesh.polys[poly * mesh.nvp * 2 + mesh.nvp + edge];
+                    if (neighbor < mesh.npolys && regions[neighbor] != 0 && regions[neighbor] != mesh.regs[poly])
+                    {
+                        mesh.regs[poly] = regions[neighbor];
+                        changed = true;
+                    }
+                }
+
+                if (!changed)
+                    continue;
+
+                var rebuilt = RcMeshDetails.BuildPolyMeshDetail(new RcContext(), mesh, result.CompactHeightfield, config.DetailSampleDist, config.DetailSampleMaxError);
+                detail.meshes = rebuilt.meshes;
+                detail.verts = rebuilt.verts;
+                detail.tris = rebuilt.tris;
+                detail.nmeshes = rebuilt.nmeshes;
+                detail.nverts = rebuilt.nverts;
+                detail.ntris = rebuilt.ntris;
+                bad = PolysWithoutDetailHeights(mesh, detail);
+            }
+
+            Array.Copy(regions, mesh.regs, regions.Length);
+
+            if (bad.Count > 0)
+                log.LogWarning($"[RECAST] {name}: {bad.Count} polys have detail points without a height");
+        }
+
+        private static List<int> PolysWithoutDetailHeights(RcPolyMesh mesh, RcPolyMeshDetail detail)
+        {
+            // far above anything built, as an unset height is
+            var limit = mesh.bmax.Y + 1000f;
+            var polys = new List<int>();
+            for (var poly = 0; poly < detail.nmeshes; poly++)
+            {
+                int first = detail.meshes[poly * 4], count = detail.meshes[poly * 4 + 1];
+                for (var vert = first; vert < first + count; vert++)
+                {
+                    if (detail.verts[vert * 3 + 1] > limit)
+                    {
+                        polys.Add(poly);
+                        break;
+                    }
+                }
+            }
+
+            return polys;
         }
 
         /// <summary>
@@ -227,7 +303,7 @@ namespace ACE.Server.Pathfinding.Geometry
 
         /// <summary>
         /// Gives each poly of the Recast build its area and flags: the walkable area Recast marks becomes Ground, and
-        /// floor is flagged Walk (narrow floor Narrow too) and opening aprons Opening (see NavArea, NavPolyFlags).
+        /// floor is flagged Walk (narrow floor Narrow and water Water too) and opening aprons Opening (see NavArea, NavPolyFlags).
         /// </summary>
         private static void SetAreasAndFlags(RcPolyMesh polyMesh)
         {
@@ -240,6 +316,7 @@ namespace ACE.Server.Pathfinding.Geometry
                 {
                     NavArea.Opening => NavPolyFlags.Opening,
                     NavArea.Narrow or NavArea.Pinch => NavPolyFlags.Walk | NavPolyFlags.Narrow,
+                    NavArea.Water => NavPolyFlags.Walk | NavPolyFlags.Water,
                     _ => NavPolyFlags.Walk
                 };
             }

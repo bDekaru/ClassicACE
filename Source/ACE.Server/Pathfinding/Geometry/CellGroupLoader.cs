@@ -188,6 +188,7 @@ namespace ACE.Server.Pathfinding.Geometry
 
             foreach (var group in groups)
             {
+                RemoveSharedHoleEdges(group.Openings);
                 MergeAdjacentOpenings(group.Openings);
 
                 foreach (var cellId in group.CellIds.OrderBy(c => c))
@@ -263,6 +264,17 @@ namespace ACE.Server.Pathfinding.Geometry
 
                 group.Openings.Add(new CellGroupOpening(cellId, new Vector3(middle.X, middle.Y, Math.Min(a.Z, b.Z)), Math.Max(a.Z, b.Z), length, normal, true));
             }
+        }
+
+        /// <summary>
+        /// A hole made of several portals (a roof opening split into polygons) has no edge where two of them meet: such
+        /// an edge comes twice, facing opposite ways, and its aprons would lie across the hole.
+        /// </summary>
+        private static void RemoveSharedHoleEdges(List<CellGroupOpening> openings)
+        {
+            var shared = openings.Where(a => a.IsHoleEdge && openings.Any(b => b.IsHoleEdge && Vector3.DistanceSquared(a.Position, b.Position) < 0.01f
+                && MathF.Abs(a.Width - b.Width) < 0.1f && Vector3.Dot(a.Normal, b.Normal) < -0.99f)).ToHashSet();
+            openings.RemoveAll(shared.Contains);
         }
 
         /// <summary>

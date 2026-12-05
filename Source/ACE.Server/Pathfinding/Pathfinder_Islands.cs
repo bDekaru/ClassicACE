@@ -71,6 +71,12 @@ namespace ACE.Server.Pathfinding
         }
 
         /// <summary>
+        /// A component is kept for its opening apron only with at least this much floor (m2): an apron can have slivers
+        /// of floor of its own along its inner edge (up to 0.35 measured), as on a window with a sill too high to reach.
+        /// </summary>
+        private const float MinOpeningFloorArea = 0.5f;
+
+        /// <summary>
         /// Flags the islands of a mesh with a single tile, before it is published: connected components of polys that
         /// cannot be walked to. A component is kept (not an island) if it is the largest one, holds one of the seed
         /// points (openings), has floor connected to an opening apron (see OpeningApron), or, for an outdoor tile,
@@ -114,7 +120,7 @@ namespace ACE.Server.Pathfinding
                 // opening apron on its own (the opening can't be reached from the floor, e.g. a window) is never kept.
                 for (var c = 0; c < componentArea.Count; c++)
                 {
-                    if (componentHasOpening[c] && componentArea[c] > 0f)
+                    if (componentHasOpening[c] && componentArea[c] >= MinOpeningFloorArea)
                         kept[c] = true;
                 }
 
@@ -356,8 +362,7 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         private static long FindOpeningPoly(DtNavMeshQuery query, CellGroup cellGroup, CellGroupOpening opening, AgentSize agentSize, IDtQueryFilter filter)
         {
-            // Recast can join an apron to the floor inside under a lintel thinner than a voxel (a low window)
-            if (opening.Width + AgentSizeTolerance < 2f * GetAgentRadius(agentSize) || (!opening.IsHoleEdge && opening.Top - opening.Position.Z + AgentSizeTolerance < GetAgentHeight(agentSize)))
+            if (!IsOpeningBigEnough(opening, agentSize))
                 return 0;
 
             var center = OpeningApron.GetCenter(opening, agentSize);
@@ -369,6 +374,16 @@ namespace ACE.Server.Pathfinding
             var found = FromMeshPoint(openingPt);
             var owner = cellGroup.Openings.MinBy(d => Vector3.DistanceSquared(OpeningApron.GetCenter(d, agentSize), found));
             return IsSameOpening(owner, opening) ? openingRef : 0;
+        }
+
+        /// <summary>
+        /// False if the opening is too narrow or too low for the agent, like most windows: it gets no opening apron.
+        /// Recast alone can join an apron to the floor inside under a lintel thinner than a voxel.
+        /// </summary>
+        public static bool IsOpeningBigEnough(CellGroupOpening opening, AgentSize agentSize)
+        {
+            return opening.Width + AgentSizeTolerance >= 2f * GetAgentRadius(agentSize)
+                && (opening.IsHoleEdge || opening.Top - opening.Position.Z + AgentSizeTolerance >= GetAgentHeight(agentSize));
         }
 
         private static bool IsSameOpening(CellGroupOpening a, CellGroupOpening b) => a.CellId == b.CellId && a.Position == b.Position;

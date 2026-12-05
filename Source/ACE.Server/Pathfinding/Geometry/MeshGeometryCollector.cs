@@ -56,6 +56,13 @@ namespace ACE.Server.Pathfinding.Geometry
         /// </summary>
         public List<RcConvexVolume> RoadVolumes { get; } = new List<RcConvexVolume>();
 
+        public List<WaterArea> WaterAreas { get; } = new List<WaterArea>();
+
+        /// <summary>
+        /// True if the tile's own landblock is entirely water, which physics blocks.
+        /// </summary>
+        public bool IsSea { get; private set; }
+
         /// <summary>
         /// The pinches of the terrain loaded by LoadSurface, on the tile's own landblock and its edges, in Recast space.
         /// </summary>
@@ -470,6 +477,11 @@ namespace ACE.Server.Pathfinding.Geometry
         private const float TerrainSubdivisionSize = 0.5f;
 
         /// <summary>
+        /// A water patch covers floor this far above and below its terrain, so a pier or bridge higher up stays ground.
+        /// </summary>
+        private const float WaterMarkHeight = 0.5f;
+
+        /// <summary>
         /// Terrain this far below an interior floor (or anywhere above it, up to the cell's ceiling) is removed.
         /// The smallest agent height (Human): terrain closer under a floor than this leaves too little headroom to walk
         /// on anyway. Terrain above the ceiling stays, however close: it is the ground over a
@@ -848,7 +860,13 @@ namespace ACE.Server.Pathfinding.Geometry
             var cellLength = (float)ACE.Entity.Position.BlockLength / sideCells;
             var origin = GeometryHelpers.GetLandblockOrigin(landblockId);
 
+            // physics blocks entirely water landblocks (see LandCell), so their terrain gets no mesh
+            var isSea = landblock.WaterType == ACE.Server.Physics.Common.LandDefs.WaterType.EntirelyWater;
+            IsSea |= isSea && origin.X == ownMin.X && origin.Y == ownMin.Y;
+
             bool IsRoad(int vx, int vy) => (landblock.Terrain[vx * sideVerts + vy] & 3) != 0;
+
+            bool IsWater(int vx, int vy) => ACE.Server.Physics.Common.LandblockStruct.SurfChar[landblock.Terrain[vx * sideVerts + vy] >> 2 & 0x1F] == 1;
 
             for (var x = 0; x < sideCells; x++)
             {
@@ -892,6 +910,26 @@ namespace ACE.Server.Pathfinding.Geometry
                     var p11 = new Vector3(x0 + cellLength, y0 + cellLength, z11);
                     terrainTriangles.Add(swToNeCut ? (p00, p10, p11) : (p00, p10, p01));
                     terrainTriangles.Add(swToNeCut ? (p00, p11, p01) : (p11, p01, p10));
+
+                    // only after terrainTriangles: pinches are found over every landblock's terrain
+                    if (isSea)
+                        continue;
+
+                    // as LandblockStruct.calc_water_depth: the quarter of a cell nearest a water vertex is water
+                    var half = cellLength / 2;
+                    for (var corner = 0; corner < 4; corner++)
+                    {
+                        var (cx, cy) = (corner >> 1, corner & 1);
+                        if (!IsWater(x + cx, y + cy))
+                            continue;
+
+                        // the cell's diagonal runs through its center, so a quarter's heights are within its corners'
+                        var (u, v) = (cx * half, cy * half);
+                        float a = TerrainZ(u, v), b = TerrainZ(u + half, v), c = TerrainZ(u, v + half), d = TerrainZ(u + half, v + half);
+                        WaterAreas.Add(new WaterArea(
+                            new Vector3(x0 + u, MathF.Min(MathF.Min(a, b), MathF.Min(c, d)) - WaterMarkHeight, y0 + v),
+                            new Vector3(x0 + u + half, MathF.Max(MathF.Max(a, b), MathF.Max(c, d)) + WaterMarkHeight, y0 + v + half)));
+                    }
 
                     if (relevant.Count == 0)
                     {

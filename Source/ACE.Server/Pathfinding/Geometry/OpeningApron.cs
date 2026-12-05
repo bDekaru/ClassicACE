@@ -6,11 +6,12 @@ namespace ACE.Server.Pathfinding.Geometry
 {
     /// <summary>
     /// A walkable slab added to an interior mesh's geometry just outside each opening (a portal to the outdoors in a
-    /// wall), level with the threshold and marked as an opening area. Recast then decides, with the same rules as for
+    /// wall) big enough for the agent (see Pathfinder.IsOpeningBigEnough), level with the threshold and marked as an
+    /// opening area. Recast then decides, with the same rules as for
     /// the rest of the mesh, whether an agent can get through the opening: the slab is only connected to the room if the
     /// opening is tall enough (agentHeight), its threshold is within reach of the floor (agentMaxClimb) and it is wide
     /// enough (the agent radius). An apron that is not connected ends up removed or as an island, so the opening is not
-    /// usable on that mesh: a window, or a doorway too small for the agent. The result is part of the mesh data and is
+    /// usable on that mesh: a window with a sill out of reach, for example. The result is part of the mesh data and is
     /// cached with it, per agent size. Aprons are sized for the agent of the mesh they're built into. They are test
     /// geometry, and a bigger one would reach further over its neighbors: an apron hanging over another opening (a
     /// window next to a doorway) takes that opening's headroom.

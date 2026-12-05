@@ -47,6 +47,11 @@ namespace ACE.Server.Pathfinding
         public const int Pinch = 7;
 
         /// <summary>
+        /// Fordable water, outdoors (see WaterArea). Walkable, but a route filter prices it higher than the ground.
+        /// </summary>
+        public const int Water = 8;
+
+        /// <summary>
         /// The area Recast gives every walkable span (RcRecast.RC_WALKABLE_AREA). The mesh build turns it into Ground.
         /// </summary>
         public const int Walkable = RcRecast.RC_WALKABLE_AREA;
@@ -78,7 +83,7 @@ namespace ACE.Server.Pathfinding
     public enum RouteProfile
     {
         /// <summary>
-        /// Every area costs its length (ledge drops and narrow floor more): the shortest way.
+        /// Every area costs its length (ledge drops, narrow floor and water more): the shortest way.
         /// </summary>
         Default,
 
@@ -89,13 +94,13 @@ namespace ACE.Server.Pathfinding
     }
 
     /// <summary>
-    /// The flags of navmesh polys, which query filters include or exclude. Walk, Opening, LedgeDrop, Narrow and the drop
-    /// edges are saved in the cached mesh files; Island is set when a mesh is loaded.
+    /// The flags of navmesh polys, which query filters include or exclude. Walk, Opening, LedgeDrop, Narrow, Water and the
+    /// drop edges are saved in the cached mesh files; Island is set when a mesh is loaded.
     /// </summary>
     public static class NavPolyFlags
     {
         /// <summary>
-        /// Floor (Ground, Road, Narrow, Pinch and Door areas).
+        /// Floor (Ground, Road, Narrow, Pinch, Door and Water areas).
         /// </summary>
         public const int Walk = 0x01;
 
@@ -113,6 +118,11 @@ namespace ACE.Server.Pathfinding
         /// Narrow floor (Narrow and Pinch areas), also flagged Walk.
         /// </summary>
         public const int Narrow = 0x10;
+
+        /// <summary>
+        /// Fordable water (Water area), also flagged Walk.
+        /// </summary>
+        public const int Water = 0x20;
 
         /// <summary>
         /// Islands: parts of a mesh that cannot be walked to from its main area or its openings, like the top of a

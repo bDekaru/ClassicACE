@@ -83,6 +83,7 @@ namespace ACE.Server.Pathfinding
             {
                 { "ground", new ExportMesh(0x5000C000) }, // green
                 { "road", new ExportMesh(0x60C08040) }, // brown
+                { "water", new ExportMesh(0x802060FF) }, // medium blue
                 { "opening", new ExportMesh(0x6000C0FF) }, // light blue
                 { "door", new ExportMesh(0x70FF8000) }, // orange
                 { "narrow", new ExportMesh(0x70FFE000) }, // yellow
@@ -309,6 +310,8 @@ namespace ACE.Server.Pathfinding
                     return "narrow";
                 case NavArea.Pinch:
                     return "pinch";
+                case NavArea.Water:
+                    return "water";
                 default:
                     return "ground";
             }

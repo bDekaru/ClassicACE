@@ -61,6 +61,11 @@ namespace ACE.Server.Pathfinding
         private const float NarrowCostFactor = 5.0f;
 
         /// <summary>
+        /// How much more a metre of fordable water (NavArea.Water) costs than one of ground.
+        /// </summary>
+        private const float WaterCostFactor = 2.0f;
+
+        /// <summary>
         /// How far before and after a terrain pinch's vertex a route lines up with the passage.
         /// </summary>
         private const float PinchApproachDistance = 1.5f;
@@ -81,22 +86,24 @@ namespace ACE.Server.Pathfinding
         private static readonly ConcurrentDictionary<Vector3, Vector3[]> PinchArms = new ConcurrentDictionary<Vector3, Vector3[]>();
 
         /// <summary>
-        /// Every poly but narrow floor, for smoothing a route: its raycasts ignore costs, and would pull a straight leg
-        /// across a wall top.
+        /// Every poly but narrow floor and water, for smoothing a route: its raycasts ignore costs, and would pull a
+        /// straight leg across a wall top or a ford.
         /// </summary>
-        private static readonly DtQueryDefaultFilter SmoothingFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Narrow, Array.Empty<float>());
+        private static readonly DtQueryDefaultFilter SmoothingFilter = new DtQueryDefaultFilter(0xFFFF, NavPolyFlags.Narrow | NavPolyFlags.Water, Array.Empty<float>());
 
         /// <summary>
-        /// Every poly, for route searches: like AllPolysFilter, with ledge drops and narrow floor at their cost factors.
+        /// Every poly, for route searches: like AllPolysFilter, with ledge drops, narrow floor and water at their cost factors.
         /// </summary>
         private static readonly DtQueryDefaultFilter RouteFilter = CreateRouteFilter(1.0f, LedgeDropCostFactor);
 
-        /// <param name="offRoadCost">The cost factor of every area but the road (1), ledge drops and narrow floor</param>
+        /// <param name="offRoadCost">The cost factor of every area but the road (1), ledge drops and narrow floor. Water is
+        /// this times WaterCostFactor</param>
         private static DtQueryDefaultFilter CreateRouteFilter(float offRoadCost, float ledgeDropCost, int excludeFlags = 0)
         {
             var areaCosts = new float[DtDetour.DT_MAX_AREAS];
             Array.Fill(areaCosts, offRoadCost);
             areaCosts[NavArea.Road] = 1.0f;
+            areaCosts[NavArea.Water] = offRoadCost * WaterCostFactor;
             areaCosts[NavArea.LedgeDrop] = ledgeDropCost;
             areaCosts[NavArea.Narrow] = NarrowCostFactor;
             areaCosts[NavArea.Pinch] = NarrowCostFactor;

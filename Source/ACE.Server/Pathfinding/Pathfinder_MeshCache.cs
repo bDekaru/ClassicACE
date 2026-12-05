@@ -39,15 +39,16 @@ namespace ACE.Server.Pathfinding
         /// Part of the interior mesh cache file names. Build setting changes are picked up automatically; bump this
         /// when the exported geometry changes, so cached meshes built from the old geometry are not loaded.
         /// </summary>
-        private const int MeshGeometryVersion = 6; // 2: opening aprons, 3: cell statics clipped to the cells they collide in, aprons built per agent size, 4: cell statics shaped as the server's physics objects, spheres at their centers, 5: cells only grouped through two-way portals, hole edge openings for portals not in a wall, 6: no small sphere obstacles
+        private const int MeshGeometryVersion = 7; // 2: opening aprons, 3: cell statics clipped to the cells they collide in, aprons built per agent size, 4: cell statics shaped as the server's physics objects, spheres at their centers, 5: cells only grouped through two-way portals, hole edge openings for portals not in a wall, 6: no small sphere obstacles, 7: no apron at openings too small, shared hole edges dropped, detail heights repaired
 
         /// <summary>
         /// Like MeshGeometryVersion, for the outdoor tiles. 2: tiles in world coordinates with a border from the
         /// neighboring landblocks. 3: the objects of every landblock come from the dat, loaded or not. 4: spheres at
-        /// their centers. 5: no small sphere obstacles. 6: road areas. 7: ledge drops (LedgeDropFinder never found any outdoors before). A change to the geometry alone needs no bump: the
-        /// tile file names carry the geometry's fingerprint (see GetMeshPath).
+        /// their centers. 5: no small sphere obstacles. 6: road areas. 7: ledge drops (LedgeDropFinder
+        /// never found any outdoors before). 8: water areas, no terrain on entirely water landblocks. A change to the
+        /// geometry alone needs no bump: the tile file names carry the geometry's fingerprint (see GetMeshPath).
         /// </summary>
-        private const int OutdoorMeshGeometryVersion = 7;
+        private const int OutdoorMeshGeometryVersion = 8;
 
         /// <summary>
         /// After an outdoor tile build fails, no new attempt is made for this long (unless a rebuild is requested).
@@ -811,6 +812,16 @@ namespace ACE.Server.Pathfinding
             // false once the landblock has unloaded since the build was queued
             bool IsCurrent() => OutdoorTileGenerations.TryGetValue(landblockId, out var current) && current == generation;
 
+            // built, with or without a tile
+            void MarkBuilt()
+            {
+                lock (OutdoorTileSync)
+                {
+                    if (IsCurrent())
+                        OutdoorTilesBuilt[landblockId] = 0;
+                }
+            }
+
             if (!IsCurrent())
                 return;
 
@@ -826,10 +837,10 @@ namespace ACE.Server.Pathfinding
                 return;
             }
 
+            // nothing to walk on, like open sea: built, with no tile (see GetOutdoorTileStatus)
             if (geom is null)
             {
-                log.LogWarning($"Pathfinder: could not load outdoor geometry for 0x{landblockId:X8}");
-                FailOutdoorBuild(landblockId);
+                MarkBuilt();
                 return;
             }
 
@@ -874,15 +885,11 @@ namespace ACE.Server.Pathfinding
             }
 
             // a size whose tile is still not in the mesh now was built without one (see GetOutdoorTileStatus)
-            lock (OutdoorTileSync)
-            {
-                if (IsCurrent())
-                    OutdoorTilesBuilt[landblockId] = 0;
-            }
+            MarkBuilt();
         }
 
         /// <summary>
-        /// The geometry of a landblock's outdoor tile, null if it can't be loaded.
+        /// The geometry of a landblock's outdoor tile, null if there is none (open sea); throws if it can't be loaded.
         /// </summary>
         private static NavMeshGeometry LoadOutdoorGeometry(uint landblockId)
         {
@@ -914,7 +921,9 @@ namespace ACE.Server.Pathfinding
             var data = NavMeshBuilder.BuildTile(geom, GetMeshSettings(true, agentSize), tileX, tileY, Position.BlockLength, $"{agentSize} outdoor tile for 0x{landblockId:X8}");
             if (data == null)
             {
-                log.LogWarning($"Pathfinder: could not build the {agentSize} outdoor tile for 0x{landblockId:X8}");
+                // a sea landblock may have only a neighbor's geometry in its border
+                if (!geom.IsSea)
+                    log.LogWarning($"Pathfinder: could not build the {agentSize} outdoor tile for 0x{landblockId:X8}");
                 return null;
             }
 

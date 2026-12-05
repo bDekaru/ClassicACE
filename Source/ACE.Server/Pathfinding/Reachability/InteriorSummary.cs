@@ -132,7 +132,7 @@ namespace ACE.Server.Pathfinding.Reachability
         /// <summary>
         /// Bump when the summaries built from the same input change, so they are built again.
         /// </summary>
-        public const int Version = 7;
+        public const int Version = 8;
 
         private const uint FileMagic = 0x49524341; // "ACRI"
 

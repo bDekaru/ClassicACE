@@ -38,6 +38,16 @@ namespace ACE.Server.Pathfinding.Geometry
         /// </summary>
         public IReadOnlyList<TerrainPinch> Pinches { get; private set; } = new List<TerrainPinch>();
 
+        /// <summary>
+        /// For an outdoor tile: the fordable water (see WaterArea).
+        /// </summary>
+        public IReadOnlyList<WaterArea> WaterAreas { get; private set; } = new List<WaterArea>();
+
+        /// <summary>
+        /// For an outdoor tile: the landblock is entirely water, so it may well have nothing to walk on.
+        /// </summary>
+        public bool IsSea { get; private set; }
+
         private readonly RcVec3f bmin;
         private readonly RcVec3f bmax;
         private readonly List<RcConvexVolume> volumes = new List<RcConvexVolume>();
@@ -46,9 +56,9 @@ namespace ACE.Server.Pathfinding.Geometry
 
         /// <summary>
         /// Geometry for a set of interior (dungeon) cells, per agent size: with an opening apron (see OpeningApron)
-        /// sized for that agent outside each of the given openings, marked as an opening area, and the floor under the
-        /// landblock's doors marked as door areas (see DoorArea). The cells and their static objects are loaded once,
-        /// and only the opening aprons differ per size. Null if the cells have no geometry.
+        /// sized for that agent outside each of the given openings big enough for it, marked as an opening area, and the
+        /// floor under the landblock's doors marked as door areas (see DoorArea). The cells and their static objects are
+        /// loaded once, and only the opening aprons differ per size. Null if the cells have no geometry.
         /// </summary>
         public static Dictionary<AgentSize, NavMeshGeometry> LoadGeometry(List<EnvCell> cells, IEnumerable<CellGroupOpening> openings, IEnumerable<DoorPlacement> doors, IEnumerable<AgentSize> agentSizes)
         {
@@ -65,13 +75,14 @@ namespace ACE.Server.Pathfinding.Geometry
 
             foreach (var agentSize in agentSizes)
             {
-                collector.AddOpeningAprons(openingList, agentSize);
+                var apronOpenings = openingList.Where(o => Pathfinder.IsOpeningBigEnough(o, agentSize)).ToList();
+                collector.AddOpeningAprons(apronOpenings, agentSize);
 
                 var geometry = FromCollector(collector);
 
                 // before the aprons, which stay opening areas outside a doorway whose door reaches into them
                 geometry.AddDoorVolumes(doors);
-                foreach (var opening in openingList)
+                foreach (var opening in apronOpenings)
                     geometry.AddConvexVolume(OpeningApron.GetOpeningVolume(opening, agentSize));
                 geometries[agentSize] = geometry;
 
@@ -103,6 +114,8 @@ namespace ACE.Server.Pathfinding.Geometry
                 geometry.AddDoorVolumes(DoorArea.GetDoors(source.LandblockId, GeometryHelpers.GetLandblockOrigin(source.LandblockId)));
             geometry.NeighborObjectsInside = collector.NeighborObjectsInside;
             geometry.Pinches = collector.Pinches;
+            geometry.WaterAreas = collector.WaterAreas;
+            geometry.IsSea = collector.IsSea;
 
             return geometry;
         }
@@ -196,7 +209,7 @@ namespace ACE.Server.Pathfinding.Geometry
         }
 
         /// <summary>
-        /// A hash of the triangles, volumes and pinches, all a mesh is built from besides the build settings. It changes
+        /// A hash of the triangles, volumes, pinches and water, all a mesh is built from besides the build settings. It changes
         /// with any dat edit that reaches the geometry, and with changes to how the geometry is collected.
         /// </summary>
         public ulong GetFingerprint()
@@ -224,6 +237,12 @@ namespace ACE.Server.Pathfinding.Geometry
                 {
                     hash.AppendData(BitConverter.GetBytes(TerrainPinch.Version));
                     hash.AppendData(MemoryMarshal.AsBytes(Pinches.ToArray().AsSpan()));
+                }
+
+                if (WaterAreas.Count > 0)
+                {
+                    hash.AppendData(BitConverter.GetBytes(WaterArea.Version));
+                    hash.AppendData(MemoryMarshal.AsBytes(WaterAreas.ToArray().AsSpan()));
                 }
 
                 return BitConverter.ToUInt64(hash.GetHashAndReset(), 0);

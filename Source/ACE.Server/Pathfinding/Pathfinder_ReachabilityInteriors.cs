@@ -160,7 +160,7 @@ namespace ACE.Server.Pathfinding
                     mesh.GetTileAndPolyByRefUnsafe(openingRef, out _, out var poly);
                     // an opening apron with no floor of its own can't be reached from inside (a window), as MarkIslands
                     // judges it
-                    if (poly != null && component[poly.index] >= 0 && summary.Pieces[component[poly.index]].Area > 0f)
+                    if (poly != null && component[poly.index] >= 0 && summary.Pieces[component[poly.index]].Area >= MinOpeningFloorArea)
                         summary.Openings.Add(new SummaryOpening { Group = summary.Index, Opening = (ushort)d, Piece = (ushort)component[poly.index], Position = group.Openings[d].Position, Normal = group.Openings[d].Normal });
                 }
             }
