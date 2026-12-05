@@ -1039,7 +1039,9 @@ namespace ACE.Server.Pathfinding
 
                 DetailSampleDist = 6.0f,
                 DetailSampleMaxError = 1.0f,
-                EdgeMaxError = 1f,
+
+                // not a whole number: Recast's detail mesh then misses floor heights and spikes some points far up
+                EdgeMaxError = 1.3f,
 
                 // longer edges outdoors keep the poly count down over a whole landblock
                 EdgeMaxLen = outdoor ? 24.0f : 12.0f,
