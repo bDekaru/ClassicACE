@@ -799,6 +799,28 @@ namespace ACE.DatLoader
             return true;
         }
 
+        /// <summary>Clears the has-objects flag of landblocks whose landblock info (or lack of one) holds no buildings or static objects and which have no cells, so bare terrain is not treated as a landblock with objects.</summary>
+        public void ClearEmptyHasObjects()
+        {
+            foreach (var landblockId in _store.Records.Select(r => r.Key).Where(id => (id & 0xFFFF) == 0xFFFF).ToList())
+            {
+                if (!_store.TryGet(landblockId, out var landblock) || landblock[LandblockHasObjectsOffset] == 0 || _store.CellsOf(landblockId).Count > 0)
+                    continue;
+
+                if (_store.TryGet(LandblockInfoId(landblockId), out var infoData))
+                {
+                    var info = FileTypes.LandblockInfo.Parse(infoData);
+
+                    if (info.Objects.Count > 0 || info.Buildings.Count > 0)
+                        continue;
+                }
+
+                landblock = (byte[])landblock.Clone();
+                Array.Clear(landblock, LandblockHasObjectsOffset, 4);
+                _store.Set(landblockId, landblock);
+            }
+        }
+
         /// <summary>Copies the terrain parts of a landblock from another store; a landblock the source lacks is removed here unless <paramref name="createOnly"/>.</summary>
         public void ReplaceTerrain(uint cellIdInLandblock, DatCellStore from, bool heightmap = true, bool textures = true, bool createOnly = false)
         {

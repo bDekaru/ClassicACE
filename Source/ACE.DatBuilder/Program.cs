@@ -23,6 +23,7 @@ ACE.DatBuilder list
 ACE.DatBuilder audit <dat>
 ACE.DatBuilder compare-cell <first cell dat> <second cell dat> [landblocks to list]
 ACE.DatBuilder compare-portal <first portal dat> <second portal dat>
+ACE.DatBuilder check-terrain <cell dat> [mismatches to list]
 ACE.DatBuilder check-references <portal dat> [--cell <cell dat>] [--highres <high-res dat>] [--language <language dat>] [--config <Config.js> [--world-db <name>]] [--listed <recipe data file>]...
 ACE.DatBuilder convert-portal --from <pre-ToD portal dat> --target <ToD/EoR portal dat> --map <surface map tsv> --out <folder> [--ids <id,first-last,...>] [--surfaces <surface ids>]
 ACE.DatBuilder convert-cell --from <pre-ToD cell dat> --map <surface map tsv> --out <new dat> [--portal <target portal dat>]
@@ -61,6 +62,7 @@ The source folder is only read. Each build is made in a temporary file and moved
                     case "audit": return Audit(args);
                     case "compare-cell": return CompareCell(args);
                     case "compare-portal": return ComparePortal(args);
+                    case "check-terrain": return CheckTerrain(args);
                     case "check-references": return CheckReferences(args);
                     case "convert-cell": return ConvertCell(args);
                     case "convert-portal": return ConvertPortal(args);
@@ -232,6 +234,68 @@ The source folder is only read. Each build is made in a temporary file and moved
             Console.Write(DatReferenceChecker.Run(portal, line.Value("--cell"), line.Value("--highres"), line.Value("--language"), worldIds, listed));
 
             return Ok;
+        }
+
+        private static int CheckTerrain(string[] args)
+        {
+            if (args.Length < 2 || args.Length > 3)
+                throw new ArgumentException("check-terrain takes a cell dat and an optional number of mismatches to list.");
+
+            RequireFile(args[1], "Dat");
+
+            var listCount = 50;
+
+            if (args.Length == 3 && !int.TryParse(args[2], out listCount))
+                throw new ArgumentException($"Not a number of mismatches: {args[2]}");
+
+            var dat = new DatDatabase(args[1], true);
+            var heights = new Dictionary<uint, List<byte>>();
+
+            foreach (var id in dat.AllFiles.Keys)
+                if ((id & 0xFFFF) == 0xFFFF)
+                    heights[id >> 16] = dat.ReadFromDat<CellLandblock>(id).Height;
+
+            // Height index is x * 9 + y; a landblock's east column (x 8) is the next landblock's west column (x 0), its north row (y 8) the next one's south row (y 0)
+            var mismatches = new List<string>();
+            var landblocksWithMismatch = new HashSet<uint>();
+
+            void Compare(uint landblock, uint neighbor, string side, Func<int, int> own, Func<int, int> other)
+            {
+                if (!heights.TryGetValue(neighbor, out var neighborHeights))
+                    return;
+
+                for (var i = 0; i < 9; i++)
+                {
+                    var a = heights[landblock][own(i)];
+                    var b = neighborHeights[other(i)];
+
+                    if (a == b)
+                        continue;
+
+                    mismatches.Add($"{landblock:X4} {side} -> {neighbor:X4} at {i}: {a} vs {b}");
+                    landblocksWithMismatch.Add(landblock);
+                    landblocksWithMismatch.Add(neighbor);
+                }
+            }
+
+            foreach (var landblock in heights.Keys.OrderBy(k => k))
+            {
+                var x = landblock >> 8;
+                var y = landblock & 0xFF;
+
+                if (x < 0xFF)
+                    Compare(landblock, landblock + 0x100, "east", i => 72 + i, i => i);
+
+                if (y < 0xFF)
+                    Compare(landblock, landblock + 1, "north", i => i * 9 + 8, i => i * 9);
+            }
+
+            Console.WriteLine($"{heights.Count} landblock(s), {mismatches.Count} edge height mismatch(es) in {landblocksWithMismatch.Count} landblock(s)");
+
+            foreach (var mismatch in mismatches.Take(listCount))
+                Console.WriteLine($"  {mismatch}");
+
+            return mismatches.Count == 0 ? Ok : AuditFailure;
         }
 
         private static int ComparePortal(string[] args)

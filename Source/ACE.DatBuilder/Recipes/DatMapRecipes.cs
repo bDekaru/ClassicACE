@@ -235,6 +235,10 @@ namespace ACE.DatBuilder
             // Eastern Island, from a later dat than the other islands: the same terrain, plus a huge hut, an object and two Shadow Spires pieces (removed below).
             map.ReplaceRects(sources.Get(DatMapSource.DarkMajestyDisc), new[] { Rect(0xE2C6, 0xFD6D, 0xE2FD), Rect(0xE96D, 0xF061, 0xE9A4) });
 
+            // The sea next to the Eastern Island's west edge takes its heights, without scenery, so the edge meets.
+            map.ReplaceLandblock(0xE1790000, sources.Get(DatMapSource.DarkMajestyDisc), true, false, false, false, false, 0xE1B00000);
+            map.ReplaceLandblock(0xE17A0000, sources.Get(DatMapSource.DarkMajestyDisc), true, false, false, false, false, 0xE1B10000);
+
             // Old Marae Lassel: the dat's old terrain words are swapped for the ones the current client draws before the landblocks are taken.
             var marae = new[]
             {
@@ -243,6 +247,7 @@ namespace ACE.DatBuilder
                 Rect(0x119E, 0x219E, 0x08D0),
                 Rect(0x119D, 0x1F9B, 0x08CF),
                 Rect(0x139A, 0x1E99, 0x0ACC),
+                Rect(0x1698, 0x1698, 0x0DCA),
                 Rect(0x1798, 0x1C97, 0x0ECA),
                 Rect(0x1896, 0x1A96, 0x0FC8),
             };
@@ -312,6 +317,9 @@ namespace ACE.DatBuilder
             // The rest go (an empty record, three landblocks of Shadow Spires event pieces and a Sho house). No world spawn is in their cells.
             foreach (var landblock in new uint[] { 0x24580000, 0xC0810000, 0xDB470000, 0xF4D80000, 0xF95D0000 })
                 map.RemoveLandblockInfo(landblock);
+
+            // Settlement removal and the island copies leave landblocks flagged as having objects with nothing in them, which the reachability bake takes through the full geometry path.
+            map.ClearEmptyHasObjects();
 
             // The portal pedestals are 0.51 tall, above the 0.4 the server's navigation mesh climbs: sunk so portals on them can be walked to. Their portals in the world DB are 0.15 lower too.
             foreach (var landblock in new uint[] { 0x16B20000, 0x21AF0000, 0x2BB40000, 0x4BB70000, 0x5C9D0000, 0x65D50000, 0x81640000, 0x905C0000, 0x9B7B0000, 0xA6B40000, 0xB96B0000, 0xC2800000, 0xC98D0000, 0xDE510000, 0xE33D0000 })

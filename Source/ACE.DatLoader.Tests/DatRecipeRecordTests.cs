@@ -1003,9 +1003,9 @@ namespace ACE.DatLoader.Tests
             Assert.IsNotNull(DatRecipeData.Load<DatChargenEdits>(CustomDMRecords.ChargenEditsFile).Templates);
 
             var settlements = DatMapRecipes.LoadSettlementList();
-            Assert.AreEqual(1319, settlements.Regular.Count + settlements.PreserveTextures.Count + settlements.PreserveSurface.Count);
+            Assert.AreEqual(1321, settlements.Regular.Count + settlements.PreserveTextures.Count + settlements.PreserveSurface.Count);
             Assert.AreEqual(25, settlements.PreserveTextures.Count);
-            Assert.AreEqual(114, settlements.PreserveSurface.Count);
+            Assert.AreEqual(120, settlements.PreserveSurface.Count);
         }
 
         [TestMethod]
