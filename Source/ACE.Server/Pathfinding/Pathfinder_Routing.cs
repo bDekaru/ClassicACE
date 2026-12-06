@@ -293,6 +293,7 @@ namespace ACE.Server.Pathfinding
             MergeCornerClusters(query, smoothingFilter, waypoints);
             OffsetCorners(query, smoothingFilter, waypoints);
             SlideLedgeDrops(query, smoothingFilter, new Waypoint(ToVector3(startPt), startRef), waypoints);
+            SteerAroundObstacles(query, smoothingFilter, group, agentSize, waypoints);
 
             for (int i = 0; i < waypoints.Count; i++)
                 waypoints[i] = SnapToFloor(query, waypoints[i]);

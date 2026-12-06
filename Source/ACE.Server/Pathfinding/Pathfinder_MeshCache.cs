@@ -363,6 +363,7 @@ namespace ACE.Server.Pathfinding
             OutdoorTilesBuilt.TryRemove(landblockId, out _);
             Groups.TryRemove(landblockId, out _);
             PlacedDoors.TryRemove(landblockId, out _);
+            PlacedObstacles.TryRemove(landblockId, out _);
             OutdoorBuildFailures.TryRemove(landblockId, out _);
         }
 

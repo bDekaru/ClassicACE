@@ -1375,6 +1375,9 @@ namespace ACE.Server.Entity
             if (wo is Door door && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                 Pathfinder.RegisterDoor(door);
 
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                Pathfinder.RegisterObstacle(wo);
+
             if (wo is Corpse && wo.Level.HasValue)
             {
                 var corpseLimit = PropertyManager.GetLong("corpse_spam_limit").Item;

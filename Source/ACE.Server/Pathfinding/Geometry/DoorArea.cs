@@ -153,13 +153,19 @@ namespace ACE.Server.Pathfinding.Geometry
         /// <summary>
         /// The bounds of a door weenie's closed collision shape, in the door's own frame. Null if it has none.
         /// </summary>
-        private static (Vector3 Min, Vector3 Max)? GetShapeBounds(Weenie weenie)
+        private static (Vector3 Min, Vector3 Max)? GetShapeBounds(Weenie weenie) =>
+            GetShapeBounds(weenie.GetProperty(PropertyDataId.Setup) ?? 0, (float)(weenie.GetProperty(PropertyFloat.DefaultScale) ?? 1.0));
+
+        /// <summary>
+        /// The bounds of a model's collision shape at a scale, in the object's own frame. Null if it has none.
+        /// </summary>
+        public static (Vector3 Min, Vector3 Max)? GetShapeBounds(uint setupId, float scale)
         {
-            var obj = PhysicsObj.makeObject(weenie.GetProperty(PropertyDataId.Setup) ?? 0, 0, false);
+            var obj = PhysicsObj.makeObject(setupId, 0, false);
             if (obj?.PartArray == null)
                 return null;
 
-            obj.SetScaleStatic((float)(weenie.GetProperty(PropertyFloat.DefaultScale) ?? 1.0));
+            obj.SetScaleStatic(scale);
             obj.set_initial_frame(new AFrame());
 
             var points = MeshGeometryCollector.GetCollisionPolygons(obj, Vector3.Zero, false).SelectMany(polygon => polygon).ToList();
