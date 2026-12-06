@@ -214,7 +214,7 @@ namespace ACE.Server.WorldObjects
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                UpdateDefenseCapBonus();
+                UpdateComponentBurnRateMod();
 
                 if (UsesPathfinding && Location != null && Location.Indoors)
                     Pathfinder.TryLoadMesh(Location);

@@ -225,12 +225,6 @@ namespace ACE.Entity.Enum.Properties
         // CustomDM
         LeyLineTriggerChance           = 10001,
         HotspotImmunityTimestamp       = 10002,
-        [AssessmentProperty]
-        MeleeDefenseCap                = 10003,
-        [AssessmentProperty]
-        MissileDefenseCap              = 10004,
-        [AssessmentProperty]
-        MagicDefenseCap                = 10005,
         VendorRestockInterval          = 10006,
         VendorStockTimeToRot           = 10007,
         [AssessmentProperty]

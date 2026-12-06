@@ -683,6 +683,7 @@ namespace ACE.Entity.Enum.Properties
         TinkerWorkmanshipOverride                = 10028,
         VendorSalvageWorkmanship                 = 10029,
         VendorSalvageBasePrice                   = 10030,
+        ArmorCategory                            = 10031,
     }
 
     public static class PropertyIntExtensions
@@ -836,6 +837,9 @@ namespace ACE.Entity.Enum.Properties
 
                 //case PropertyInt.TypeOfAlteration:
                 //    return System.Enum.GetName(typeof(SkillAlterationType), value);
+
+                case PropertyInt.ArmorCategory:
+                    return System.Enum.GetName(typeof(ArmorCategory), value);
             }
 
             return null;

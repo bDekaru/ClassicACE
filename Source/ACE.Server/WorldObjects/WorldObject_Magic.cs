@@ -105,14 +105,14 @@ namespace ACE.Server.WorldObjects
         /// based upon the caster's magic skill vs target's magic defense skill
         /// </summary>
         /// <returns>TRUE if spell is resisted</returns>
-        public static bool MagicDefenseCheck(uint casterMagicSkill, uint targetMagicDefenseSkill, out float resistChance, float magicDefenseCapBonus = 0.0f)
+        public static bool MagicDefenseCheck(uint casterMagicSkill, uint targetMagicDefenseSkill, out float resistChance, float maxResistChance = 0.90f)
         {
             // uses regular 0.03 factor, and not magic casting 0.07 factor
             var chance = 1.0 - SkillCheck.GetSkillChance((int)casterMagicSkill, (int)targetMagicDefenseSkill);
             var rng = ThreadSafeRandom.Next(0.0f, 1.0f);
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                chance = Math.Min(chance, 0.90f + (magicDefenseCapBonus * 0.01f));
+                chance = Math.Min(chance, maxResistChance);
 
             resistChance = (float)chance;
             return chance > rng;
@@ -192,7 +192,7 @@ namespace ACE.Server.WorldObjects
             var targetPlayer = target as Player;
 
             //Console.WriteLine($"{target.Name}.ResistSpell({Name}, {spell.Name}): magicSkill: {magicSkill}, difficulty: {difficulty}");
-            bool resisted = MagicDefenseCheck(magicSkill, difficulty, out float resistChance, targetPlayer != null ? (float)targetPlayer.CachedMagicDefenseCapBonus : 5.0f);
+            bool resisted = MagicDefenseCheck(magicSkill, difficulty, out float resistChance, targetPlayer != null ? 0.90f : 0.95f);
 
             if (targetCreature.Invincible)
                 resisted = true;

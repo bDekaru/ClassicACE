@@ -1,5 +1,4 @@
 using System;
-using System.Numerics;
 
 using Microsoft.Extensions.Logging;
 
@@ -150,11 +149,11 @@ namespace ACE.Server.Factories
             // CustomDM's armor script rolls the difficulty, the attribute it gates on depends on the armor's weight.
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && wo.WieldRequirements == WieldRequirement.Attrib && !roll.IsClothArmor)
             {
-                var meleeCapPerSlot = (wo.MeleeDefenseCap ?? 0) / Math.Max(1, BitOperations.PopCount((uint)(wo.ClothingPriority ?? 0)));
+                var armorCategory = wo.ArmorCategory ?? ArmorCategory.None;
 
-                wo.WieldSkillType = (int)(meleeCapPerSlot < 0 ? PropertyAttribute.Strength : PropertyAttribute.Coordination);
+                wo.WieldSkillType = (int)(armorCategory >= ArmorCategory.Medium ? PropertyAttribute.Strength : PropertyAttribute.Coordination);
 
-                if (meleeCapPerSlot <= -2) // heavy armor also requires Endurance
+                if (armorCategory == ArmorCategory.Heavy) // heavy armor also requires Endurance
                 {
                     wo.WieldRequirements2 = WieldRequirement.Attrib;
                     wo.WieldSkillType2 = (int)PropertyAttribute.Endurance;

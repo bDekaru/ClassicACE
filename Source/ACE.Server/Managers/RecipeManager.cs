@@ -1886,18 +1886,6 @@ namespace ACE.Server.Managers
                             target.ResistanceModifierType = target.W_DamageType;
                     }
                     break;
-                case 0x38000101: // Satin
-                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                    {
-                        skipMutateScript = true;
-
-                        target.MeleeDefenseCap *= 0.5f;
-                        target.MissileDefenseCap *= 0.5f;
-
-                        target.NumTimesTinkered++;
-                        result = true;
-                    }
-                    break;
                 case 0x3800004B: // Green Garnet
                     if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                     {

@@ -45,7 +45,6 @@ namespace ACE.Server.Managers
                 switch ((WeenieClassName)source.WeenieClassId)
                 {
                     case WeenieClassName.W_MATERIALAMBER_CLASS:
-                    case WeenieClassName.W_MATERIALSATIN_CLASS:
                     case WeenieClassName.W_MATERIALTIGEREYE_CLASS:
                     case WeenieClassName.W_MATERIALPYREAL_CLASS:
                     case WeenieClassName.W_MATERIALSILVER_CLASS:
@@ -726,7 +725,6 @@ namespace ACE.Server.Managers
             { WeenieClassName.W_LUMINOUSAMBEROFTHE50THTIERPARAGON_CLASS,   8750 },
 
             { WeenieClassName.W_MATERIALDIAMOND_CLASS,                    10403 },
-            { WeenieClassName.W_MATERIALSATIN_CLASS,                      10404 },
             { WeenieClassName.W_MATERIALTIGEREYE_CLASS,                   10405 },
             { WeenieClassName.W_MATERIALPYREAL_CLASS,                     10406 },
             { WeenieClassName.W_MATERIALAMBER_CLASS,                      10407 },

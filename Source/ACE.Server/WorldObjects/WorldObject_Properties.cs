@@ -3425,24 +3425,6 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public int? VendorShopCreateListStackSize;
 
-        public double? MeleeDefenseCap
-        {
-            get => GetProperty(PropertyFloat.MeleeDefenseCap);
-            set { if (!value.HasValue) RemoveProperty(PropertyFloat.MeleeDefenseCap); else SetProperty(PropertyFloat.MeleeDefenseCap, value.Value); }
-        }
-
-        public double? MissileDefenseCap
-        {
-            get => GetProperty(PropertyFloat.MissileDefenseCap);
-            set { if (!value.HasValue) RemoveProperty(PropertyFloat.MissileDefenseCap); else SetProperty(PropertyFloat.MissileDefenseCap, value.Value); }
-        }
-
-        public double? MagicDefenseCap
-        {
-            get => GetProperty(PropertyFloat.MagicDefenseCap);
-            set { if (!value.HasValue) RemoveProperty(PropertyFloat.MagicDefenseCap); else SetProperty(PropertyFloat.MagicDefenseCap, value.Value); }
-        }
-
         public double? ComponentBurnRateMod
         {
             get => GetProperty(PropertyFloat.ComponentBurnRateMod);
@@ -3626,6 +3608,12 @@ namespace ACE.Server.WorldObjects
         {
             get => GetProperty(PropertyBool.BlockSpellExtraction) ?? false;
             set { if (!value) RemoveProperty(PropertyBool.BlockSpellExtraction); else SetProperty(PropertyBool.BlockSpellExtraction, value); }
+        }
+
+        public ArmorCategory? ArmorCategory
+        {
+            get => (ArmorCategory?)GetProperty(PropertyInt.ArmorCategory);
+            set { if (!value.HasValue) RemoveProperty(PropertyInt.ArmorCategory); else SetProperty(PropertyInt.ArmorCategory, (int)value.Value); }
         }
     }
 }

@@ -35,7 +35,6 @@ namespace ACE.Server.Factories.Tables.Wcids
             ( WeenieClassName.materialwool,             1.00f ), // Armor Cold Resist + 1.0
             ( WeenieClassName.materialreedsharkhide,    1.00f ), // Armor Lightning Resist + 1.0
             ( WeenieClassName.materialarmoredillohide,  1.00f ), // Armor Acid Resist + 1.0
-            ( WeenieClassName.materialsatin,            1.00f ), // Armor Max Evasion Penalty - 50%
             ( WeenieClassName.materialdiamond,          1.00f ), // Shield Block Chance + 5%
 
             ( WeenieClassName.materialiron,             1.00f ), // Weapon Damage + 4 for regular weapons and + 2 for multi-strike weapons
@@ -92,6 +91,7 @@ namespace ACE.Server.Factories.Tables.Wcids
             //( WeenieClassName.materialyellowgarnet,     1.00f ), // Unused
             //( WeenieClassName.materialwhitejade,        1.00f ), // Unused
             //( WeenieClassName.materialobsidian,         1.00f ), // Unused
+            //( WeenieClassName.materialsatin,            1.00f ), // Unused
         };
 
         public static WeenieClassName Roll(TreasureDeath profile)
@@ -127,7 +127,6 @@ namespace ACE.Server.Factories.Tables.Wcids
             { WeenieClassName.materialwool,             1.25f }, // Armor Cold Resist + 1.0
             { WeenieClassName.materialreedsharkhide,    1.25f }, // Armor Lightning Resist + 1.0
             { WeenieClassName.materialarmoredillohide,  1.25f }, // Armor Acid Resist + 1.0
-            { WeenieClassName.materialsatin,            1.50f }, // Armor Max Evasion Penalty - 50%
             { WeenieClassName.materialdiamond,          1.50f }, // Shield Block Chance + 5%
 
             { WeenieClassName.materialiron,             2.00f }, // Weapon Damage + 4 for regular weapons and + 2 for multi-strike weapons
@@ -184,6 +183,7 @@ namespace ACE.Server.Factories.Tables.Wcids
             //{ WeenieClassName.materialyellowgarnet,     1.00f }, // Unused
             //{ WeenieClassName.materialwhitejade,        1.00f }, // Unused
             //{ WeenieClassName.materialobsidian,         1.00f }, // Unused
+            //{ WeenieClassName.materialsatin,            1.50f }, // Unused
         };
 
         public static float GetValueMod(uint wcid)
