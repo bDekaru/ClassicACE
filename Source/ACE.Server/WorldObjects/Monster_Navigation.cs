@@ -185,6 +185,7 @@ namespace ACE.Server.WorldObjects
                         if (IsRouting)
                         {
                             PendingContinueRoute = true;
+                            CourseReplanCount = 0; // the leg got somewhere
                             return;
                         }
                         return;
@@ -568,6 +569,11 @@ namespace ACE.Server.WorldObjects
                 ContinueRoute();
             else if (ShouldReplanRoute())
                 ReplanRoute(); // the target moved away from where the route leads
+            else if (IsRouteOffCourse())
+            {
+                CourseReplanCount++;
+                ReplanRoute();
+            }
         }
 
         /// <summary>
@@ -1066,6 +1072,30 @@ namespace ACE.Server.WorldObjects
         private const double RouteReplanMinInterval = 5.0;
 
         /// <summary>
+        /// Where the move to RoutePositionTarget started: a creature pushed this far from the leg is off its route (see
+        /// IsRouteOffCourse). Walking past a corner takes it about 1 m off.
+        /// </summary>
+        private Position RouteLegStart;
+        private const float RouteOffCourseDistance = 2.5f;
+
+        /// <summary>
+        /// A route is planned again for being off course, or for an object in the way, no more often than this, in
+        /// seconds, and MaxCourseReplans times in a row without a leg getting anywhere. Creatures pushing each other,
+        /// then, can't keep a pack planning routes.
+        /// </summary>
+        private const double RouteCourseReplanMinInterval = 1.0;
+        private const int MaxCourseReplans = 3;
+        private int CourseReplanCount = 0;
+
+        /// <summary>
+        /// How often the legs ahead are checked against the objects in the way, in seconds (the check runs on the
+        /// tick of every routing creature).
+        /// </summary>
+        private const double RouteObstacleCheckInterval = 0.5;
+        private const double RouteObstacleReplanMinInterval = 2.0;
+        private double LastObstacleCheckTime = 0;
+
+        /// <summary>
         /// The longest a planned route that falls short of the target (e.g. while outdoor tiles ahead are still
         /// loading) is planned again on reaching its end, before routing gives up.
         /// </summary>
@@ -1332,8 +1362,48 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
-        /// Plans the route again towards the attack target's current location. If no route is found the current one is
-        /// kept, e.g. while the target stands somewhere off the mesh for a moment.
+        /// True if the creature has been pushed off the leg it is walking, or an object has moved into the leg or the
+        /// next one: the route is planned again from where it stands. The distance check goes first, as it is cheap.
+        /// </summary>
+        private bool IsRouteOffCourse()
+        {
+            if (CourseReplanCount >= MaxCourseReplans || RoutePositionTarget == null || RouteLegStart == null || (RouteDestination == null && (AttackTarget == null || AttackTarget != RouteAttackTarget)))
+                return false;
+
+            // a ledge drop or jump has its own course; one in the air (knocked off a ledge too) plans from where it lands
+            if (IsLedgeDropping || IsRouteSteppingOut || IsRouteJumping || RoutePosition.GetLink(RoutePositionTarget) == RouteLink.Jump || !PhysicsObj.TransientState.HasFlag(Physics.TransientStateFlags.OnWalkable))
+                return false;
+
+            if (PendingEndRoute || PendingRetryRoute || PendingContinueRoute || !CanPlanRouteThisTick)
+                return false;
+
+            var now = Time.GetUnixTime();
+            if (now - LastRouteTime < RouteCourseReplanMinInterval)
+                return false;
+
+            // the leg from where it started to the waypoint, relative to the creature
+            var start = Location.GetOffset(RouteLegStart);
+            var leg = Location.GetOffset(RoutePositionTarget) - start;
+            var along = leg.LengthSquared() < 0.0001f ? 0f : Math.Clamp(-Vector3.Dot(start, leg) / leg.LengthSquared(), 0f, 1f);
+            if ((start + leg * along).LengthSquared() > RouteOffCourseDistance * RouteOffCourseDistance)
+                return true;
+
+            // a leg the planner can't bend round an object stays blocked: it is planned again slowly, not each second
+            if (now - LastRouteTime < RouteObstacleReplanMinInterval || now - LastObstacleCheckTime < RouteObstacleCheckInterval)
+                return false;
+
+            LastObstacleCheckTime = now;
+
+            var agentSize = GetPathfindingAgentSize();
+
+            // the next leg is not checked from a link's start: it is a drop or a jump, not walked
+            return Pathfinder.IsLegBlockedByObstacle(Location, RoutePositionTarget, agentSize) ||
+                (RoutePosition.GetLink(RoutePositionTarget) == RouteLink.None && CurrentRouteIndex < CurrentRoute.Count && Pathfinder.IsLegBlockedByObstacle(RoutePositionTarget, CurrentRoute[CurrentRouteIndex], agentSize));
+        }
+
+        /// <summary>
+        /// Plans the route again towards the route's goal from here. If no route is found the current one is kept, e.g.
+        /// while the target stands somewhere off the mesh for a moment.
         /// </summary>
         private void ReplanRoute()
         {
@@ -1341,13 +1411,17 @@ namespace ACE.Server.WorldObjects
                 Console.WriteLine($"{Name} ({Guid}).ReplanRoute()");
 
             LastRouteTime = Time.GetUnixTime();
-            RoutePlannedTargetLocation = new Position(AttackTarget.Location);
+            if (RouteDestination == null)
+                RoutePlannedTargetLocation = new Position(AttackTarget.Location);
 
             var route = PlanRoute(out var reachesTarget);
             if (route == null || route.Count == 0)
                 return;
 
             AdoptRoute(route, reachesTarget);
+
+            // the creature is on a move to a waypoint of the old route: ContinueRoute waits for it to end
+            CancelPendingMovement();
         }
 
         /// <summary>
@@ -1398,6 +1472,7 @@ namespace ACE.Server.WorldObjects
             RoutePlannedTargetLocation = toDestination ? null : new Position(AttackTarget.Location);
 
             PartialRouteReplanCount = 0;
+            CourseReplanCount = 0;
             var route = PlanRoute(out var reachesTarget);
             if (route == null || route.Count == 0)
             {
@@ -1538,6 +1613,7 @@ namespace ACE.Server.WorldObjects
             if (RoutePosition.GetLink(RoutePositionTarget) == RouteLink.Jump && !ApproachTakeoff(out radius, out walkToTakeoff))
                 return;
 
+            RouteLegStart = new Position(Location);
             MoveTo(RoutePositionTarget, radius, 1.0f, false, useSpheres: false, walk: IsRouteWalking || IsLedgeDropping || walkToTakeoff, interruptAnimations: true);
         }
 
@@ -1711,6 +1787,7 @@ namespace ACE.Server.WorldObjects
             LastRouteStartAttemptWasNullRoute = false;
             RoutePlannedTargetLocation = null;
             RouteReachesTarget = false;
+            RouteLegStart = null;
             PartialRouteReplanCount = 0;
         }
 

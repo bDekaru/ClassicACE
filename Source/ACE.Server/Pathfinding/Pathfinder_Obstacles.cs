@@ -220,6 +220,45 @@ namespace ACE.Server.Pathfinding
             return spots;
         }
 
+        /// <summary>
+        /// True if the leg from one position to another goes through an object's clearance with neither end inside it:
+        /// an object has moved in since the route was planned (SteerAroundObstacles bends such a leg round it). A leg that
+        /// starts or ends in a clearance is not counted, as routes keep those. Positions on different meshes are not checked.
+        /// </summary>
+        public static bool IsLegBlockedByObstacle(Position from, Position to, AgentSize agentSize)
+        {
+            if (PlacedObstacles.IsEmpty)
+                return false;
+
+            try
+            {
+                var group = GetGroupKey(from);
+                if (group.IsNone || !GetGroupKey(to).Equals(group))
+                    return false;
+
+                var (a, b) = (ToVector3(ToMeshPoint(from.Cell, from.Pos, group.IsOutdoor)), ToVector3(ToMeshPoint(to.Cell, to.Pos, group.IsOutdoor)));
+                var radius = GetAgentRadius(agentSize);
+                var spots = GetObstacleSpots(group, a, b, radius, agentSize);
+                if (spots == null)
+                    return false;
+
+                var end = new Vector2(b.X - a.X, b.Z - a.Z);
+                foreach (var spot in spots)
+                {
+                    if (ObstacleDetour.Crosses(Vector2.Zero, end, GetObstacleOutline(spot, radius), out _))
+                        return true;
+                }
+
+                return false;
+            }
+            catch (Exception e)
+            {
+                // creatures check from their ticks: the route as it is stands
+                log.LogError($"Pathfinder: failed to check a leg against objects: {e}");
+                return false;
+            }
+        }
+
         private static IEnumerable<uint> GetObstacleLandblocks(MeshGroupKey group, Vector2 low, Vector2 high)
         {
             if (!group.IsOutdoor)
