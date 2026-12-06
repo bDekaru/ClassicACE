@@ -1,9 +1,11 @@
 using ACE.Entity;
+using ACE.Entity.Enum;
 using ACE.Server.Entity;
 using ACE.Server.Managers;
 using ACE.Server.Pathfinding.Geometry;
 using DotRecast.Core.Numerics;
 using DotRecast.Detour;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -67,6 +69,22 @@ namespace ACE.Server.Pathfinding
                 AddTriangle(a - side, a + side, b + side);
                 AddTriangle(a - side, b + side, b - side);
             }
+
+            /// <summary>
+            /// A flat convex polygon (x east, z north) at a height, as a fan round the average of its points.
+            /// </summary>
+            public void AddFan(Vector2[] outline, float height)
+            {
+                var middle = Vector2.Zero;
+                foreach (var point in outline)
+                    middle += point / outline.Length;
+
+                for (var i = 0; i < outline.Length; i++)
+                {
+                    var next = outline[(i + 1) % outline.Length];
+                    AddTriangle(new Vector3(middle.X, height, middle.Y), new Vector3(outline[i].X, height, outline[i].Y), new Vector3(next.X, height, next.Y));
+                }
+            }
         }
 
         /// <summary>
@@ -81,11 +99,13 @@ namespace ACE.Server.Pathfinding
         /// colour per line. Null if the position's own mesh isn't loaded (it is then requested). loading counts the other
         /// meshes within the radius left out while they are built, unloadedTiles the landblocks that aren't loaded.
         /// </summary>
-        public static string ExportMeshAround(Position location, AgentSize agentSize, float radius, out int polyCount, out int loading, out int unloadedTiles)
+        public static string ExportMeshAround(Position location, AgentSize agentSize, float radius, out int polyCount, out int loading, out int unloadedTiles, out int steeredObjects, out int ignoredObjects)
         {
             polyCount = 0;
             loading = 0;
             unloadedTiles = 0;
+            steeredObjects = 0;
+            ignoredObjects = 0;
 
             // .x axes are Recast's: x east, y up, z north
             var meshes = new Dictionary<string, ExportMesh>
@@ -103,7 +123,10 @@ namespace ACE.Server.Pathfinding
                 { "dropedges", new ExportMesh(0xE0FF0000) }, // red
                 { "drops", new ExportMesh(0xE0FF40A0) }, // pink
                 { "jumps", new ExportMesh(0xE000FFFF) }, // cyan
-                { "flights", new ExportMesh(0xE000FF80) } // spring green
+                { "flights", new ExportMesh(0xE000FF80) }, // spring green
+                { "obstacles", new ExportMesh(0x50FF3030) }, // light red
+                { "obstaclebodies", new ExportMesh(0x70C01010) }, // dark red
+                { "obstaclesignored", new ExportMesh(0x50B0B0FF) } // lavender
             };
 
             // the exported vertices are relative to the position, in world coordinates
@@ -123,6 +146,7 @@ namespace ACE.Server.Pathfinding
                 if (lease == null)
                     return null;
 
+                AddExportObstacles(origin, group, agentSize, radius, meshes, out steeredObjects, out ignoredObjects);
                 polyCount += AddExportPolys(lease.Query.GetAttachedNavMesh(), Offset(group), radius, meshes, group.IsOutdoor);
             }
 
@@ -151,6 +175,95 @@ namespace ACE.Server.Pathfinding
             }
 
             return WriteExport(location, meshes);
+        }
+
+        /// <summary>
+        /// The raise of an object's marks over its base: the footprint over the space round it.
+        /// </summary>
+        private const float ExportObstacleRaise = 0.2f;
+
+        /// <summary>
+        /// Draws the registered objects (see RegisterObstacle) that reach within the radius: the space round each one that
+        /// a walker of the agent size can't stand in, which routes are bent round (light red), and the object's own
+        /// footprint (dark red). An object steering leaves alone gets its space in lavender. All of them are listed in
+        /// obstacles.txt, with why. Whether an object is low or high enough to be left alone is judged from the floor at
+        /// its base, as the steering judges it from the floor at the leg.
+        /// </summary>
+        private static void AddExportObstacles(Vector3 origin, MeshGroupKey group, AgentSize agentSize, float radius, Dictionary<string, ExportMesh> meshes, out int steered, out int ignored)
+        {
+            steered = 0;
+            ignored = 0;
+
+            bool ConnectsOutside(MeshGroupKey key) => key.IsOutdoor || TryGetCellGroup(key, out var cellGroup) && cellGroup.ConnectsToOutside;
+
+            var (agentRadius, climb, height) = (GetAgentRadius(agentSize), GetProfile(agentSize).MaxClimb, GetAgentHeight(agentSize));
+            var culture = CultureInfo.InvariantCulture;
+            var listed = new List<(float distance, string line)>();
+            var seen = new HashSet<uint>();
+
+            try
+            {
+                foreach (var obstacles in PlacedObstacles.Values)
+                {
+                    foreach (var (guid, obstacle) in obstacles)
+                    {
+                        // an object that moved landblocks is also in its old one
+                        if (!seen.Add(guid) || !obstacle.Object.TryGetTarget(out var worldObject) || worldObject.CurrentLandblock == null || worldObject.Location == null)
+                            continue;
+
+                        // the objects of the meshes that are drawn: interior and outdoor coordinates overlap, so a dungeon's would land on the terrain
+                        var location = worldObject.Location;
+                        var objectGroup = GetGroupKey(location);
+                        if (objectGroup != group && !(ConnectsOutside(group) && ConnectsOutside(objectGroup)))
+                            continue;
+
+                        var global = ToGlobal(location);
+                        var center = new Vector2(global.X - origin.X, global.Y - origin.Z);
+                        if (center.Length() > radius + obstacle.Reach + agentRadius)
+                            continue;
+
+                        var why = worldObject.PhysicsObj == null ? "no physics object"
+                            : worldObject.PhysicsObj.State.HasFlag(PhysicsState.Ethereal) ? "ethereal"
+                            : obstacle.Top < climb ? "low enough to step onto"
+                            : obstacle.Bottom > height ? "high enough to walk under"
+                            : null;
+
+                        // heights are relative to the exported position, like the polys'
+                        var spot = new ObstacleSpot(obstacle, center, location.Rotation);
+                        meshes[why == null ? "obstacles" : "obstaclesignored"].AddFan(GetObstacleOutline(spot, agentRadius), global.Z - origin.Y + ExportObstacleRaise);
+                        meshes["obstaclebodies"].AddFan(GetObstacleOutline(spot, 0f), global.Z - origin.Y + ExportObstacleRaise * 1.5f);
+
+                        if (why == null)
+                            steered++;
+                        else
+                            ignored++;
+
+                        var size = obstacle.Max - obstacle.Min;
+                        listed.Add((center.Length(), string.Format(culture, "0x{0:X8}\t{1}\t{2}\t{3}\t0x{4:X8} [{5:0.0} {6:0.0} {7:0.0}]\t{8} {9:0.0} x {10:0.0}, {11:0.0} to {12:0.0} high",
+                            guid, worldObject.Name, worldObject.WeenieType, why == null ? "steered round" : "ignored: " + why, location.Cell, location.Pos.X, location.Pos.Y, location.Pos.Z,
+                            obstacle.Round ? "circle" : "box", size.X, size.Y, obstacle.Bottom, obstacle.Top)));
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                // objects change on the world thread: the overlay shows what it got, the rest of the export stands
+                log.LogError($"Pathfinder: failed to export the objects: {e}");
+            }
+
+            var text = new StringBuilder();
+            text.AppendLine(string.Format(culture, "guid\tname\ttype\tsteering ({0} agent, radius {1:0.00}, climbs {2:0.00}, height {3:0.00})\tposition\tfootprint", agentSize, agentRadius, climb, height));
+            foreach (var (_, line) in listed.OrderBy(entry => entry.distance))
+                text.AppendLine(line);
+
+            File.WriteAllText(Path.Combine(GetExportDirectory(), "obstacles.txt"), text.ToString());
+        }
+
+        private static string GetExportDirectory()
+        {
+            var directory = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Pathfinding", "Export");
+            Directory.CreateDirectory(directory);
+            return directory;
         }
 
         private static IEnumerable<int> GetExportBlocks(float center, float radius)
@@ -372,8 +485,7 @@ namespace ACE.Server.Pathfinding
         private static string WriteExport(Position location, Dictionary<string, ExportMesh> meshes)
         {
             var culture = CultureInfo.InvariantCulture;
-            var directory = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location), "Pathfinding", "Export");
-            Directory.CreateDirectory(directory);
+            var directory = GetExportDirectory();
 
             // map coordinates, as the client shows them
             var global = ToGlobal(location);

@@ -4748,7 +4748,7 @@ namespace ACE.Server.Command.Handlers
             try
             {
                 var location = session.Player.Location;
-                var manifest = Pathfinder.ExportMeshAround(location, agentSize, radius, out var polyCount, out var loadingTiles, out var unloadedTiles);
+                var manifest = Pathfinder.ExportMeshAround(location, agentSize, radius, out var polyCount, out var loadingTiles, out var unloadedTiles, out var steeredObjects, out var ignoredObjects);
 
                 if (manifest == null)
                 {
@@ -4764,6 +4764,7 @@ namespace ACE.Server.Command.Handlers
 
                 CommandHandlerHelper.WriteOutputInfo(session, $"Navmesh export: {manifest}", ChatMessageType.Broadcast);
                 CommandHandlerHelper.WriteOutputInfo(session, $"Navmesh summary: {polyCount} {agentSize} polys within {radius:0}m{missing}.", ChatMessageType.Broadcast);
+                CommandHandlerHelper.WriteOutputInfo(session, $"Objects: {steeredObjects} steered round, {ignoredObjects} ignored; listed in {System.IO.Path.Combine(System.IO.Path.GetDirectoryName(manifest), "obstacles.txt")}", ChatMessageType.Broadcast);
             }
             catch (Exception e) when (e is System.IO.IOException || e is UnauthorizedAccessException)
             {
