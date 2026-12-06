@@ -148,8 +148,20 @@ namespace ACE.Server.Pathfinding.Geometry
                     TerrainPinch.Open(solid, bcfg.cfg, settings, geometry.Pinches);
                 }
 
-                var result = new RcBuilder().Build(context, bcfg.tileX, bcfg.tileZ, geom, bcfg.cfg, solid, true);
-                RepairDetailHeights(result, bcfg.cfg, name);
+                var config = bcfg.cfg;
+                var result = new RcBuilder().Build(context, bcfg.tileX, bcfg.tileZ, geom, config, solid, true);
+
+                // a watershed region can be so thin that Recast cannot triangulate its outline and leaves a gap with walls
+                // around it; layer partitioning has no such case, and only the tiles that hit it are built with it
+                if (config.Partition != RcPartitionType.LAYERS.Value && recastMessages.Exists(message => message.Contains("Bad triangulation")))
+                {
+                    recastMessages.RemoveAll(message => message.Contains("Bad triangulation"));
+                    config = CreateConfig(settings, config.UseTiles, config.TileSizeX, config.BorderSize, config.DetailSampleMaxError, RcPartition.LAYERS);
+                    result = new RcBuilder().Build(context, bcfg.tileX, bcfg.tileZ, geom, config, solid, true);
+                    recastMessages.Add("built with layer partitioning, as watershed could not triangulate a region");
+                }
+
+                RepairDetailHeights(result, config, name);
                 return result;
             }
             finally
@@ -239,11 +251,11 @@ namespace ACE.Server.Pathfinding.Geometry
         /// The Recast config for a build: a single mesh over all of the geometry, or one tile of a tiled mesh. It has no
         /// agent radius or filters, as RunBuild applies them itself.
         /// </summary>
-        private static RcConfig CreateConfig(MeshBuildSettings settings, bool useTiles = false, int tileCells = 0, int borderSize = 0, float? detailSampleMaxError = null)
+        private static RcConfig CreateConfig(MeshBuildSettings settings, bool useTiles = false, int tileCells = 0, int borderSize = 0, float? detailSampleMaxError = null, RcPartition? partitioning = null)
         {
             return new RcConfig(
                 useTiles, tileCells, tileCells, borderSize,
-                settings.Partitioning,
+                partitioning ?? settings.Partitioning,
                 settings.CellSize, settings.CellHeight,
                 settings.AgentMaxSlope, settings.AgentHeight, 0f, settings.AgentMaxClimb,
                 settings.MinRegionArea, settings.MergedRegionArea,
