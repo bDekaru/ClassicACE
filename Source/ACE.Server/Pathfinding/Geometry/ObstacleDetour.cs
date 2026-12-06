@@ -63,6 +63,28 @@ namespace ACE.Server.Pathfinding.Geometry
         /// </summary>
         public static bool Crosses(Vector2 a, Vector2 b, Vector2[] outline, out float enter) => Clip(a, b, outline, out enter, out _, out _, out _);
 
+        /// <summary>
+        /// True if any part of the leg from a to b is inside the outline, ends included.
+        /// </summary>
+        public static bool Overlaps(Vector2 a, Vector2 b, Vector2[] outline) => TryClip(a, b, outline, out var enter, out var exit, out _, out _) && exit > enter;
+
+        /// <summary>
+        /// Where to step out of an outline a point is inside: the nearest point on its edge, a little outside.
+        /// </summary>
+        public static Vector2 GetExitPoint(Vector2 point, Vector2[] outline)
+        {
+            var (nearest, distance) = (0, float.MinValue);
+            for (var i = 0; i < outline.Length; i++)
+            {
+                var side = GetOutside(outline, i, point) - Tolerance;
+                if (side > distance)
+                    (nearest, distance) = (i, side);
+            }
+
+            var edge = outline[(nearest + 1) % outline.Length] - outline[nearest];
+            return point + Vector2.Normalize(new Vector2(edge.Y, -edge.X)) * (-distance + 2f * Tolerance);
+        }
+
         public static bool Contains(Vector2 point, Vector2[] outline)
         {
             for (var i = 0; i < outline.Length; i++)
@@ -164,7 +186,15 @@ namespace ACE.Server.Pathfinding.Geometry
         /// The part of the leg inside the outline (shrunk by Tolerance): where it goes in and out, as fractions of the
         /// leg, and through which edges (-1 where an end is inside). True if the leg goes in and out.
         /// </summary>
-        private static bool Clip(Vector2 a, Vector2 b, Vector2[] outline, out float enter, out float exit, out int enterEdge, out int exitEdge)
+        private static bool Clip(Vector2 a, Vector2 b, Vector2[] outline, out float enter, out float exit, out int enterEdge, out int exitEdge) =>
+            TryClip(a, b, outline, out enter, out exit, out enterEdge, out exitEdge) && enterEdge >= 0 && exitEdge >= 0 && exit > enter;
+
+        /// <summary>
+        /// The clipping behind Clip, for a leg that may start or end inside. False if the leg runs outside and parallel to
+        /// an edge, so it can't be inside; otherwise enter and exit are the part of the leg that is inside, if
+        /// exit > enter.
+        /// </summary>
+        private static bool TryClip(Vector2 a, Vector2 b, Vector2[] outline, out float enter, out float exit, out int enterEdge, out int exitEdge)
         {
             (enter, exit, enterEdge, exitEdge) = (0f, 1f, -1, -1);
 
@@ -191,7 +221,7 @@ namespace ACE.Server.Pathfinding.Geometry
                     (exit, exitEdge) = (at, i);
             }
 
-            return enterEdge >= 0 && exitEdge >= 0 && exit > enter;
+            return true;
         }
     }
 }

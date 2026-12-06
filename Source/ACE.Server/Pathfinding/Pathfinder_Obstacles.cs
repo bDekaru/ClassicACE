@@ -35,6 +35,12 @@ namespace ACE.Server.Pathfinding
         private const float ObstacleSnapTolerance = 0.5f;
 
         /// <summary>
+        /// How close to an object a leg that starts in its clearance (see GetObstacleBend) must pass to be bent. The
+        /// walker's body is smaller than its mesh's agent radius, so one that stands near an object is not in it.
+        /// </summary>
+        private const float ObstacleStartMargin = 0.25f;
+
+        /// <summary>
         /// The most bends one route gets. Objects standing side by side can have one leg bend round each in turn.
         /// </summary>
         private const int MaxObstacleBends = 16;
@@ -236,7 +242,8 @@ namespace ACE.Server.Pathfinding
         /// Bends each leg of a route that goes within the walker's radius of a registered object round it, on the side
         /// that is shorter and has room: the bend's points are on the mesh and the legs to and from them stay on it. A
         /// leg stays as it is if no side has room (an object filling a doorway, as before), and so does an object a leg
-        /// starts or ends within the radius of: the route's walker is next to it already, or goes there. A ledge drop's
+        /// ends within the radius of: the route's walker goes there. A leg that starts within the radius, beside the
+        /// object, and heads for it first steps out of that clearance (see TryPlaceBypassFromInside). A ledge drop's
         /// own leg is never bent.
         /// </summary>
         private static void SteerAroundObstacles(DtNavMeshQuery query, IDtQueryFilter filter, MeshGroupKey group, AgentSize agentSize, List<Waypoint> waypoints)
@@ -289,12 +296,28 @@ namespace ACE.Server.Pathfinding
             foreach (var spot in spots)
             {
                 var outline = GetObstacleOutline(spot, radius);
-                if (ObstacleDetour.Crosses(a, b, outline, out var enter))
+                if (ObstacleDetour.Contains(a, outline))
+                {
+                    // a walker that starts in the clearance, beside the object (not in it), and heads for it (not the
+                    // short leg out of the clearance that this bends it to)
+                    if (Vector2.Dot(b, spot.Center) > 0f && !ObstacleDetour.Contains(a, GetObstacleOutline(spot, 0f)) && ObstacleDetour.Overlaps(a, b, GetObstacleOutline(spot, ObstacleStartMargin)))
+                        hits.Add((0f, outline, spot));
+                }
+                else if (ObstacleDetour.Crosses(a, b, outline, out var enter))
                     hits.Add((enter, outline, spot));
             }
 
             foreach (var (_, outline, spot) in hits.OrderBy(hit => hit.enter))
             {
+                if (ObstacleDetour.Contains(a, outline))
+                {
+                    // first out of the clearance, then round the object as from outside it
+                    if (TryPlaceBypassFromInside(query, filter, from, to, a, b, spot, outline, radius, out var outPoints))
+                        return outPoints;
+
+                    continue;
+                }
+
                 // a leg that starts or ends in the clearance bends round the outline itself
                 var bend = GetObstacleOutline(spot, radius + ObstacleClearance);
                 if (ObstacleDetour.Contains(a, bend) || ObstacleDetour.Contains(b, bend))
@@ -308,6 +331,38 @@ namespace ACE.Server.Pathfinding
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// A bypass for a leg that starts in an object's clearance and heads for the object: a point just outside the
+        /// clearance, nearest the start, then the way round from there. A leg that ends in the clearance stays as it is,
+        /// as the walker goes there.
+        /// </summary>
+        private static bool TryPlaceBypassFromInside(DtNavMeshQuery query, IDtQueryFilter filter, Waypoint from, Waypoint to, Vector2 a, Vector2 b, ObstacleSpot spot, Vector2[] outline, float radius, out List<Waypoint> points)
+        {
+            points = null;
+            if (ObstacleDetour.Contains(b, outline))
+                return false;
+
+            var bend = GetObstacleOutline(spot, radius + ObstacleClearance);
+            if (ObstacleDetour.Contains(b, bend))
+                bend = outline;
+
+            var exit = ObstacleDetour.GetExitPoint(a, bend);
+            var ways = ObstacleDetour.GetBypasses(exit, b, bend);
+
+            // from the exit point the leg may clear the object without a bend
+            if (ways.Count == 0)
+                ways.Add(new List<Vector2>());
+
+            foreach (var way in ways)
+            {
+                way.Insert(0, exit);
+                if (TryPlaceBypass(query, filter, from, to, way, outline, out points))
+                    return true;
+            }
+
+            return false;
         }
 
         /// <summary>
