@@ -170,7 +170,8 @@ namespace ACE.Server.Physics.Common
 
                     var obj = shadowObj.PhysicsObj;
 
-                    if (obj.Parent != null || obj.Equals(transition.ObjectInfo.Object))
+                    // sight probes have id 0, as do the props built into landblocks: by id alone a probe passes through all of them
+                    if (obj.Parent != null || obj == transition.ObjectInfo.Object || obj.ID != 0 && obj.Equals(transition.ObjectInfo.Object))
                         continue;
 
                     // clip through dynamic non-target objects
