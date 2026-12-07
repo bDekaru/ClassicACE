@@ -792,7 +792,8 @@ namespace ACE.Server.Factories
                     else
                     {
                         // crowns, coronets, diadems, etc.
-                        treasureRoll.ArmorType = TreasureArmorType.Cloth;
+                        if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                            treasureRoll.ArmorType = TreasureArmorType.Cloth;
                         MutateArmor(wo, treasureDeath, isMagical, treasureRoll);
                     }
                     break;
@@ -1509,7 +1510,8 @@ namespace ACE.Server.Factories
                 else
                 {
                     // crowns, coronets, diadems, etc.
-                    roll.ArmorType = TreasureArmorType.Cloth;
+                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                        roll.ArmorType = TreasureArmorType.Cloth;
                     MutateArmor(item, profile, isMagical, roll);
                 }
             }

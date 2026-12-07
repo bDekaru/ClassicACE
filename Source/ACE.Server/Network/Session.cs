@@ -379,6 +379,12 @@ namespace ACE.Server.Network
             if (dddDataQueueRateLimiter.GetSecondsToWaitBeforeNextEvent() > 0)
                 return;
 
+            // packets the client hasn't recovered by retransmit before the packet cache is pruned are lost, stalling the patch partway
+            // the last acknowledged packet stays cached, hence > and not >=
+            var maxUnacked = PropertyManager.GetLong("ddd_max_unacked_packets").Item;
+            if (maxUnacked > 0 && Network.UnacknowledgedPacketCount > maxUnacked)
+                return;
+
             // give a few seconds breathing room for BeginDDD pack to be sent and arrive before starting transmission from queue
             if (BeginDDDSentTime != DateTime.MinValue && DateTime.UtcNow < BeginDDDSentTime.AddSeconds(5))
                 return;

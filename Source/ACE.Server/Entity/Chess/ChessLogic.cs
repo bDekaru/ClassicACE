@@ -441,8 +441,8 @@ namespace ACE.Server.Entity.Chess
                 }
             }
 
-            // only check for castling during full board generation or for a single king
-            if (!single || piece.Type == ChessPieceType.King)
+            // castling is a king move, so full board generation lists it once
+            if (piece.Type == ChessPieceType.King)
             {
                 if ((Castling[(int)color] & ChessMoveFlag.KingSideCastle | ChessMoveFlag.QueenSideCastle) != 0)
                 {
@@ -533,13 +533,12 @@ namespace ACE.Server.Entity.Chess
                                 if (!to.IsValid())
                                     break;
 
-                                var toPiece = GetPiece(to);
-                                if (toPiece != null)
-                                {
-                                    if (to.Equals(victim))
-                                        return true;
+                                // the victim square may be empty (castling through an attacked square)
+                                if (to.Equals(victim))
+                                    return true;
+
+                                if (GetPiece(to) != null)
                                     break;
-                                }
                             }
                         }
                     }

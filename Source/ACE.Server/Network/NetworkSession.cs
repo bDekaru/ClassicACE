@@ -74,6 +74,11 @@ namespace ACE.Server.Network
         private const int cachedPacketRetentionTime = 120;
 
         /// <summary>
+        /// Number of packets sent to the client which it has not acknowledged yet
+        /// </summary>
+        public int UnacknowledgedPacketCount => cachedPackets.Count;
+
+        /// <summary>
         /// This is referenced by multiple thread:<para />
         /// [ConnectionListener Thread + 0] WorldManager.ProcessPacket()->SendLoginRequestReject()<para />
         /// [ConnectionListener Thread + 0] WorldManager.ProcessPacket()->Session.ProcessPacket()->NetworkSession.ProcessPacket()->DoRequestForRetransmission()<para />

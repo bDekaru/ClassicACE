@@ -420,6 +420,10 @@ namespace ACE.Server.Entity.Chess
                     var piece = Logic.GetPiece(move.To);
                     var data = new GameMoveData(ChessMoveType.FromTo, move.Color, move.From, move.To);
                     SendOpponentTurn(side.GetPlayer(), opponentGuid, piece, data);
+
+                    // a mated ai side is handled by FinishAiMove() instead
+                    if (Logic.InCheckmate(Logic.Turn, true))
+                        Finish((int)Chess.InverseColor(Logic.Turn));
                 }
             }
         }
@@ -689,12 +693,12 @@ namespace ACE.Server.Entity.Chess
 
         public void SendMoveResponse(Player player, ChessMoveResult result)
         {
-            player.Session.Network.EnqueueSend(new GameEventMoveResponse(player.Session, ChessBoard.Guid, result));
+            player?.Session.Network.EnqueueSend(new GameEventMoveResponse(player.Session, ChessBoard.Guid, result));
         }
 
         public void SendOpponentTurn(Player player, ObjectGuid opponentGuid, BasePiece piece, GameMoveData data)
         {
-            player.Session.Network.EnqueueSend(new GameEventOpponentTurn(player.Session, ChessBoard.Guid, new ChessMoveData(opponentGuid, piece.Guid, data)));
+            player?.Session.Network.EnqueueSend(new GameEventOpponentTurn(player.Session, ChessBoard.Guid, new ChessMoveData(opponentGuid, piece.Guid, data)));
         }
 
         public void SendOpponentStalemate(Player player, ChessColor color, bool stalemate)

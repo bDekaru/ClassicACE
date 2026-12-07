@@ -838,7 +838,19 @@ namespace ACE.Server.Network.Structure
             var woSpellDID = wo.SpellDID;   // prevent recursive lock
             var woProcSpell = wo.ProcSpell;
 
-            foreach (var spellId in wo.Biota.GetKnownSpellsIdsWhere(i => i != woSpellDID && i != woProcSpell, wo.BiotaDatabaseLock))
+            var knownSpellIds = wo.Biota.GetKnownSpellsIdsWhere(i => i != woSpellDID && i != woProcSpell, wo.BiotaDatabaseLock);
+
+            // not retail order: highest level first, then school and name
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && knownSpellIds.Count > 1)
+            {
+                knownSpellIds = knownSpellIds.Select(i => (Id: i, Spell: new Spell(i)))
+                    .OrderByDescending(i => i.Spell.NotFound ? 0 : i.Spell.Level)
+                    .ThenBy(i => i.Spell.NotFound ? MagicSchool.None : i.Spell.School)
+                    .ThenBy(i => i.Spell.NotFound ? "" : i.Spell.Name)
+                    .Select(i => i.Id).ToList();
+            }
+
+            foreach (var spellId in knownSpellIds)
                 SpellBook.Add((uint)spellId);
         }
 
