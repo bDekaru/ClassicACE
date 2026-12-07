@@ -1,7 +1,11 @@
+using System;
+
+using Microsoft.Extensions.Logging;
 
 using ACE.Common;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
+using ACE.Server.Entity.Actions;
 
 namespace ACE.Server.WorldObjects
 {
@@ -42,9 +46,155 @@ namespace ACE.Server.WorldObjects
                         else
                             MissileCombatMeleeRangeMode = true;
                         break;
-                    case 3: TrySwitchToMeleeAttack(); break;
+                    case 3: RequestWeaponSwitch(CombatType.Melee); break;
                 }
             }
+        }
+
+        private void RequestWeaponSwitch(CombatType type)
+        {
+            if (DebugMove)
+                Console.WriteLine($"{Name} ({Guid}).RequestWeaponSwitch({type})");
+
+            if (Activity == MonsterActivity.WeaponSwitch)
+                return;
+
+            RequestActivity(MonsterActivity.WeaponSwitch);
+            WeaponSwitchType = type;
+        }
+
+        /// <summary>
+        /// Puts the current weapon away and wields one of the other kind (WeaponSwitchType). The switch stays the creature's
+        /// activity until the new weapon is in hand.
+        /// </summary>
+        private void CustomDM_SwitchWeapons()
+        {
+            if (!MoveReady())
+                return;
+
+            var toMelee = WeaponSwitchType == CombatType.Melee;
+
+            // 24139 - Invisible Assailant never switches to melee?
+            if (toMelee && (AiAllowedCombatStyle == CombatStyle.StubbornMissile || Visibility))
+            {
+                CustomDM_EndSwitchWeapons();
+                return;
+            }
+
+            if (DebugMove)
+                Console.WriteLine($"{Name} ({Guid}).SwitchWeapons({WeaponSwitchType})");
+
+            CancelPendingMovement();
+
+            BeginActivity(MonsterActivity.WeaponSwitch);
+            SwitchWeaponsStartTime = Timers.RunningTime;
+
+            if (IsDead || (toMelee ? !HasMeleeWeapon : !HasRangedWeapon))
+            {
+                CustomDM_EndSwitchWeapons();
+                return;
+            }
+
+            CurrentAttackType = null;
+
+            WorldObject weapon = toMelee ? GetEquippedMissileWeapon() : GetEquippedMeleeWeapon();
+            WorldObject offHand = toMelee ? GetEquippedAmmo() : GetEquippedShield();
+
+            if (toMelee && weapon == null && offHand == null)
+            {
+                CustomDM_EndSwitchWeapons();
+                return;
+            }
+
+            var actionChain = new ActionChain();
+
+            EnqueueMotion_Force(actionChain, MotionStance.NonCombat, MotionCommand.Ready, (MotionCommand)CurrentMotionState.Stance);
+
+            EnqueueMotion_Force(actionChain, MotionStance.HandCombat, MotionCommand.Ready, MotionCommand.NonCombat);
+
+            actionChain.AddAction(this, () =>
+            {
+                try
+                {
+                    if (IsDead)
+                    {
+                        CustomDM_EndSwitchWeapons();
+                        return;
+                    }
+
+                    foreach (var item in new[] { weapon, offHand })
+                    {
+                        if (item == null)
+                            continue;
+
+                        TryUnwieldObjectWithBroadcasting(item.Guid, out _, out _);
+                        if (!TryAddToInventory(item, 0, false, false))
+                            item.Destroy();
+                    }
+
+                    EquipInventoryItems(true, toMelee, !toMelee, false);
+
+                    var innerChain = new ActionChain();
+
+                    EnqueueMotion_Force(innerChain, MotionStance.NonCombat, MotionCommand.Ready, (MotionCommand)CurrentMotionState.Stance);
+
+                    innerChain.AddAction(this, () =>
+                    {
+                        if (IsDead)
+                        {
+                            CustomDM_EndSwitchWeapons();
+                            return;
+                        }
+
+                        // inlined DoAttackStance() / slightly modified -- do not rely on SetCombatMode() for stance swapping time in 1 action,
+                        // as it doesn't support that anymore
+                        var newStanceTime = SetCombatMode(toMelee ? CombatMode.Melee : CombatMode.Missile);
+
+                        NextMoveTime = NextAttackTime = Timers.RunningTime + newStanceTime;
+
+                        PrevAttackTime = NextMoveTime - (AiUseMagicDelay ?? 3.0f);
+
+                        PhysicsObj.StartTimer();
+
+                        LastWeaponSwitchTime = Time.GetUnixTime();
+
+                        // this is an unfortunate hack to fix the following scenario:
+                        // since this function can be called at any point in time now,
+                        // including when LaunchMissile -> EnqueueMotion is in the middle of an action queue,
+                        // CurrentMotionState.Stance can get reset to the previous combat stance if that happens
+                        var newStance = CurrentMotionState.Stance;
+
+                        var swapChain = new ActionChain();
+                        swapChain.AddDelaySeconds(2.0f);
+                        swapChain.AddAction(this, () => CurrentMotionState.Stance = newStance);
+                        swapChain.EnqueueChain();
+                    });
+                    innerChain.EnqueueChain();
+
+                    TryRouteToTargetOutOfReach();
+
+                    CustomDM_EndSwitchWeapons();
+                }
+                catch (Exception e)
+                {
+                    // the creature does nothing else while switching weapons, so an exception here would leave it waiting for the failsafe
+                    log.LogError($"[CustomDM_Monster_Combat] 0x{Guid.Full:X8} {Name}: failed to switch weapons: {e}");
+
+                    CustomDM_EndSwitchWeapons();
+                }
+            });
+            actionChain.EnqueueChain();
+        }
+
+        private void CustomDM_EndSwitchWeapons()
+        {
+            if (DebugMove)
+                Console.WriteLine($"{Name} ({Guid}).EndSwitchWeapons()");
+
+            CancelPendingMovement();
+
+            FinishActivity(MonsterActivity.WeaponSwitch);
+            WeaponSwitchType = 0;
         }
 
         private bool CustomDM_TryRollSpell()

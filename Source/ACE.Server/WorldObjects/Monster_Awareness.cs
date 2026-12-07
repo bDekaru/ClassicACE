@@ -519,7 +519,8 @@ namespace ACE.Server.WorldObjects
             foreach (var obj in visibleObjs)
             {
                 var nearbyCreature = obj.WeenieObj.WorldObject as Creature;
-                if (nearbyCreature == null || nearbyCreature.IsAwake || !nearbyCreature.Attackable && nearbyCreature.TargetingTactic == TargetingTactic.None)
+                // awake but idle is a creature only making way, which can still be alerted
+                if (nearbyCreature == null || nearbyCreature.IsAwake && nearbyCreature.MonsterState != State.Idle || !nearbyCreature.Attackable && nearbyCreature.TargetingTactic == TargetingTactic.None)
                     continue;
 
                 if ((nearbyCreature.Tolerance & AlertExclude) != 0)

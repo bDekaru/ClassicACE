@@ -82,8 +82,8 @@ namespace ACE.Server.WorldObjects
             //if (DebugMove)
             //    Console.WriteLine($"{Name} ({Guid}).OnMotionDone({motion} {success})");
 
-            if (motion == DesiredEmote)
-                PendingEndEmoting = true;
+            if (motion == DesiredEmote && Activity == MonsterActivity.Emote)
+                ActivityEndRequested = true;
             else if (motion == CurrentAttackMotionCommand)
                 PendingEndAttack = true;
         }
@@ -98,15 +98,10 @@ namespace ACE.Server.WorldObjects
 
             OnMovementStopped();
 
-            // a route home goes on to its next waypoint (see CustomDM_UpdateMoveToHome)
-            if (IsMovingToHome && !IsRouting)
-                PendingEndMoveToHome = true;
-
-            if (IsGrantingPassage)
-                PendingEndGrantPassage = true;
-
-            if (IsWandering)
-                PendingEndWandering = true;
+            // a route home goes on to its next waypoint, and a cancelled walk home is taken up again (see CustomDM_UpdateMoveToHome)
+            if (Activity is MonsterActivity.Wander or MonsterActivity.GrantPassage
+                || Activity == MonsterActivity.MoveHome && !IsRouting && status != WeenieError.ObjectGone)
+                ActivityEndRequested = true;
 
             var wasSteppingOut = IsRouteSteppingOut;
             IsRouteSteppingOut = false;
@@ -155,26 +150,32 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private const double MinMoveToHomeTimeBeforeFighting = 10.0;
 
+        private void CustomDM_TryMoveToHome()
+        {
+            if (Activity == MonsterActivity.MoveHome)
+                return;
+
+            StopCurrentActivity(false);
+
+            RequestActivity(MonsterActivity.MoveHome);
+        }
+
         private void CustomDM_MoveToHome()
         {
             if (!MoveReady(true))
                 return;
 
             // Planning the route home takes route planning time like any other plan (see CanPlanRouteThisTick): without
-            // any left this tick the move home stays pending, and the monster tick tries it again on the next one.
+            // any left this tick the move home stays requested, and the monster tick tries it again on the next one.
             if (UsesPathfinding && !CanPlanRouteThisTick)
                 return;
 
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).MoveToHome()");
 
-            if (IsMovingToHome)
-                return;
-
             CancelPendingMovement();
 
-            IsMoveToHomePending = false;
-            IsMovingToHome = true;
+            BeginActivity(MonsterActivity.MoveHome);
             MoveToHomeStartTime = Time.GetUnixTime();
 
             var prevAttackTarget = AttackTarget;
@@ -211,14 +212,16 @@ namespace ACE.Server.WorldObjects
                 UpdateRoute();
 
                 // the route is over: done, or given up after failing to move
-                if (!IsRouting && IsMovingToHome)
+                if (!IsRouting && Activity == MonsterActivity.MoveHome)
                     MoveToHomeDirectly();
 
                 return;
             }
 
-            if (PendingEndMoveToHome)
+            if (ActivityEndRequested)
                 CustomDM_EndMoveToHome();
+            else if (!HasPendingMovement && MoveReady(true))
+                MoveToHomeDirectly(); // the walk home was cancelled, e.g. by a stun
         }
 
         /// <summary>
@@ -228,7 +231,7 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private bool ShouldStopMovingHomeToFight()
         {
-            if (!IsMovingToHome || AttackTarget == null)
+            if (Activity != MonsterActivity.MoveHome || AttackTarget == null)
                 return false;
 
             if (Time.GetUnixTime() - MoveToHomeStartTime < MinMoveToHomeTimeBeforeFighting)
@@ -242,7 +245,7 @@ namespace ACE.Server.WorldObjects
         /// MinMoveToHomeTimeBeforeFighting of moving home. Attacks then don't give it an attack target or wake it up
         /// (see Player.OnAttackMonster), so only attacks after that make it turn to fight.
         /// </summary>
-        public bool IgnoresAttacksWhileMovingHome => UsesCustomDMAI && IsMovingToHome && Time.GetUnixTime() - MoveToHomeStartTime < MinMoveToHomeTimeBeforeFighting;
+        public bool IgnoresAttacksWhileMovingHome => UsesCustomDMAI && Activity == MonsterActivity.MoveHome && Time.GetUnixTime() - MoveToHomeStartTime < MinMoveToHomeTimeBeforeFighting;
 
         /// <summary>
         /// Stops moving home and stays awake, so the rest of the monster tick takes on the attack target.
@@ -252,19 +255,8 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).StopMovingHomeToFight({AttackTarget?.Name})");
 
-            // no longer moving home first, so cancelling the move doesn't mark the move home as ended
-            IsMovingToHome = false;
-            IsMoveToHomePending = false;
+            DropMoveToHome();
 
-            // a creature woken just to grant passage is now awake to fight
-            AwakeJustToGrantPassage = false;
-
-            if (IsRouting && RouteDestination != null)
-                EndRoute();
-
-            CancelPendingMovement();
-
-            PendingEndMoveToHome = false;
             FailedMovementCount = 0;
             FailedSightCount = 0;
 
@@ -279,38 +271,34 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).EndMoveToHome()");
 
-            PendingEndMoveToHome = false;
-
-            if (IsRouting && RouteDestination != null)
-                EndRoute();
-
-            CancelPendingMovement();
-
-            IsMoveToHomePending = false;
-            IsMovingToHome = false;
+            DropMoveToHome();
 
             if (IsAwake)
                 Sleep();
         }
 
         /// <summary>
-        /// Drops what this creature is doing or about to do (emoting, wandering, routing, optionally attacking) and
-        /// stops its movement, for a change that takes over its behavior, such as a stun or heading home.
+        /// Ends the move home where the creature stands, without putting it to sleep.
+        /// </summary>
+        private void DropMoveToHome()
+        {
+            // no longer moving home first, so cancelling the move doesn't mark the move home as ended
+            FinishActivity(MonsterActivity.MoveHome);
+
+            if (IsRouting && RouteDestination != null)
+                EndRoute();
+
+            CancelPendingMovement();
+        }
+
+        /// <summary>
+        /// Cuts short what this creature is doing or about to do (see InterruptedBy), optionally its attack too, and stops its
+        /// movement, for a change that takes over its behavior, such as a stun or heading home.
         /// </summary>
         private void CustomDM_StopCurrentActivity(bool includingAttack)
         {
-            IsEmotePending = false;
-            IsWanderingPending = false;
-            IsRouteStartPending = false;
-
-            if (IsEmoting)
-                EndEmoting();
-
-            if (IsWandering)
-                EndWandering();
-
-            if (IsRouting)
-                EndRoute();
+            // only what disables a creature stops its attack as well
+            Interrupt(includingAttack ? ActivityInterrupt.Disabled : ActivityInterrupt.GoHome);
 
             if (includingAttack && IsAttacking)
                 EndAttack();
@@ -354,22 +342,19 @@ namespace ACE.Server.WorldObjects
 
         private Position WanderTarget = null;
         private double LastWanderTime = 0;
-        private bool IsWanderingPending = false;
-        private bool IsWandering = false;
         private const double MaxWanderFrequency = 5;
         private const double WanderChance = 0.5;
-        private bool PendingEndWandering = false;
 
         public void TryWandering(float directionMinAngle, float directionMaxAngle, float distance)
         {
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).TryWandering()");
 
-            if (IsWandering)
+            if (Activity == MonsterActivity.Wander)
                 return;
 
             WanderTarget = PlaceOnFloor(Location.GetRandomOffset(directionMinAngle, directionMaxAngle, distance));
-            IsWanderingPending = true;
+            RequestActivity(MonsterActivity.Wander);
         }
 
         private void Wander()
@@ -386,16 +371,12 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            if (IsWandering)
-                return;
-
             CancelPendingMovement();
             FailedMovementCount = 0;
             FailedSightCount = 0;
 
             LastWanderTime = Time.GetUnixTime();
-            IsWanderingPending = false;
-            IsWandering = true;
+            BeginActivity(MonsterActivity.Wander);
 
             MoveTo(WanderTarget, 2.0f, 1.0f, false, useSpheres: false, interruptAnimations: true);
         }
@@ -408,21 +389,15 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).EndWandering()");
 
-            PendingEndWandering = false;
-
             CancelPendingMovement();
 
-            IsWanderingPending = false;
-            IsWandering = false;
+            FinishActivity(MonsterActivity.Wander);
             WanderTarget = null;
         }
 
         private MotionCommand DesiredEmote = MotionCommand.Invalid;
         private double LastEmoteTime = 0;
         private double ExpectedEmoteEndTime = 0;
-        private bool IsEmotePending = false;
-        private bool IsEmoting = false;
-        private bool PendingEndEmoting = false;
         private const double MaxEmoteFrequency = 30;
         private const double EmoteChance = 0.5;
 
@@ -431,7 +406,7 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).TryEmoting()");
 
-            if (IsEmoting)
+            if (Activity == MonsterActivity.Emote)
                 return;
 
             if (motion == MotionCommand.Invalid)
@@ -446,7 +421,7 @@ namespace ACE.Server.WorldObjects
             }
             else
                 DesiredEmote = motion;
-            IsEmotePending = true;
+            RequestActivity(MonsterActivity.Emote);
         }
 
         private void Emote()
@@ -463,14 +438,10 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            if (IsEmoting)
-                return;
-
             CancelPendingMovement();
 
             LastEmoteTime = Time.GetUnixTime();
-            IsEmotePending = false;
-            IsEmoting = true;
+            BeginActivity(MonsterActivity.Emote);
 
             var combatStance = GetCombatStance();
             EnqueueBroadcastMotion(new Motion(MotionStance.NonCombat, DesiredEmote), null, true);
@@ -487,10 +458,7 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).EndEmoting()");
 
-            PendingEndEmoting = false;
-
-            IsEmotePending = false;
-            IsEmoting = false;
+            FinishActivity(MonsterActivity.Emote);
             DesiredEmote = MotionCommand.Invalid;
             ExpectedEmoteEndTime = 0;
         }
@@ -522,18 +490,27 @@ namespace ACE.Server.WorldObjects
 
         private Position GrantPassageTarget = null;
         private double LastGrantPassageTime = 0;
-        private bool IsGrantPassagePending = false;
-        private bool IsGrantingPassage = false;
         private const double MaxGrantPassageFrequency = 5;
-        private bool PendingEndGrantPassage = false;
         private bool AwakeJustToGrantPassage = false;
+        private double GrantPassageHomeTime = 0;
+
+        /// <summary>
+        /// How long, in seconds, a creature woken only to make way stays aside before heading home.
+        /// </summary>
+        private const double GrantPassageHomeDelay = 3.0;
+
+        /// <summary>
+        /// How far to the side of the requester's way, and on along it, a creature steps to let it by.
+        /// </summary>
+        private const float GrantPassageSideStep = 2.5f;
+        private const float GrantPassageForwardStep = 1.0f;
 
         public void TryGrantPassage(Creature requester)
         {
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).TryGrantPassage()");
 
-            if (IsGrantingPassage || requester == null)
+            if (Activity == MonsterActivity.GrantPassage || requester == null)
                 return;
 
             if (LastGrantPassageTime + MaxGrantPassageFrequency > Time.GetUnixTime())
@@ -552,28 +529,56 @@ namespace ACE.Server.WorldObjects
             if (!UsesCustomDMAI || MeshWaitTicks > 0)
                 return;
 
-            var angle = 0f;
-            if (ThreadSafeRandom.Next(0.0f, 1.0f) > 0.5f)
-                angle += 45;
-            else
-                angle -= 45;
+            var spot = FindGrantPassageSpot(requester);
+            if (spot == null)
+                return;
 
-            var offsetPosition = new Position(Location);
-            offsetPosition.Rotation = new Quaternion(0, 0, offsetPosition.RotationZ, offsetPosition.RotationW) * Quaternion.CreateFromYawPitchRoll(0, 0, angle.ToRadians());
-            offsetPosition = offsetPosition.InFrontOf(5);
-            offsetPosition.SetLandblock();
+            // making way comes before wandering
+            if (Activity == MonsterActivity.Wander)
+                EndWandering();
 
             LastGrantPassageTime = Time.GetUnixTime();
-            GrantPassageTarget = offsetPosition;
-            IsGrantPassagePending = true;
+            GrantPassageTarget = spot;
+            RequestActivity(MonsterActivity.GrantPassage);
 
             if (!IsAwake)
             {
                 AwakeJustToGrantPassage = true;
 
-                MonsterState = State.Awake;
+                // awake to be ticked, but idle: being attacked or approached wakes it to fight as from sleep
+                MonsterState = State.Idle;
                 IsAwake = true;
             }
+        }
+
+        /// <summary>
+        /// A spot out of the requester's way: to a side of where it is heading, first the side this creature already is on.
+        /// Null if neither side can be walked to.
+        /// </summary>
+        private Position FindGrantPassageSpot(Creature requester)
+        {
+            var heading = requester.Location.GetCurrentDir();
+            var forward = Vector2.Normalize(new Vector2(heading.X, heading.Y));
+            var right = new Vector2(forward.Y, -forward.X);
+            var offset = Location.ToGlobal() - requester.Location.ToGlobal();
+            var side = Vector2.Dot(new Vector2(offset.X, offset.Y), right) < 0 ? -right : right;
+            var agentSize = GetPathfindingAgentSize();
+
+            foreach (var toSide in new[] { side, -side })
+            {
+                var step = forward * GrantPassageForwardStep + toSide * GrantPassageSideStep;
+                var wanted = new Position(Location);
+                wanted.PositionX += step.X;
+                wanted.PositionY += step.Y;
+                wanted.SetLandblock();
+
+                // a point the mesh pulls far back means a wall or a drop on that side
+                var spot = Pathfinder.GetClosestPointOnMesh(wanted, agentSize);
+                if (spot != null && spot.Distance2D(wanted) <= GrantPassageSideStep / 2 && Pathfinder.HasWalkableLine(Location, spot, agentSize))
+                    return spot;
+            }
+
+            return null;
         }
 
         private void GrantPassage()
@@ -590,18 +595,14 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            if (IsGrantingPassage)
-                return;
-
             CancelPendingMovement();
             FailedMovementCount = 0;
             FailedSightCount = 0;
 
             LastGrantPassageTime = Time.GetUnixTime();
-            IsGrantPassagePending = false;
-            IsGrantingPassage = true;
+            BeginActivity(MonsterActivity.GrantPassage);
 
-            MoveTo(GrantPassageTarget, 2.0f, 1.0f, false, useSpheres: false, interruptAnimations: true);
+            MoveTo(GrantPassageTarget, RouteWaypointRadius, 1.0f, false, useSpheres: false, interruptAnimations: true);
         }
 
         private void EndGrantPassage(bool forced = true)
@@ -612,16 +613,13 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).EndGrantPassage()");
 
-            PendingEndGrantPassage = false;
-
             CancelPendingMovement();
 
-            IsGrantPassagePending = false;
-            IsGrantingPassage = false;
+            FinishActivity(MonsterActivity.GrantPassage);
             GrantPassageTarget = null;
 
             if (AwakeJustToGrantPassage)
-                TryMoveToHome();
+                GrantPassageHomeTime = Time.GetFutureUnixTime(GrantPassageHomeDelay);
         }
     }
 }

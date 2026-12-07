@@ -402,8 +402,6 @@ namespace ACE.Server.WorldObjects
                     });
                     innerChain.EnqueueChain();
 
-                    TryRouteToTargetOutOfReach();
-
                     EndSwitchWeapons();
                 }
                 catch (Exception e)
@@ -522,8 +520,6 @@ namespace ACE.Server.WorldObjects
 
                     });
                     innerChain.EnqueueChain();
-
-                    TryRouteToTargetOutOfReach();
 
                     EndSwitchWeapons();
                 }

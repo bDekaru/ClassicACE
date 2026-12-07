@@ -101,47 +101,27 @@ namespace ACE.Server.WorldObjects
             if (EmoteManager.IsBusy)
                 return;
 
-            if (IsMoveToHomePending)
-                CustomDM_MoveToHome();
-            if (IsMovingToHome || IsMoveToHomePending)
-            {
-                CustomDM_UpdateMoveToHome();
-                return;
-            }
+            // a creature woken only to make way that has been given a target is now awake to fight
+            if (AttackTarget != null)
+                AwakeJustToGrantPassage = false;
 
-            if (AwakeJustToGrantPassage)
+            // moving home, a test route (see TryStartTestRoute) and a creature woken only to make way leave no room for
+            // targets or attacks
+            if (Activity is MonsterActivity.MoveHome or MonsterActivity.TestRoute || IsRequested(MonsterActivity.MoveHome) || AwakeJustToGrantPassage)
             {
-                if (IsGrantPassagePending)
-                    GrantPassage();
-                if (IsGrantingPassage || IsGrantPassagePending)
-                {
-                    if (PendingEndGrantPassage)
-                    {
-                        EndGrantPassage(false);
-                        if (PendingEndGrantPassage)
-                            return;
-                    }
-                    else
-                        return;
-                }
-                return;
-            }
-
-            // a test route (see TryStartTestRoute) runs undisturbed: no targets, no heading home
-            if (IsTestRouting)
-            {
-                UpdateRoute();
+                if (!UpdateActivity(MonsterActivity.GrantPassage, currentUnixTime) && AwakeJustToGrantPassage && currentUnixTime >= GrantPassageHomeTime)
+                    TryMoveToHome();
                 return;
             }
 
             CheckMissHome();    // tickrate?
 
-            if (IsMoveToHomePending)
+            if (IsRequested(MonsterActivity.MoveHome))
                 return;
 
             HandleFindTarget();
 
-            if (IsMoveToHomePending)
+            if (IsRequested(MonsterActivity.MoveHome))
                 return;
 
             if (AttackTarget == null)
@@ -179,17 +159,12 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            if (IsSwitchingWeapons && ACE.Server.Entity.Timers.RunningTime > SwitchWeaponsStartTime + MaxSwitchWeaponsTime)
+            // a weapon switch comes before choosing and carrying out an attack
+            if (Activity == MonsterActivity.WeaponSwitch || Activity == MonsterActivity.None && IsRequested(MonsterActivity.WeaponSwitch))
             {
-                // a creature that is switching weapons does nothing else until EndSwitchWeapons runs: this is a failsafe for it never running
-                log.LogWarning($"[Monster_Tick] 0x{Guid.Full:X8} {Name}: Fixed stuck IsSwitchingWeapons.");
-                EndSwitchWeapons();
+                if (UpdateActivity(MonsterActivity.WeaponSwitch, currentUnixTime))
+                    return;
             }
-
-            if (IsSwitchWeaponsPending)
-                SwitchWeapons();
-            if (IsSwitchingWeapons || IsSwitchWeaponsPending)
-                return;
 
             // select a new weapon if missile launcher is out of ammo
             var weapon = GetEquippedWeapon();
@@ -244,35 +219,26 @@ namespace ACE.Server.WorldObjects
                     isInSight = isDirectiVisible;
 
                 // a chase under way stops at once, short of the drop
-                if (!isLineWalkable && IsMoving && !IsTurning && !IsRouting && !IsWandering && !IsGrantingPassage && !IsMovingToHome)
+                if (!isLineWalkable && IsMoving && !IsTurning && Activity == MonsterActivity.None)
                     CancelPendingMovement();
 
                 if ((isMelee && isInSight) || (!isMelee && isInSight && inRange))
                 {
                     FailedSightCount = 0;
 
-                    if (IsEmotePending || IsRouteStartPending || IsEmoting || IsRouting)
+                    // a wander alone is seen through: it may be the side step for a clear shot
+                    if (((Activity | RequestedActivities) & (MonsterActivity.Emote | MonsterActivity.RouteToTarget)) != 0)
                     {
                         // If we can see our target abort everything and go for it.
                         if (DebugMove)
                             Console.WriteLine($"{Name} ({Guid}) Target in Sight!");
 
-                        IsEmotePending = false;
-                        IsWanderingPending = false;
-                        IsRouteStartPending = false;
-
                         // An emote in progress is cut short rather than played out: ending it here lets the chase that follows start at once,
                         // and that move carries MotionFlags.AnimationBreak, which makes the clients drop the emote mid-play. This is only supported by the CustomDM client.
-                        if (IsEmoting)
-                            PendingEndEmoting = true;
-
-                        if (IsWandering)
-                            PendingEndWandering = true;
-
-                        if (IsRouting)
-                            PendingEndRoute = true;
+                        Interrupt(ActivityInterrupt.TargetInSight);
                     }
-                    else if (!isMelee && isInSight && inRangeToStop && IsMoving && !IsTurning && !IsWandering) // Not necessary for melee as the range is close enough to the target that we never have to cancel the moveTo.
+                    // Not necessary for melee as the range is close enough to the target that we never have to cancel the moveTo.
+                    else if (!isMelee && isInSight && inRangeToStop && IsMoving && !IsTurning && Activity is not (MonsterActivity.Wander or MonsterActivity.GrantPassage))
                     {
                         if (DebugMove)
                             Console.WriteLine($"{Name} ({Guid}) Target in Range!");
@@ -285,7 +251,7 @@ namespace ACE.Server.WorldObjects
                     if (DebugMove)
                         Console.WriteLine($"{Name} ({Guid}) Target Out of Range!");
                 }
-                else if (!IsRouting && !IsWandering && !IsEmoting && !IsSwitchingWeapons && !IsAttacking)
+                else if (Activity == MonsterActivity.None && !IsAttacking)
                 {
                     FailedSightCount++;
                     if (FailedSightCount >= FailedSightThreshold && HasPendingMovement)
@@ -297,70 +263,8 @@ namespace ACE.Server.WorldObjects
                     }
                 }
 
-                if (IsEmotePending)
-                    Emote();
-                if (IsEmoting || IsEmotePending)
-                {
-                    if (IsEmoting && !HasPendingAnimations && (ExpectedEmoteEndTime + 5) < currentUnixTime)
-                    {
-                        // In rare cases it seems OnMotionDone for an emote never gets triggered. This is a failsafe that gets the creature moving again.
-                        log.LogWarning($"[Monster_Tick] 0x{Guid.Full:X8} {Name}: Fixed stuck IsEmoting.");
-                        EndEmoting();
-                    }
-
-                    if (PendingEndEmoting)
-                    {
-                        EndEmoting(false);
-                        if (PendingEndEmoting)
-                            return;
-                    }
-                    else
-                        return;
-                }
-
-                if (IsGrantPassagePending)
-                    GrantPassage();
-                if (IsGrantingPassage || IsGrantPassagePending)
-                {
-                    if (PendingEndGrantPassage)
-                    {
-                        EndGrantPassage(false);
-                        if (PendingEndGrantPassage)
-                            return;
-                    }
-                    else
-                        return;
-                }
-
-                if (IsWanderingPending)
-                    Wander();
-                if (IsWandering || IsWanderingPending)
-                {
-                    if (PendingEndWandering)
-                    {
-                        EndWandering(false);
-                        if (PendingEndWandering)
-                            return;
-                    }
-                    else
-                        return;
-                }
-
-                if (IsRouteStartPending)
-                {
-                    // without planning time left this tick, the route starts on a later one
-                    if (CanPlanRouteThisTick)
-                        StartRoute();
-                    if (IsRouteStartPending)
-                        return;
-                }
-                if (IsRouting)
-                {
-                    UpdateRoute();
-
-                    if (IsRouting)
-                        return;
-                }
+                if (UpdateActivity(MonsterActivity.RouteToTarget, currentUnixTime))
+                    return;
 
                 if (NextNoCounterResetTime <= currentUnixTime)
                 {
@@ -382,9 +286,9 @@ namespace ACE.Server.WorldObjects
                     {
                         AttacksReceivedWithoutBeingAbleToCounter = 0;
 
-                        if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && !IsSwitchWeaponsPending && LastWeaponSwitchTime + 5 < currentUnixTime)
+                        if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && !IsRequested(MonsterActivity.WeaponSwitch) && LastWeaponSwitchTime + 5 < currentUnixTime)
                         {
-                            TrySwitchToMissileAttack();
+                            RequestWeaponSwitch(CombatType.Missile);
                             return;
                         }
                         else
@@ -418,7 +322,7 @@ namespace ACE.Server.WorldObjects
                         if (currentTarget == AttackTarget)
                         {
                             if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && LastWeaponSwitchTime + MaxSwitchWeaponFrequency < currentUnixTime && isDirectiVisible)
-                                TrySwitchToMissileAttack();
+                                RequestWeaponSwitch(CombatType.Missile);
                             else
                             {
                                 if (LastEmoteTime + MaxEmoteFrequency < currentUnixTime && EmoteChance > ThreadSafeRandom.Next(0.0f, 1.0f))
@@ -438,7 +342,7 @@ namespace ACE.Server.WorldObjects
                         }
                     }
                     else if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && distanceToTarget > 20 && LastWeaponSwitchTime + MaxSwitchWeaponFrequency < currentUnixTime && isDirectiVisible)
-                        TrySwitchToMissileAttack();
+                        RequestWeaponSwitch(CombatType.Missile);
                 }
                 else
                     Attack();

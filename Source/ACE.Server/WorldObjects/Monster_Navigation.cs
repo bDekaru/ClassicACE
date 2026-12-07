@@ -396,6 +396,12 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).TryMoveToHome()");
 
+            if (UsesCustomDMAI)
+            {
+                CustomDM_TryMoveToHome();
+                return;
+            }
+
             if (IsMovingToHome)
                 return;
 

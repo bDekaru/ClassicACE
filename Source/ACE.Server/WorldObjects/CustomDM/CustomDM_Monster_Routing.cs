@@ -93,7 +93,6 @@ namespace ACE.Server.WorldObjects
         private int CurrentRouteIndex;
         private bool IsRouting = false;
         private bool LastRouteStartAttemptWasNullRoute = false;
-        private bool IsRouteStartPending = false;
         private bool PendingEndRoute = false;
         private bool PendingRetryRoute = false;
         private bool PendingContinueRoute = false;
@@ -205,7 +204,7 @@ namespace ACE.Server.WorldObjects
             if (!CanRoute || AttackTarget == null || IsRouting)
                 return;
 
-            IsRouteStartPending = true;
+            RequestActivity(MonsterActivity.RouteToTarget);
 
             RouteAttackTarget = AttackTarget;
             RouteDestination = null;
@@ -236,11 +235,6 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
-        /// True while this creature follows a test route (see TryStartTestRoute). Cleared when the route ends.
-        /// </summary>
-        public bool IsTestRouting { get; private set; }
-
-        /// <summary>
         /// True while the current route is walked rather than run (a test route, see TryStartTestRoute). Cleared when
         /// the route ends.
         /// </summary>
@@ -255,47 +249,33 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public bool TryStartTestRoute(Position destination, bool walk = false)
         {
-            if (!CanRoute || destination == null)
+            if (!CanRoute || destination == null || Activity == MonsterActivity.WeaponSwitch)
                 return false;
 
             // the route needs the CustomDM AI, whatever a fight it is in was fought with
             UsesCustomDMAI = true;
             MeshWaitTicks = 0;
 
-            IsEmotePending = false;
-            IsWanderingPending = false;
-            IsRouteStartPending = false;
-
-            if (IsEmoting)
-                EndEmoting();
-
-            if (IsWandering)
-                EndWandering();
-
-            // without heading home, which EndGrantPassage does for a creature woken just to grant passage
+            // a creature woken just to grant passage is not to head home from this
             AwakeJustToGrantPassage = false;
-            if (IsGrantingPassage || IsGrantPassagePending)
-                EndGrantPassage();
+            Interrupt(ActivityInterrupt.TestRoute);
 
-            if (IsRouting)
-                EndRoute();
-
-            // without going to sleep, which CustomDM_EndMoveToHome would do
+            // a move home of the classic AI
             IsMoveToHomePending = false;
             IsMovingToHome = false;
             PendingEndMoveToHome = false;
 
             AttackTarget = null;
 
-            if (!IsAwake)
-            {
-                MonsterState = State.Awake;
-                IsAwake = true;
-            }
+            MonsterState = State.Awake;
+            IsAwake = true;
 
-            IsTestRouting = TryStartRouteTo(destination);
-            IsRouteWalking = IsTestRouting && walk;
-            return IsTestRouting;
+            if (!TryStartRouteTo(destination))
+                return false;
+
+            BeginActivity(MonsterActivity.TestRoute);
+            IsRouteWalking = walk;
+            return true;
         }
 
         /// <summary>
@@ -518,7 +498,7 @@ namespace ACE.Server.WorldObjects
 
             LastRouteTime = Time.GetUnixTime();
 
-            IsRouteStartPending = false;
+            RequestedActivities &= ~MonsterActivity.RouteToTarget;
             IsRouting = true;
 
             var toDestination = RouteDestination != null;
@@ -828,9 +808,9 @@ namespace ACE.Server.WorldObjects
             if (IsRouting)
                 SetEdgeSlide(AllowEdgeSlide ?? false);
 
-            IsRouteStartPending = false;
             IsRouting = false;
-            IsTestRouting = false;
+            FinishActivity(MonsterActivity.RouteToTarget);
+            FinishActivity(MonsterActivity.TestRoute);
             IsRouteWalking = false;
             FailedLedgeDropCount = 0;
             RoutePositionTarget = null;

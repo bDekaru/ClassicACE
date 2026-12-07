@@ -95,15 +95,15 @@ namespace ACE.Server.WorldObjects
 
             StopCurrentActivity(false);
 
-            if (IsGrantingPassage || IsGrantPassagePending)
-                EndGrantPassage();
-
-            if (IsMovingToHome)
+            if (Activity == MonsterActivity.MoveHome)
                 CustomDM_EndMoveToHome();
+            else if (Activity == MonsterActivity.TestRoute)
+                EndRoute();
 
             EndAttack();
 
-            IsSwitchWeaponsPending = false;
+            // a weapon switch under way ends by itself
+            RequestedActivities = MonsterActivity.None;
 
             CancelPendingMovement();
             OnMovementStopped();
