@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 using ACE.Common;
 using ACE.Entity;
 using ACE.Entity.Enum;
+using ACE.Server.Pathfinding;
 
 namespace ACE.Server.WorldObjects
 {
@@ -53,6 +54,20 @@ namespace ACE.Server.WorldObjects
             {
                 WakeUpDelayTicks--;
                 return;
+            }
+
+            if (MeshWaitTicks > 0)
+            {
+                if (Pathfinder.GetMeshLoadStatus(Location, GetPathfindingAgentSize()) != MeshLoadStatus.Loaded)
+                {
+                    // not loaded in time: this fight is fought with the classic AI
+                    if (--MeshWaitTicks == 0)
+                        UsesCustomDMAI = false;
+                    return;
+                }
+
+                MeshWaitTicks = 0;
+                TryRouteToTargetOutOfReach();
             }
 
             var combatPet = this as CombatPet;
@@ -439,6 +454,9 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private void CustomDM_OnAttackReceived(WorldObject attacker, CombatType attackType)
         {
+            // a creature still waiting to act, e.g. alerted by an ally, waits no longer than one woken by a hit
+            WakeUpDelayTicks = Math.Min(WakeUpDelayTicks, MaxHitWakeUpDelayTicks);
+
             if (Guid.IsPlayer() || attacker != AttackTarget || (attackType != CombatType.Missile && attackType != CombatType.Magic))
                 return;
 

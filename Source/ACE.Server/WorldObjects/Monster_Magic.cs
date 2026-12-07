@@ -65,7 +65,8 @@ namespace ACE.Server.WorldObjects
 
         private bool TryRollSpell()
         {
-            if (UsesCustomDMAI)
+            // by ruleset: the choice needs no mesh, so the classic AI uses it too
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                 return CustomDM_TryRollSpell();
 
             CurrentSpell = null;

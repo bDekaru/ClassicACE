@@ -1842,7 +1842,7 @@ namespace ACE.Server.WorldObjects
             if (monster.MonsterState == State.Idle && !monster.Tolerance.HasFlag(Tolerance.NoAttack))
             {
                 monster.AttackTarget = this;
-                monster.WakeUp();
+                monster.WakeUp(wasHit: true);
             }
         }
 

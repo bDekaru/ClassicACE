@@ -258,6 +258,10 @@ namespace ACE.Server.WorldObjects
             if (!CanRoute || destination == null)
                 return false;
 
+            // the route needs the CustomDM AI, whatever a fight it is in was fought with
+            UsesCustomDMAI = true;
+            MeshWaitTicks = 0;
+
             IsEmotePending = false;
             IsWanderingPending = false;
             IsRouteStartPending = false;

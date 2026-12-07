@@ -61,7 +61,7 @@ namespace ACE.Server.WorldObjects
             if (monster.MonsterState != State.Awake && (monster.Tolerance & PlayerCombatPet_RetaliateExclude) == 0 && !monster.IgnoresAttacksWhileMovingHome)
             {
                 monster.AttackTarget = this;
-                monster.WakeUp();
+                monster.WakeUp(wasHit: true);
             }
         }
     }

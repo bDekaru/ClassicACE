@@ -545,6 +545,13 @@ namespace ACE.Server.WorldObjects
                     return;
             }
 
+            if (!IsAwake)
+                ChooseMonsterAI();
+
+            // only the CustomDM AI moves aside, and not while it still waits for its mesh
+            if (!UsesCustomDMAI || MeshWaitTicks > 0)
+                return;
+
             var angle = 0f;
             if (ThreadSafeRandom.Next(0.0f, 1.0f) > 0.5f)
                 angle += 45;

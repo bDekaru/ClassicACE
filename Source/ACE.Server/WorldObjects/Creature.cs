@@ -216,7 +216,8 @@ namespace ACE.Server.WorldObjects
             {
                 UpdateComponentBurnRateMod();
 
-                if (UsesPathfinding && Location != null && Location.Indoors)
+                // so the mesh is there when the creature wakes up (see ChooseMonsterAI)
+                if (UsesPathfinding && Location != null && (Location.Indoors || IsMonster))
                     Pathfinder.TryLoadMesh(Location);
             }
 

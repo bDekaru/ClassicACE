@@ -9,19 +9,58 @@ using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Server.Entity;
 using ACE.Server.Network.GameMessages.Messages;
+using ACE.Server.Pathfinding;
 
 namespace ACE.Server.WorldObjects
 {
     partial class Creature
     {
         /// <summary>
+        /// Monster ticks a creature still waits, after its wake delay, for the mesh where it stands to load. Above zero,
+        /// the CustomDM AI is only chosen for now (see CustomDM_Monster_Tick).
+        /// </summary>
+        private int MeshWaitTicks;
+
+        /// <summary>
+        /// A cached mesh loads within 0.4 s, one that has to be built takes seconds
+        /// </summary>
+        private const int MaxMeshWaitTicks = 3;
+
+        private const int MaxHitWakeUpDelayTicks = 2;
+
+        /// <summary>
+        /// Chooses the monster AI of a creature that is waking up. The CustomDM one relies on the pathfinder, so without
+        /// pathfinding, or a mesh where the creature stands, the classic one runs until it next wakes up.
+        /// </summary>
+        private void ChooseMonsterAI()
+        {
+            MeshWaitTicks = 0;
+            UsesCustomDMAI = CanRoute;
+            if (!UsesCustomDMAI)
+                return;
+
+            var status = Pathfinder.GetMeshLoadStatus(Location, GetPathfindingAgentSize());
+            if (status == MeshLoadStatus.Loaded)
+                return;
+
+            // nothing if it is loading already; a failed build is retried after a while
+            Pathfinder.TryLoadMesh(Location);
+
+            if (status == MeshLoadStatus.NotLoaded || status == MeshLoadStatus.Loading)
+                MeshWaitTicks = MaxMeshWaitTicks;
+            else
+                UsesCustomDMAI = false;
+        }
+
+        /// <summary>
         /// Transitions a monster from idle to awake state
         /// </summary>
-        private void CustomDM_WakeUp(bool alertNearby = true)
+        private void CustomDM_WakeUp(bool alertNearby, bool wasHit)
         {
-            // only a creature that was really asleep waits; waking one that is already awake must not make it wait again
+            // only a creature that was really asleep waits; waking one that is already awake must not make it wait again.
+            // In monster ticks: when an ally alerted it (alertNearby false) 0.4-1.6 s, when hit up to 0.4 s, else up to 0.6 s
             if (!IsAwake)
-                WakeUpDelayTicks = ThreadSafeRandom.Next(0, MaxWakeUpDelayTicks);
+                WakeUpDelayTicks = !alertNearby ? ThreadSafeRandom.Next(2, 8) : ThreadSafeRandom.Next(0, wasHit ? MaxHitWakeUpDelayTicks : 3);
 
             MonsterState = State.Awake;
             IsAwake = true;
@@ -33,7 +72,8 @@ namespace ACE.Server.WorldObjects
             if (alertNearby)
                 AlertFriendly();
 
-            TryRouteToTargetOutOfReach();
+            if (MeshWaitTicks == 0)
+                TryRouteToTargetOutOfReach();
         }
 
         /// <summary>

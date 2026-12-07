@@ -37,11 +37,14 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// Transitions a monster from idle to awake state
         /// </summary>
-        public void WakeUp(bool alertNearby = true)
+        public void WakeUp(bool alertNearby = true, bool wasHit = false)
         {
+            if (!IsAwake)
+                ChooseMonsterAI();
+
             if (UsesCustomDMAI)
             {
-                CustomDM_WakeUp(alertNearby);
+                CustomDM_WakeUp(alertNearby, wasHit);
                 return;
             }
 
@@ -267,6 +270,10 @@ namespace ACE.Server.WorldObjects
                 Player player = AttackTarget as Player;
                 if (player != null && !Visibility && player.AddTrackedObject(this))
                     log.LogError($"Fixed invisible attacker on player {player.Name}. (Landblock:{CurrentLandblock.Id} - {Name} ({Guid})");
+
+                // a CustomDM creature on the classic AI can still be taunted
+                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                    AttackTarget = CheckForTauntingTargets(BuildTargetDistance(visibleTargets)) ?? AttackTarget;
 
                 if (AttackTarget == null)
                     TryMoveToHome();
