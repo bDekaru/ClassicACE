@@ -77,7 +77,7 @@ namespace ACE.Server.WorldObjects
         private List<Position> JumpRoute;
 
         /// <summary>
-        /// Jumps that failed lately (see Monster_Tick for their decay). With MaxFailedJumps of them, routes take no jumps.
+        /// Jumps that failed lately (see TickAwakeUpkeep for their decay). With MaxFailedJumps of them, routes take no jumps.
         /// </summary>
         private int FailedJumpCount;
         private const int MaxFailedJumps = 3;
@@ -286,7 +286,7 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
-        /// Called by Monster_Tick instead of everything else while a jump is in progress.
+        /// Called by CustomDM_Monster_Tick instead of everything else while a jump is in progress.
         /// </summary>
         private void UpdateJump()
         {
@@ -335,7 +335,7 @@ namespace ACE.Server.WorldObjects
 
         /// <summary>
         /// Ends the jump and takes its route on from the landing, or has the route ended on its next step (so a route home
-        /// is followed up as usual, see UpdateMoveToHome). A route that has replaced the jump's is left alone.
+        /// is followed up as usual, see CustomDM_UpdateMoveToHome). A route that has replaced the jump's is left alone.
         /// </summary>
         private void FinishJump(bool landed)
         {

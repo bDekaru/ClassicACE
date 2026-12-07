@@ -14,6 +14,11 @@ namespace ACE.Server.WorldObjects
             set { if (value == 0) RemoveProperty(PropertyInt.AiOptions); else SetProperty(PropertyInt.AiOptions, value); }
         }
 
+        /// <summary>
+        /// True if this creature runs the CustomDM monster AI (the CustomDM_ files in WorldObjects/CustomDM) instead of the classic one
+        /// </summary>
+        public bool UsesCustomDMAI => ACE.Common.ConfigManager.Config.Server.WorldRuleset == ACE.Common.Ruleset.CustomDM;
+
         public bool CanOpenDoors => (AiOptions & (int)AiOption.CanOpenDoors) != 0;
 
         public bool UsedRangedAttacks = false;

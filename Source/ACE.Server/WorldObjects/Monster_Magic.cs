@@ -65,6 +65,9 @@ namespace ACE.Server.WorldObjects
 
         private bool TryRollSpell()
         {
+            if (UsesCustomDMAI)
+                return CustomDM_TryRollSpell();
+
             CurrentSpell = null;
 
             //Console.WriteLine($"{Name}.TryRollSpell(), probability={GetProbabilityAny()}");
@@ -90,19 +93,7 @@ namespace ACE.Server.WorldObjects
 
                 if (rng < probability)
                 {
-                    var spellToCast = new Spell(spell.Key);
-                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !spellToCast.NotFound && (spellToCast.MetaSpellType == SpellType.Enchantment || spellToCast.MetaSpellType == SpellType.EnchantmentProjectile))
-                    {
-                        float durationLeft = 0;
-                        if (spellToCast.IsSelfTargeted)
-                            durationLeft = EnchantmentManager.GetEnchantmentDurationLeft(spellToCast.Id);
-                        else if (AttackTarget != null)
-                            durationLeft = AttackTarget.EnchantmentManager.GetEnchantmentDurationLeft(spellToCast.Id);
-
-                        if (durationLeft > spellToCast.Duration / 3)
-                            continue; // Do not reapply currently active enchantments unless they are almost expiring.
-                    }
-                    CurrentSpell = spellToCast;
+                    CurrentSpell = new Spell(spell.Key);
                     return true;
                 }
             }

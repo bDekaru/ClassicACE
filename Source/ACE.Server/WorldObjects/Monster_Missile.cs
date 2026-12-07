@@ -194,6 +194,12 @@ namespace ACE.Server.WorldObjects
 
         public void MonsterProjectile_OnCollideEnvironment()
         {
+            if (UsesCustomDMAI)
+            {
+                CustomDM_MonsterProjectile_OnCollideEnvironment();
+                return;
+            }
+
             //Console.WriteLine($"{Name}.MonsterProjectile_OnCollideEnvironment()");
             MonsterProjectile_OnCollideEnvironment_Counter++;
 
@@ -202,44 +208,10 @@ namespace ACE.Server.WorldObjects
             if (rng == 3)
                 SwitchToMeleeAttack();*/
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
+            if (MonsterProjectile_OnCollideEnvironment_Counter >= 3)
             {
-                if (MonsterProjectile_OnCollideEnvironment_Counter >= 3)
-                {
-                    MonsterProjectile_OnCollideEnvironment_Counter = 0;
-                    TrySwitchToMeleeAttack();
-                }
-            }
-            else
-            {
-                if (MonsterProjectile_OnCollideEnvironment_Counter >= 2 && ThreadSafeRandom.Next(1, 3) != 3)
-                {
-                    MonsterProjectile_OnCollideEnvironment_Counter = 0;
-
-                    int maxRoll = HasMeleeWeapon ? 3 : 2;
-
-                    var currentUnixTime = Time.GetUnixTime();
-
-                    var roll = ThreadSafeRandom.Next(1, maxRoll);
-                    switch (roll)
-                    {
-                        case 1:
-                            if (LastWanderTime + MaxWanderFrequency < currentUnixTime && WanderChance > ThreadSafeRandom.Next(0.0f, 1.0f))
-                                TryWandering(-45, 45, 4);
-                            break;
-                        case 2:
-                            if (CanRoute && !LastRouteStartAttemptWasNullRoute)
-                            {
-                                if (LastWanderTime + MaxWanderFrequency < currentUnixTime && WanderChance > ThreadSafeRandom.Next(0.0f, 1.0f))
-                                    TryWandering(160, 200, 5);
-                                TryRoute();
-                            }
-                            else
-                                MissileCombatMeleeRangeMode = true;
-                            break;
-                        case 3: TrySwitchToMeleeAttack(); break;
-                    }
-                }
+                MonsterProjectile_OnCollideEnvironment_Counter = 0;
+                TrySwitchToMeleeAttack();
             }
         }
 

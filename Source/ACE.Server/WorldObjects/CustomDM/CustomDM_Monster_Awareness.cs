@@ -1,0 +1,303 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+using Microsoft.Extensions.Logging;
+
+using ACE.Common;
+using ACE.Entity.Enum;
+using ACE.Entity.Enum.Properties;
+using ACE.Server.Entity;
+using ACE.Server.Network.GameMessages.Messages;
+
+namespace ACE.Server.WorldObjects
+{
+    partial class Creature
+    {
+        /// <summary>
+        /// Transitions a monster from idle to awake state
+        /// </summary>
+        private void CustomDM_WakeUp(bool alertNearby = true)
+        {
+            // only a creature that was really asleep waits; waking one that is already awake must not make it wait again
+            if (!IsAwake)
+                WakeUpDelayTicks = ThreadSafeRandom.Next(0, MaxWakeUpDelayTicks);
+
+            MonsterState = State.Awake;
+            IsAwake = true;
+            //DoAttackStance();
+            EmoteManager.OnWakeUp(AttackTarget as Creature);
+            EmoteManager.OnNewEnemy(AttackTarget as Creature);
+            //SelectTargetingTactic();
+
+            if (alertNearby)
+                AlertFriendly();
+
+            TryRouteToTargetOutOfReach();
+        }
+
+        /// <summary>
+        /// Transitions a monster from awake to idle state
+        /// </summary>
+        private void CustomDM_Sleep()
+        {
+            if (DebugMove)
+                Console.WriteLine($"{Name} ({Guid}).Sleep()");
+
+            SetCombatMode(CombatMode.NonCombat);
+
+            CurrentAttackType = null;
+            firstUpdate = true;
+            AttackTarget = null;
+            IsAwake = false;
+            MonsterState = State.Idle;
+            AwakeJustToGrantPassage = false;
+
+            StopCurrentActivity(false);
+
+            if (IsGrantingPassage || IsGrantPassagePending)
+                EndGrantPassage();
+
+            if (IsMovingToHome)
+                CustomDM_EndMoveToHome();
+
+            EndAttack();
+
+            IsSwitchWeaponsPending = false;
+
+            CancelPendingMovement();
+            OnMovementStopped();
+
+            ClearRetaliateTargets();
+
+            var home = GetPosition(PositionType.Home);
+            if (Location.DistanceTo(home) > 2.0f)
+                ForceHome();
+            else
+                TurnTo(home);
+        }
+
+        public Creature CheckForTauntingTargets(List<TargetDistance> targetDistances)
+        {
+            if (targetDistances.Count <= 1)
+                return null;
+
+            var manaCost = 2; // Taunting uses mana!
+
+            Player target = AttackTarget as Player;
+            if (target != null && target.IsAttemptingToTaunt && IsDirectVisible(target, true))
+            {
+                // Current target is already trying to taunt and is visible, so he has priority over everyone else and we also skip the activation chance step.
+
+                Entity.CreatureSkill skill = target.GetCreatureSkill(Skill.Deception);
+
+                if (target.Mana.Current < manaCost)
+                {
+                    // Not enough mana, stop taunting, remove from targetDistances to incentivize the monster to switch targets.
+                    target.Session.Network.EnqueueSend(new GameMessageSystemChat($"You falter in your attempt at taunting {Name}.", ChatMessageType.CombatSelf));
+                    var entry = targetDistances.FirstOrDefault(r => r.Target == AttackTarget);
+                    if (entry != default(TargetDistance))
+                        targetDistances.Remove(entry);
+                }
+                else if (target.attacksReceivedPerSecond >= Math.Ceiling(skill.Current / 50.0f))
+                {
+                    // We're too busy to keep this taunt going, remove from targetDistances to incentivize the monster to switch targets.
+                    target.Session.Network.EnqueueSend(new GameMessageSystemChat($"You're too busy to keep taunting {Name}!", ChatMessageType.CombatSelf));
+                    var entry = targetDistances.FirstOrDefault(r => r.Target == AttackTarget);
+                    if (entry != default(TargetDistance))
+                        targetDistances.Remove(entry);
+                }
+                else
+                {
+                    var defenseSkill = GetCreatureSkill(Skill.AssessCreature);
+                    var avoidChance = 1.0f - SkillCheck.GetSkillChance(skill.Current, defenseSkill.Current);
+
+                    if (avoidChance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                    {
+                        // The current taunter has lost the taunt! Give other taunters a shot, remove from targetDistances to incentivize the monster to switch targets.
+                        target.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your taunt loses its effect on {Name}!", ChatMessageType.CombatSelf));
+                        var entry = targetDistances.FirstOrDefault(r => r.Target == AttackTarget);
+                        if (entry != default(TargetDistance))
+                            targetDistances.Remove(entry);
+                    }
+                    else
+                    {
+                        // The current taunter keeps the taunt.
+                        target.UpdateVitalDelta(target.Mana, -manaCost);
+                        return target;
+                    }
+                }
+            }
+
+            foreach (var targetDistance in targetDistances)
+            {
+                target = targetDistance.Target as Player;
+                if (target == AttackTarget)
+                    continue;
+                else if (target != null && target.IsAttemptingToTaunt)
+                {
+                    if (target.Mana.Current < manaCost)
+                        continue;
+                    if (!IsDirectVisible(target, true))
+                        continue;
+
+                    Entity.CreatureSkill skill = target.GetCreatureSkill(Skill.Deception);
+
+                    var activationChance = ThreadSafeRandom.Next(0.0f, 1.0f);
+                    if (skill.AdvancementClass == SkillAdvancementClass.Specialized && activationChance > 0.5)
+                        continue;
+                    else if (skill.AdvancementClass == SkillAdvancementClass.Trained && activationChance > 0.25)
+                        continue;
+                    else if (activationChance > 0.10)
+                        continue;
+
+                    if (target.attacksReceivedPerSecond >= skill.Current / 50.0f)
+                    {
+                        target.Session.Network.EnqueueSend(new GameMessageSystemChat($"You're too busy with your current targets to attempt to taunt any others!", ChatMessageType.CombatSelf));
+                        continue;
+                    }
+
+                    target.UpdateVitalDelta(target.Mana, -manaCost); // We're past the activation stage so no matter if we succeed or not we consume the mana.
+
+                    Entity.CreatureSkill defenseSkill = GetCreatureSkill(Skill.AssessCreature);
+                    var avoidChance = 1.0f - SkillCheck.GetSkillChance(skill.Current, defenseSkill.Current);
+
+                    if (avoidChance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                    {
+                        target.Session.Network.EnqueueSend(new GameMessageSystemChat($"{Name} sees through your taunt and is having none of it!", ChatMessageType.CombatSelf));
+                        continue;
+                    }
+                    else
+                    {
+                        target.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your taunt successfully attracts the attention of {Name}!", ChatMessageType.CombatSelf));
+
+                        Proficiency.OnSuccessUse(target, skill, defenseSkill.Current);
+                        return target;
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        private bool CustomDM_FindNextTarget()
+        {
+            //stopwatch.Restart();
+
+            try
+            {
+                SelectTargetingTactic();
+                SetNextTargetTime();
+
+                var visibleTargets = GetAttackTargets();
+                if (visibleTargets.Count == 0)
+                {
+                    TryMoveToHome();
+                    return false;
+                }
+
+                // Generally, a creature chooses whom to attack based on:
+                //  - who it was last attacking,
+                //  - who attacked it last,
+                //  - or who caused it damage last.
+
+                // When players first enter the creature's detection radius, however, none of these things are useful yet,
+                // so the creature chooses a target randomly, weighted by distance.
+
+                // Players within the creature's detection sphere are weighted by how close they are to the creature --
+                // the closer you are, the more chance you have to be selected to be attacked.
+
+                var prevAttackTarget = AttackTarget;
+
+                var targetDistances = BuildTargetDistance(visibleTargets);
+                var tauntedBy = CheckForTauntingTargets(targetDistances); // We use the sorted by distance list here so closer targets roll first and thus have higher chance of taunting the monster.
+
+                if (tauntedBy != null)
+                {
+                    // We've been taunted! Ignore our default tactic and attack this target!
+                    AttackTarget = tauntedBy;
+                }
+                else
+                {
+                    switch (CurrentTargetingTactic)
+                    {
+                        case TargetingTactic.None:
+
+                            Console.WriteLine($"{Name}.FindNextTarget(): TargetingTactic.None");
+                            break; // same as focused?
+
+                        case TargetingTactic.Random:
+
+                            // this is a very common tactic with monsters,
+                            // although it is not truly random, it is weighted by distance
+                            //var targetDistances = BuildTargetDistance(visibleTargets);
+                            AttackTarget = SelectWeightedDistance(targetDistances);
+                            break;
+
+                        case TargetingTactic.Focused:
+
+                            break; // always stick with original target?
+
+                        case TargetingTactic.LastDamager:
+
+                            var lastDamager = DamageHistory.LastDamager?.TryGetAttacker() as Creature;
+                            if (lastDamager != null)
+                                AttackTarget = lastDamager;
+                            break;
+
+                        case TargetingTactic.TopDamager:
+
+                            var topDamager = DamageHistory.TopDamager?.TryGetAttacker() as Creature;
+                            if (topDamager != null)
+                                AttackTarget = topDamager;
+                            break;
+
+                        // these below don't seem to be used in PY16 yet...
+
+                        case TargetingTactic.Weakest:
+
+                            // should probably shuffle the list beforehand,
+                            // in case a bunch of levels of same level are in a group,
+                            // so the same player isn't always selected
+                            var lowestLevel = visibleTargets.OrderBy(p => p.Level).FirstOrDefault();
+                            AttackTarget = lowestLevel;
+                            break;
+
+                        case TargetingTactic.Strongest:
+
+                            var highestLevel = visibleTargets.OrderByDescending(p => p.Level).FirstOrDefault();
+                            AttackTarget = highestLevel;
+                            break;
+
+                        case TargetingTactic.Nearest:
+
+                            var nearest = BuildTargetDistance(visibleTargets);
+                            AttackTarget = nearest[0].Target;
+                            break;
+                    }
+                }
+
+                //Console.WriteLine($"{Name}.FindNextTarget = {AttackTarget.Name}");
+
+                Player player = AttackTarget as Player;
+                if (player != null && !Visibility && player.AddTrackedObject(this))
+                    log.LogError($"Fixed invisible attacker on player {player.Name}. (Landblock:{CurrentLandblock.Id} - {Name} ({Guid})");
+
+                if (AttackTarget == null)
+                    TryMoveToHome();
+                else if (AttackTarget != null && AttackTarget != prevAttackTarget)
+                {
+                    EmoteManager.OnNewEnemy(AttackTarget);
+
+                    TryRouteToTargetOutOfReach();
+                }
+
+                return AttackTarget != null;
+            }
+            finally
+            {
+                //ServerPerformanceMonitor.AddToCumulativeEvent(ServerPerformanceMonitor.CumulativeEventHistoryType.Monster_Awareness_FindNextTarget, stopwatch.Elapsed.TotalSeconds);
+            }
+        }
+    }
+}

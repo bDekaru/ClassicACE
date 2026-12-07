@@ -1,7 +1,4 @@
-using ACE.DatLoader;
 using ACE.Entity.Enum;
-using System.Collections.Generic;
-using System.Linq;
 
 namespace ACE.Server.WorldObjects
 {
@@ -54,33 +51,6 @@ namespace ACE.Server.WorldObjects
             HasFoeType = IsMonster && FoeType != null;
 
             UpdateMovementSpeed();
-        }
-
-        List<MotionCommand> IdleMotionsList = null;
-        public void BuildIdleMotionsList()
-        {
-            IdleMotionsList = new List<MotionCommand>();
-
-            if (MotionTableId != 0)
-            {
-                var motionTable = DatManager.PortalDat.ReadFromDat<DatLoader.FileTypes.MotionTable>(MotionTableId);
-                if (motionTable != null && Biota != null && Biota.PropertiesEmote != null)
-                {
-                    var heartbeatEmotes = Biota.PropertiesEmote.Where(e => e.Category == EmoteCategory.HeartBeat);
-                    foreach (var emote in heartbeatEmotes)
-                    {
-                        foreach (var emoteAction in emote.PropertiesEmoteAction)
-                        {
-                            if (emoteAction.Type == 5 && emoteAction.Motion != null)
-                            {
-                                MotionCommand motion = (MotionCommand)emoteAction.Motion;
-                                if (emoteAction.Type == (int)EmoteType.Motion && !IdleMotionsList.Contains(motion))
-                                    IdleMotionsList.Add(motion);
-                            }
-                        }
-                    }
-                }
-            }
         }
     }
 }
