@@ -199,7 +199,15 @@ namespace ACE.Server.Entity.Chess
                 //return ChessMoveResult.BadMoveDestination;
                 return ChessMoveResult.BadMoveInvalidCommand;
 
-            return FinalizeMove(foundMove);
+            var result = FinalizeMove(foundMove);
+
+            if (InCheck(color))
+            {
+                UndoMove(1);
+                return ChessMoveResult.BadMoveSelfCheck;
+            }
+
+            return result;
         }
 
         public ChessMoveResult AsyncCalculateAiSimpleMove(ChessAiAsyncTurnKey key, ref ChessPieceCoord from, ref ChessPieceCoord to)
@@ -601,7 +609,7 @@ namespace ACE.Server.Entity.Chess
                 toPiece = GetPiece(enPassantCoord);
             }
 
-            storage.Add(new ChessMove(result, color, type, from, to, promotion, captured, Move, HalfMove, Castling, EnPassantCoord, fromPiece.Guid, captured != ChessPieceType.Empty ? toPiece.Guid : new ObjectGuid(0)));
+            storage.Add(new ChessMove(result, color, type, from, to, promotion, captured, Move, HalfMove, new List<ChessMoveFlag>(Castling), EnPassantCoord, fromPiece.Guid, captured != ChessPieceType.Empty ? toPiece.Guid : new ObjectGuid(0)));
         }
 
         public ChessMoveResult FinalizeMove(ChessMove move)
@@ -681,7 +689,7 @@ namespace ACE.Server.Entity.Chess
 
             // turn off castling if we capture one of the opponent's rooks
             if (Castling[(int)opColor] != ChessMoveFlag.None)
-                DoCastleCheck(opColor, from);
+                DoCastleCheck(opColor, to);
 
             if (flags.HasFlag(ChessMoveFlag.BigPawn))
             {
@@ -715,8 +723,8 @@ namespace ACE.Server.Entity.Chess
                 var move = History.Peek();
 
                 // undo 'global' information
-                Turn = Chess.InverseColor(move.Color);
-                Castling = move.Castling;
+                Turn = move.Color;
+                Castling = new List<ChessMoveFlag>(move.Castling);
                 EnPassantCoord = move.EnPassantCoord;
                 HalfMove = move.HalfMove;
                 Move = move.Move;
@@ -726,13 +734,13 @@ namespace ACE.Server.Entity.Chess
                 var flags = move.Flags;
                 if (flags.HasFlag(ChessMoveFlag.Promotion))
                 {
-                    var piece = AddPiece(Turn, ChessPieceType.Pawn, move.To);
+                    var piece = AddPiece(move.Color, ChessPieceType.Pawn, move.From);
                     piece.Guid = move.Guid;
                 }
 
                 if (flags.HasFlag(ChessMoveFlag.Capture))
                 {
-                    var piece = AddPiece(Turn, move.Captured, move.To);
+                    var piece = AddPiece(Chess.InverseColor(move.Color), move.Captured, move.To);
                     piece.Guid = move.CapturedGuid;
                 }
 
@@ -741,7 +749,7 @@ namespace ACE.Server.Entity.Chess
                     var enPassantFrom = new ChessPieceCoord(move.To);
                     enPassantFrom.MoveOffset(0, move.Color == ChessColor.Black ? 1 : -1);
 
-                    var piece = AddPiece(Turn, ChessPieceType.Pawn, enPassantFrom);
+                    var piece = AddPiece(Chess.InverseColor(move.Color), ChessPieceType.Pawn, enPassantFrom);
                     piece.Guid = move.CapturedGuid;
                 }
 
@@ -752,13 +760,13 @@ namespace ACE.Server.Entity.Chess
 
                     if (flags.HasFlag(ChessMoveFlag.KingSideCastle))
                     {
-                        castlingTo.MoveOffset(1, 0);
-                        castlingFrom.MoveOffset(-1, 0);
+                        castlingTo.MoveOffset(-1, 0);
+                        castlingFrom.MoveOffset(1, 0);
                     }
                     if (flags.HasFlag(ChessMoveFlag.QueenSideCastle))
                     {
-                        castlingTo.MoveOffset(-2, 0);
-                        castlingFrom.MoveOffset(1, 0);
+                        castlingTo.MoveOffset(1, 0);
+                        castlingFrom.MoveOffset(-2, 0);
                     }
 
                     MovePiece(castlingTo, castlingFrom);

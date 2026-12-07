@@ -23,7 +23,7 @@ namespace ACE.Server.Network
         {
             lock (fragments)
             {
-                if (!Complete && fragments.All(x => x.Header.Index != fragment.Header.Index))
+                if (!Complete && fragment.Header.Index < TotalFragments && fragments.All(x => x.Header.Index != fragment.Header.Index))
                 {
                     fragments.Add(fragment);
                 }

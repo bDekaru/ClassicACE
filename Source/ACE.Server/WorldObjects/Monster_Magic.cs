@@ -394,7 +394,7 @@ namespace ACE.Server.WorldObjects
                 case MagicSchool.WarMagic:
                 case MagicSchool.VoidMagic:
 
-                    HandleCastSpell(spell, target, caster);
+                    HandleCastSpell(spell, target, caster, Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? caster : null);
                     break;
             }
         }

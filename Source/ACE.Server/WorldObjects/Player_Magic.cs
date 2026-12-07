@@ -883,7 +883,7 @@ namespace ACE.Server.WorldObjects
             }
 
             var pk_error = CheckPKStatusVsTarget(target, spell);
-            if (pk_error != null)
+            if (pk_error != null && castingPreCheckStatus == CastingPreCheckStatus.Success)
                 castingPreCheckStatus = CastingPreCheckStatus.InvalidPKStatus;
 
             switch (castingPreCheckStatus)
@@ -918,7 +918,7 @@ namespace ACE.Server.WorldObjects
             }
 
 
-            if (pk_error != null && spell.NumProjectiles == 0)
+            if (castingPreCheckStatus == CastingPreCheckStatus.InvalidPKStatus && spell.NumProjectiles == 0)
             {
                 Session.Network.EnqueueSend(new GameEventWeenieErrorWithString(Session, pk_error[0], target.Name));
 

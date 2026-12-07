@@ -20,7 +20,7 @@ namespace ACE.Server.Network.Structure
         public ContractStage Stage = ContractStage.Available;
         public double TimeWhenDone;
         public double TimeWhenRepeats;
-        public uint Version => Contract.Version;
+        public uint Version => Contract?.Version ?? 0;
 
         public bool DeleteContract;       // Not sure if retail servers always kept contracts and used this to hide them, but we discard so this exists only to force client to remove it from list.
         public bool SetAsDisplayContract; // depreciated?
@@ -65,7 +65,7 @@ namespace ACE.Server.Network.Structure
         {
             Init(contractId);
 
-            if (player == null) return;
+            if (player == null || Contract == null) return;
 
             // Started, Stamped, Timer or Progress
             CheckAndSetStage(player);

@@ -30,7 +30,8 @@ namespace ACE.Server.WorldObjects
             if (creatureSkill == null || creatureSkill.AdvancementClass < SkillAdvancementClass.Trained)
             {
                 log.LogWarning($"{Name}.HandleActionRaiseSkill({skill}, {amount}) - trained or specialized skill not found");
-                Session.Network.EnqueueSend(new GameMessagePrivateUpdateSkill(this, creatureSkill));
+                if (creatureSkill != null)
+                    Session.Network.EnqueueSend(new GameMessagePrivateUpdateSkill(this, creatureSkill));
                 return false;
             }
 

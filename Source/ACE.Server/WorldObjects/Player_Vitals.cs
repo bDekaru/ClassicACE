@@ -24,7 +24,6 @@ namespace ACE.Server.WorldObjects
             if (!Vitals.TryGetValue(vital, out var creatureVital))
             {
                 log.LogWarning($"{Name}.HandleActionRaiseVital({vital}, {amount}) - invalid vital");
-                Session.Network.EnqueueSend(new GameMessagePrivateUpdateVital(this, creatureVital));
                 return false;
             }
 

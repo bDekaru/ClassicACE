@@ -384,7 +384,7 @@ namespace ACE.Server
             Console.WriteLine();
             Console.WriteLine();
             Console.WriteLine();
-            Console.Write("Do you want ACEmulator to attempt to initialize your SQL databases? This will erase any existing ACEmulator specific databases that may already exist on the server (Y/n): ");
+            Console.Write("Do you want ACEmulator to attempt to initialize your SQL databases? This will erase any existing ACEmulator specific databases that may already exist on the server (y/N): ");
             if (!nonInteractiveSetup)
                 variable = Console.ReadLine();
             var sqlConnectInfo = $"server={config.MySql.World.Host};port={config.MySql.World.Port};user={config.MySql.World.Username};password={config.MySql.World.Password};{config.MySql.World.ConnectionOptions}";
@@ -394,7 +394,7 @@ namespace ACE.Server
                 variable = Convert.ToBoolean(Environment.GetEnvironmentVariable("ACE_SQL_INITIALIZE_DATABASES")) ? "y" : "n";
                 Console.WriteLine($"{variable}");
             }
-            if (!variable.Equals("n", StringComparison.OrdinalIgnoreCase) && !variable.Equals("no", StringComparison.OrdinalIgnoreCase))
+            if (variable.Trim().Equals("y", StringComparison.OrdinalIgnoreCase) || variable.Trim().Equals("yes", StringComparison.OrdinalIgnoreCase))
             {
                 Console.WriteLine();
 
@@ -519,7 +519,7 @@ namespace ACE.Server
                 Console.WriteLine();
                 Console.WriteLine();
                 Console.WriteLine();
-                Console.Write("Do you want to download the latest world database and import it? (Y/n): ");
+                Console.Write("Do you want to download the latest world database and import it? (y/N): ");
                 if (!nonInteractiveSetup)
                     variable = Console.ReadLine();
                 else
@@ -527,7 +527,7 @@ namespace ACE.Server
                     variable = Convert.ToBoolean(Environment.GetEnvironmentVariable("ACE_SQL_DOWNLOAD_LATEST_WORLD_RELEASE")) ? "y" : "n";
                     Console.WriteLine($"{variable}");
                 }
-                if (!variable.Equals("n", StringComparison.OrdinalIgnoreCase) && !variable.Equals("no", StringComparison.OrdinalIgnoreCase))
+                if (variable.Trim().Equals("y", StringComparison.OrdinalIgnoreCase) || variable.Trim().Equals("yes", StringComparison.OrdinalIgnoreCase))
                 {
                     Console.WriteLine();
 

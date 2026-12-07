@@ -298,7 +298,7 @@ namespace ACE.Server.Network
         {
             lastCachedPacketPruneTime = DateTime.UtcNow;
 
-            var currentTime = (ushort)Timers.PortalYearTicks;
+            var currentTime = (ushort)(long)Timers.PortalYearTicks;
 
             // Make sure our comparison still works when ushort wraps every 18.2 hours.
             var removalList = cachedPackets.Values.Where(x => (currentTime >= x.Header.Time ? currentTime : currentTime + ushort.MaxValue) - x.Header.Time > cachedPacketRetentionTime);
@@ -797,7 +797,7 @@ namespace ACE.Server.Network
                     packet.Header.Sequence = ConnectionData.PacketSequence.NextValue;
                 packet.Header.Id = ServerId;
                 packet.Header.Iteration = 0x01;
-                packet.Header.Time = (ushort)Timers.PortalYearTicks;
+                packet.Header.Time = (ushort)(long)Timers.PortalYearTicks; // through long so it wraps; a direct cast saturates since .NET 9
 
                 if (packet.Header.Sequence >= 2u && !isNak && !isRejectRetransmit)
                     cachedPackets.TryAdd(packet.Header.Sequence, packet);

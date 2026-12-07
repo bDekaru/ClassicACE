@@ -445,14 +445,15 @@ namespace ACE.Server.Entity.Chess
 
             if (MoveResult == ChessMoveResult.NoMoveResult)
             {
-                var color = Chess.InverseColor(Logic.Turn);
+                var color = Logic.Turn;
+                var opColor = Chess.InverseColor(color);
                 var side = Sides[(int)color];
-                var opSide = Sides[(int)Logic.Turn];
+                var opSide = Sides[(int)opColor];
 
                 // checkmate
                 if (Logic.InCheckmate(color, true))
                 {
-                    Finish((int)Logic.Turn);
+                    Finish((int)opColor);
                 }
                 // stalemate
                 else

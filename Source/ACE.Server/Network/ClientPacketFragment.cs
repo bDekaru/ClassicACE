@@ -19,7 +19,7 @@ namespace ACE.Server.Network
 
             Data = payload.ReadBytes(Header.Size - PacketFragmentHeader.HeaderSize);
 
-            return true;
+            return Data.Length == Header.Size - PacketFragmentHeader.HeaderSize;
         }
 
         public uint CalculateHash32()

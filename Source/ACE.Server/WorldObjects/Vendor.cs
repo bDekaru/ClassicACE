@@ -748,14 +748,13 @@ namespace ACE.Server.WorldObjects
             }
 
             // calculate price
-            uint totalPrice = 0;
-            uint totalPriceAfterHaggling = 0;
+            long totalPrice = 0;
+            long totalPriceAfterHaggling = 0;
 
             foreach (var item in purchaseItems)
             {
                 var cost = GetSellCost(item);
 
-                // detect rollover?
                 totalPrice += cost;
 
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && AlternateCurrency == null)
@@ -805,6 +804,12 @@ namespace ACE.Server.WorldObjects
                     totalPriceAfterHaggling += cost;
             }
 
+            if (totalPrice > uint.MaxValue)
+            {
+                CleanupCreatedItems(defaultItems);
+                return false;
+            }
+
             if(totalPriceAfterHaggling != totalPrice)
             {
                 player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your appraisal skill allows you to haggle for a discount of {totalPrice - totalPriceAfterHaggling:N0} Pyreals!", ChatMessageType.Broadcast));
@@ -834,7 +839,7 @@ namespace ACE.Server.WorldObjects
             // everything is verified at this point
 
             // send transaction to player for further processing
-            player.FinalizeBuyTransaction(this, defaultItems, uniqueItems, totalPrice);
+            player.FinalizeBuyTransaction(this, defaultItems, uniqueItems, (uint)totalPrice);
 
             return true;
         }

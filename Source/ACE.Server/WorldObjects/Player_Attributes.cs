@@ -17,7 +17,6 @@ namespace ACE.Server.WorldObjects
             if (!Attributes.TryGetValue(attribute, out var creatureAttribute))
             {
                 log.LogWarning($"{Name}.HandleActionRaiseAttribute({attribute}, {amount}) - invalid attribute");
-                Session.Network.EnqueueSend(new GameMessagePrivateUpdateAttribute(this, creatureAttribute));
                 return false;
             }
 

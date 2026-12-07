@@ -30,7 +30,7 @@ namespace ACE.Server.WorldObjects.Managers
             {
                 var contractIds = Player.Character.GetContractsIds(Player.CharacterDatabaseLock);
 
-                return contractIds.ToDictionary(c => c, c => new ContractTracker(Player, c));
+                return contractIds.Where(c => GetContractFromDat(c) != null).ToDictionary(c => c, c => new ContractTracker(Player, c));
             }
         }
 
@@ -57,6 +57,9 @@ namespace ACE.Server.WorldObjects.Managers
             foreach (var contract in contracts)
             {
                 var datContract = GetContractFromDat(contract.ContractId);
+
+                if (datContract == null)
+                    continue;
 
                 if (!MonitoredQuestFlags.ContainsKey(contract.ContractId))
                     MonitoredQuestFlags.Add(contract.ContractId, new HashSet<string>());

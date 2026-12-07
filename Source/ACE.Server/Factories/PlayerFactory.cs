@@ -528,7 +528,7 @@ namespace ACE.Server.Factories
 
                         if (isDualWieldTrainedOrSpecialized && loot != null)
                         {
-                            if (loot.WeenieType == WeenieType.MeleeWeapon)
+                            if (loot.WeenieType == WeenieType.MeleeWeapon && !loot.IsTwoHanded)
                             {
                                 var dualloot = WorldObjectFactory.CreateNewWorldObject(item.WeenieId);
                                 if (dualloot != null)
@@ -577,7 +577,7 @@ namespace ACE.Server.Factories
 
                             if (isDualWieldTrainedOrSpecialized && loot != null)
                             {
-                                if (loot.WeenieType == WeenieType.MeleeWeapon)
+                                if (loot.WeenieType == WeenieType.MeleeWeapon && !loot.IsTwoHanded)
                                 {
                                     var dualloot = WorldObjectFactory.CreateNewWorldObject(item.WeenieId);
                                     if (dualloot != null)
