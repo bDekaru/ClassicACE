@@ -143,12 +143,13 @@ namespace ACE.Server.WorldObjects
 
                     Entity.CreatureSkill skill = target.GetCreatureSkill(Skill.Deception);
 
-                    var activationChance = ThreadSafeRandom.Next(0.0f, 1.0f);
-                    if (skill.AdvancementClass == SkillAdvancementClass.Specialized && activationChance > 0.5)
-                        continue;
-                    else if (skill.AdvancementClass == SkillAdvancementClass.Trained && activationChance > 0.25)
-                        continue;
-                    else if (activationChance > 0.10)
+                    var activationChance = skill.AdvancementClass switch
+                    {
+                        SkillAdvancementClass.Specialized => 0.5f,
+                        SkillAdvancementClass.Trained => 0.25f,
+                        _ => 0.10f
+                    };
+                    if (ThreadSafeRandom.Next(0.0f, 1.0f) > activationChance)
                         continue;
 
                     if (target.attacksReceivedPerSecond >= skill.Current / 50.0f)

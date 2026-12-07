@@ -256,6 +256,9 @@ namespace ACE.Server.WorldObjects
             IsMovingToHome = false;
             IsMoveToHomePending = false;
 
+            // a creature woken just to grant passage is now awake to fight
+            AwakeJustToGrantPassage = false;
+
             if (IsRouting && RouteDestination != null)
                 EndRoute();
 
