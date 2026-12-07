@@ -9,6 +9,7 @@ using ACE.Server.Pathfinding.Geometry;
 using ACE.Server.Pathfinding.Reachability;
 using ACE.Server.Physics;
 using ACE.Server.Physics.Common;
+using DotRecast.Core;
 using DotRecast.Core.Numerics;
 using DotRecast.Detour;
 using System;
@@ -609,6 +610,51 @@ namespace ACE.Server.Pathfinding
 
         private static ReachabilityLabel GetReachability(WorldGraph graph, ACE.Entity.Position position, int? level, TravelProfile profile = TravelProfile.Portals) =>
             graph?.GetLabel(GetGraphSpot(graph.Summaries, graph.Interiors, position), level, profile) ?? ReachabilityLabel.Unknown;
+
+        /// <summary>
+        /// True if an outdoor spot is enclosed by a scenery object: the object is overhead and on every side 1 m up.
+        /// The terrain pass leaves scenery out, so the graph calls the ground inside a hollow one reachable. Only the
+        /// spot's own landblock is looked at, which is enough for a cell center (a treasure map's spot): scenery doesn't
+        /// reach that far in from a neighbor.
+        /// </summary>
+        public static bool IsInsideScenery(ACE.Entity.Position spot)
+        {
+            const float sideReach = 20f, overheadReach = 200f;
+            const int sides = 16;
+
+            var from = GeometryHelpers.GetLandblockOrigin(spot.Cell) + spot.Pos + Vector3.UnitZ;
+            static RcVec3f ToRc(Vector3 v) => new RcVec3f(v.X, v.Y, v.Z);
+
+            foreach (var obj in LScape.get_landblock(spot.Cell)?.Scenery ?? Enumerable.Empty<PhysicsObj>())
+            {
+                if (obj?.Position?.Frame == null)
+                    continue;
+
+                var offset = GeometryHelpers.GetLandblockOrigin(obj.Position.ObjCellID != 0 ? obj.Position.ObjCellID : spot.Cell);
+
+                // an object around the spot has its origin within a side ray of it
+                var toObject = obj.Position.Frame.Origin + offset - from;
+                if (toObject.X * toObject.X + toObject.Y * toObject.Y > sideReach * sideReach)
+                    continue;
+
+                var polygons = MeshGeometryCollector.GetCollisionPolygons(obj, offset, false).ToList();
+
+                // from either side, as the winding is not consistent
+                bool Hits(Vector3 ray) => polygons.Any(p => Enumerable.Range(2, p.Count - 2).Any(i =>
+                    RcIntersections.IntersectSegmentTriangle(ToRc(from), ToRc(from + ray), ToRc(p[0]), ToRc(p[i - 1]), ToRc(p[i]), out _) ||
+                    RcIntersections.IntersectSegmentTriangle(ToRc(from), ToRc(from + ray), ToRc(p[0]), ToRc(p[i]), ToRc(p[i - 1]), out _)));
+
+                // overhead first: it rules out nearly every object with one ray
+                if (Hits(Vector3.UnitZ * overheadReach) && Enumerable.Range(0, sides).All(k =>
+                {
+                    var angle = k * MathF.Tau / sides;
+                    return Hits(new Vector3(MathF.Cos(angle), MathF.Sin(angle), 0f) * sideReach);
+                }))
+                    return true;
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// The graph spot of a position: indoors the piece of its cell nearest it, outdoors the surface under it.

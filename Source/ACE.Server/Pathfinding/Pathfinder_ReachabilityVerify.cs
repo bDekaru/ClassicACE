@@ -160,10 +160,11 @@ namespace ACE.Server.Pathfinding
             var totals = new List<string>();
             var details = new List<string>();
 
-            // Detour's links between two tiles (null: a tile isn't cached) against the summaries' joins
-            void Compare(string border, HashSet<(int, int)> detour, HashSet<(int, int)> joined, JoinTally tally)
+            // Detour's links between two tiles (null: a tile isn't cached) against the summaries' joins. Pinch joins only
+            // excuse a Detour link: Detour needn't link where the corners alone touch.
+            void Compare(string border, HashSet<(int, int)> detour, HashSet<(int, int)> joined, HashSet<(int, int)> pinched, JoinTally tally)
             {
-                var missed = detour?.Where(j => !joined.Contains(j)).ToList();
+                var missed = detour?.Where(j => !joined.Contains(j) && !pinched.Contains(j)).ToList();
                 var extra = detour == null ? null : joined.Where(j => !detour.Contains(j)).ToList();
                 lock (details)
                 {
@@ -198,7 +199,7 @@ namespace ACE.Server.Pathfinding
             RunOnJobThreads(run, recast, a =>
             {
                 foreach (var (b, side) in GetNeighbors(a).Where(n => n.side < 2 && summaries[n.landblock]?.Method == ReachabilityMethod.Recast))
-                    Compare($"{a:X4}-{b:X4}", GetDetourJoins(a, summaries[a].Fingerprint, b, summaries[b].Fingerprint), GetSummaryJoins(summaries[a], summaries[b], side), recastTally);
+                    Compare($"{a:X4}-{b:X4}", GetDetourJoins(a, summaries[a].Fingerprint, b, summaries[b].Fingerprint), GetSummaryJoins(summaries[a], summaries[b], side), GetPinchJoins(summaries[a], summaries[b]), recastTally);
                 Interlocked.Increment(ref run.Built);
             }, null);
             totals.Add($"Recast borders: {recastTally}");
@@ -233,7 +234,8 @@ namespace ACE.Server.Pathfinding
                 }
 
                 var shared = overlap.Where(o => o.Value >= VerifyMinCells).Select(o => o.Key).ToList();
-                var apart = shared.GroupBy(k => k.terrain).Count(g => g.Count() > 1); // the graph may join what can't be walked
+                // the graph may join what can't be walked
+                var apart = shared.GroupBy(k => k.terrain).Count(g => g.Count() > 1 && !AreJoinedAround(t, recastSummary.Fingerprint, g.Select(k => (int)k.recast)));
                 var split = shared.GroupBy(k => k.recast).Count(g => g.Count() > 1); // the graph errs on the safe side
 
                 // a Recast piece stands for the terrain piece it overlaps most; raised pieces aren't on the ground map
@@ -252,7 +254,7 @@ namespace ACE.Server.Pathfinding
                 {
                     var detour = GetDetourJoins(t, recastSummary.Fingerprint, n, summaries[n].Fingerprint);
                     var expected = detour?.Where(j => toTerrain.ContainsKey(j.Item1)).Select(j => (toTerrain[j.Item1], j.Item2)).ToHashSet();
-                    Compare($"seam {t:X4}-{n:X4}", expected, GetSummaryJoins(terrainSummary, summaries[n], side), seamTally);
+                    Compare($"seam {t:X4}-{n:X4}", expected, GetSummaryJoins(terrainSummary, summaries[n], side), GetPinchJoins(terrainSummary, summaries[n]), seamTally);
                 }
             }, null);
             totals.Add($"Terrain landblocks: {compared} compared ({unbuilt} without a Recast tile), terrain joins Recast pieces apart {joinsApart}, splits {splits}");
@@ -310,6 +312,74 @@ namespace ACE.Server.Pathfinding
                 }
             }
             return joins;
+        }
+
+        /// <summary>
+        /// The piece pairs of two landblocks' pinches at the same world vertex.
+        /// </summary>
+        private static HashSet<(int, int)> GetPinchJoins(TileSummary a, TileSummary b)
+        {
+            (int, int) GetVertex(TileSummary s, SummaryPinch p) => ((int)(s.LandblockId >> 24) * LandDefs.BlockSide + p.X, (int)((s.LandblockId >> 16) & 0xFF) * LandDefs.BlockSide + p.Y);
+            return a.Pinches.Join(b.Pinches, p => GetVertex(a, p), p => GetVertex(b, p), (p, q) => ((int)p.Piece, (int)q.Piece)).ToHashSet();
+        }
+
+        /// <summary>
+        /// True if pieces of a landblock's Recast summary can be walked between over its tile and the eight around it:
+        /// a terrain piece may join them through a neighbor, which the tile alone doesn't show.
+        /// </summary>
+        private static bool AreJoinedAround(int landblock, ulong fingerprint, IEnumerable<int> pieces)
+        {
+            DtMeshData LoadOwn() => TryReadMeshData(GetMeshPath(OutdoorMeshDirectory, GetMeshId((uint)landblock << 16, OutdoorGroup, PlayerAgentSize), true, PlayerAgentSize, fingerprint), out var data) ? data : null;
+
+            // fresh data for the larger mesh: AddTile writes the links into the polys
+            var own = LoadOwn();
+            var tiles = new List<DtMeshData> { LoadOwn() };
+            if (own == null || tiles[0] == null)
+                return false;
+
+            var (x, y) = (landblock >> 8, landblock & 0xFF);
+            for (var nx = Math.Max(0, x - 1); nx <= Math.Min(0xFF, x + 1); nx++)
+            {
+                for (var ny = Math.Max(0, y - 1); ny <= Math.Min(0xFF, y + 1); ny++)
+                {
+                    var id = (uint)(nx << 8 | ny) << 16;
+                    if ((nx == x && ny == y) || !DatManager.CellDat.AllFiles.ContainsKey(id | 0xFFFF))
+                        continue;
+
+                    var geom = LoadOutdoorGeometry(id);
+                    var data = geom == null ? null : LoadOutdoorTileData(id, PlayerAgentSize, geom, geom.GetFingerprint(), false);
+                    if (data != null)
+                        tiles.Add(data);
+                }
+            }
+
+            var single = CreateTileMesh(own);
+            var mesh = CreateTileMesh(tiles.ToArray());
+            if (single == null || mesh == null)
+                return false;
+
+            var component = FindComponents(single, single.GetTile(0)).component;
+            var baseRef = mesh.GetPolyRefBase(mesh.GetTile(0));
+            var first = pieces.First();
+            var seen = Enumerable.Range(0, component.Length).Where(i => component[i] == first).Select(i => baseRef | (long)i).ToHashSet();
+            var queue = new Queue<long>(seen);
+            var reached = new HashSet<int>();
+            while (queue.Count > 0)
+            {
+                mesh.GetTileAndPolyByRefUnsafe(queue.Dequeue(), out var tile, out var poly);
+                if (tile == mesh.GetTile(0))
+                    reached.Add(component[poly.index]);
+
+                for (var link = poly.firstLink; link != DtDetour.DT_NULL_LINK; link = tile.links[link].next)
+                {
+                    mesh.GetTileAndPolyByRefUnsafe(tile.links[link].refs, out _, out var neighbor);
+                    // on foot: ledge drops and jumps are off-mesh connections
+                    if (neighbor != null && neighbor.GetPolyType() != DtPolyTypes.DT_POLYTYPE_OFFMESH_CONNECTION && seen.Add(tile.links[link].refs))
+                        queue.Enqueue(tile.links[link].refs);
+                }
+            }
+
+            return pieces.All(reached.Contains);
         }
 
         /// <summary>

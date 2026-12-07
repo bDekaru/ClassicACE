@@ -169,6 +169,9 @@ namespace ACE.Server.WorldObjects
             if (Pathfinder.HasReachabilityGraph && Pathfinder.GetReachability(spot, level, TravelProfile.Recall) != ReachabilityLabel.Walkable)
                 return null;
 
+            if (Pathfinder.IsInsideScenery(spot))
+                return null;
+
             return coords;
         }
 
