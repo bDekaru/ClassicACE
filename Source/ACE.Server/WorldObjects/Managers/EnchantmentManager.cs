@@ -1463,6 +1463,9 @@ namespace ACE.Server.WorldObjects.Managers
             else
                 creature.DamageHistory.Add(creature, DamageType.Health, (uint)-healAmount);
 
+            foreach (var enchantment in enchantments)
+                Creature.CustomDM_OnVitalRestored(PlayerManager.GetOnlinePlayer(enchantment.CasterObjectId), creature, true, (float)healAmount / enchantments.Count);
+
             if (creature is Player player)
             {
                 if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)

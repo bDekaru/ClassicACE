@@ -640,6 +640,10 @@ namespace ACE.Server.WorldObjects
                 creature.UpdateMoveSpeed();
             }
 
+            // equipping an item is not a cast
+            if (addResult.Enchantment != null && !equip)
+                Creature.CustomDM_OnEnchantmentLanded(this, target, spell);
+
             if (playerTarget == null && target.Wielder is Player wielder)
                 playerTarget = wielder;
 
@@ -758,6 +762,8 @@ namespace ACE.Server.WorldObjects
 
                     break;
             }
+
+            Creature.CustomDM_OnVitalRestored(this, targetCreature, spell.VitalDamageType == DamageType.Health, boost);
 
             if (player != null)
             {
@@ -1170,6 +1176,8 @@ namespace ACE.Server.WorldObjects
 
                     break;
             }
+
+            Creature.CustomDM_OnVitalRestored(this, destination, spell.Destination == PropertyAttribute2nd.Health, destVitalChange);
 
             // You gain 52 points of health due to casting Drain Health Other I on Olthoi Warrior
             // You lose 22 points of mana due to casting Incantation of Infuse Mana Other on High-Voltage VI

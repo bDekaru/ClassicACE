@@ -90,6 +90,8 @@ namespace ACE.Server.Entity
 
             AddInternal(attacker, amount);
 
+            Creature.CustomDM_OnDamageTaken(attacker, amount);
+
             Creature.OnHealthUpdate();
         }
 

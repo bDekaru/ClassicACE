@@ -318,6 +318,10 @@ namespace ACE.Server.WorldObjects
                             if (IsDead)
                                 amount = 0;
 
+                            // each healer's share of what was actually restored
+                            if (healAmount > 0)
+                                CustomDM_OnVitalRestored(healer, this, entry.Key == DamageType.Health, amount * healAmount / entry.Value.TotalTickAmount);
+
                             var healSourcePlayer = healer as Player;
                             if (healSourcePlayer != null && healSourcePlayer != this)
                             {

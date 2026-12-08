@@ -645,6 +645,7 @@ namespace ACE.Server.Pathfinding
         private const int MaxWalkableLinePolys = 256;
         private const float WalkableLineSlack = 0.5f;
         private const float MaxWalkableLineHeightDifference = 1.5f;
+        private const float WalkableLineFloorSearchHeight = 50f;
 
         public static Position GetRandomPointWithinCircle(Position location, float radius, AgentSize agentSize)
         {
@@ -705,8 +706,8 @@ namespace ACE.Server.Pathfinding
 
         /// <summary>
         /// False if a straight run from one position at another would stop well short of it, at a wall, a ledge or a gap,
-        /// or pass over or under it (unless anyHeight, for a target in the air). True when that can't be told: no mesh, the two on different meshes, or no mesh near the
-        /// target (off it, or in a tile not loaded yet).
+        /// or pass over or under it (unless anyHeight, for a target in the air). True when that can't be told: no mesh, the two on different meshes, or no floor at,
+        /// under or over the target (off the mesh, or in a tile not loaded yet).
         /// </summary>
         public static bool HasWalkableLine(Position from, Position to, AgentSize agentSize, bool anyHeight = false)
         {
@@ -729,7 +730,8 @@ namespace ACE.Server.Pathfinding
 
                 // the mesh stops an agent's radius short of walls, where a target can still stand
                 var reach = GetAgentRadius(agentSize) + WalkableLineSlack;
-                if (!anyHeight && (query.FindNearestPoly(target, new RcVec3f(reach, MaxWalkableLineHeightDifference, reach), AllPolysFilter, out var targetRef, out _, out _).Failed() || targetRef == 0))
+                // searched far up and down: a target on an object has its floor well below it, which the height check at the end rejects
+                if (!anyHeight && (query.FindNearestPoly(target, new RcVec3f(reach, WalkableLineFloorSearchHeight, reach), AllPolysFilter, out var targetRef, out _, out _).Failed() || targetRef == 0))
                     return true;
 
                 Span<long> polys = stackalloc long[MaxWalkableLinePolys];

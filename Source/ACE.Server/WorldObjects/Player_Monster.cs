@@ -58,7 +58,7 @@ namespace ACE.Server.WorldObjects
             if (SameFaction(monster))
                 monster.AddRetaliateTarget(this);
 
-            if (monster.MonsterState != State.Awake && (monster.Tolerance & PlayerCombatPet_RetaliateExclude) == 0 && !monster.IgnoresAttacksWhileMovingHome)
+            if (monster.MonsterState != State.Awake && (monster.Tolerance & PlayerCombatPet_RetaliateExclude) == 0 && !monster.IgnoresAttacksWhileMovingHome(this))
             {
                 monster.AttackTarget = this;
                 monster.WakeUp(wasHit: true);

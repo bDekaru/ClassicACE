@@ -181,7 +181,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// False if running straight at the target would end at a wall, a ledge or a pit (see Pathfinder.HasWalkableLine).
         /// </summary>
-        private bool HasWalkableLineTo(WorldObject target) => !CanRoute || Pathfinder.HasWalkableLine(Location, target.Location, GetPathfindingAgentSize(), target is Player { IsJumping: true });
+        private bool HasWalkableLineTo(WorldObject target) => !CanRoute || Pathfinder.HasWalkableLine(Location, target.Location, GetPathfindingAgentSize(), target is Player { IsJumping: true } or Creature { IsJumpInFlight: true });
 
         /// <summary>
         /// Routes to the attack target if it can't be reached in a straight line: a melee attacker that can't touch it,
@@ -192,7 +192,7 @@ namespace ACE.Server.WorldObjects
             if (!CanRoute || AttackTarget == null)
                 return;
 
-            if ((!IsRanged && (!IsMeleeVisible(AttackTarget, true) || !HasWalkableLineTo(AttackTarget))) || (IsRanged && (!IsDirectVisible(AttackTarget, true) || GetDistanceToTarget() > GetMaxMissileRange())))
+            if ((!IsRanged && (!IsMeleeVisible(AttackTarget, true) || !HasWalkableLineTo(AttackTarget))) || (IsRanged && (!IsDirectVisible(AttackTarget, true) || GetDistanceToTarget() > GetMaxMissileRange() || !HasClearShot(AttackTarget))))
                 TryRoute();
         }
 
@@ -337,13 +337,14 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
-        /// Plans a route to the route's goal (see GetRouteGoal) on this creature's mesh (see GetPathfindingAgentSize).
+        /// Plans a route to a goal, by default the route's own (see GetRouteGoal), on this creature's mesh (see
+        /// GetPathfindingAgentSize).
         /// </summary>
-        private List<Position> PlanRoute(out bool reachesTarget)
+        private List<Position> PlanRoute(out bool reachesTarget, Position goal = null)
         {
             reachesTarget = false;
 
-            var goal = GetRouteGoal();
+            goal ??= GetRouteGoal();
             if (goal == null)
                 return null;
 

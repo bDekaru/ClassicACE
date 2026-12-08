@@ -95,6 +95,12 @@ namespace ACE.Server.WorldObjects
 
             StopCurrentActivity(false);
 
+            ThreatTable = null;
+            HitCheckPending = false;
+            TauntHolder = null;
+            LastAttackType = null;
+            ResetNoCounter();
+
             if (Activity == MonsterActivity.MoveHome)
                 CustomDM_EndMoveToHome();
             else if (Activity == MonsterActivity.TestRoute)
@@ -252,6 +258,8 @@ namespace ACE.Server.WorldObjects
 
                 var targetDistances = BuildTargetDistance(visibleTargets);
                 var tauntedBy = CheckForTauntingTargets(targetDistances); // We use the sorted by distance list here so closer targets roll first and thus have higher chance of taunting the monster.
+                var currentUnixTime = Time.GetUnixTime();
+                TauntHolder = tauntedBy as Player;
 
                 if (tauntedBy != null)
                 {
@@ -270,9 +278,8 @@ namespace ACE.Server.WorldObjects
                         case TargetingTactic.Random:
 
                             // this is a very common tactic with monsters,
-                            // although it is not truly random, it is weighted by distance
-                            //var targetDistances = BuildTargetDistance(visibleTargets);
-                            AttackTarget = SelectWeightedDistance(targetDistances);
+                            // although it is not truly random, it is weighted by distance and threat
+                            AttackTarget = SelectWeightedThreat(targetDistances, currentUnixTime);
                             break;
 
                         case TargetingTactic.Focused:
@@ -281,16 +288,12 @@ namespace ACE.Server.WorldObjects
 
                         case TargetingTactic.LastDamager:
 
-                            var lastDamager = DamageHistory.LastDamager?.TryGetAttacker() as Creature;
-                            if (lastDamager != null)
-                                AttackTarget = lastDamager;
+                            AttackTarget = SelectLastAttacker(visibleTargets, currentUnixTime) ?? AttackTarget;
                             break;
 
                         case TargetingTactic.TopDamager:
 
-                            var topDamager = DamageHistory.TopDamager?.TryGetAttacker() as Creature;
-                            if (topDamager != null)
-                                AttackTarget = topDamager;
+                            AttackTarget = SelectTopThreat(visibleTargets, currentUnixTime) ?? AttackTarget;
                             break;
 
                         // these below don't seem to be used in PY16 yet...
@@ -316,6 +319,10 @@ namespace ACE.Server.WorldObjects
                             AttackTarget = nearest[0].Target;
                             break;
                     }
+
+                    // the roll doesn't trade a target it can answer for one it can't (see CheckAttackers)
+                    if (AttackTarget != prevAttackTarget && prevAttackTarget is Creature prev && AttackTarget is Creature next && visibleTargets.Contains(prev) && CanAnswer(prev) && !CanAnswer(next))
+                        AttackTarget = prev;
                 }
 
                 //Console.WriteLine($"{Name}.FindNextTarget = {AttackTarget.Name}");
@@ -327,11 +334,7 @@ namespace ACE.Server.WorldObjects
                 if (AttackTarget == null)
                     TryMoveToHome();
                 else if (AttackTarget != null && AttackTarget != prevAttackTarget)
-                {
-                    EmoteManager.OnNewEnemy(AttackTarget);
-
-                    TryRouteToTargetOutOfReach();
-                }
+                    CustomDM_OnNewTarget();
 
                 return AttackTarget != null;
             }
@@ -339,6 +342,27 @@ namespace ACE.Server.WorldObjects
             {
                 //ServerPerformanceMonitor.AddToCumulativeEvent(ServerPerformanceMonitor.CumulativeEventHistoryType.Monster_Awareness_FindNextTarget, stopwatch.Elapsed.TotalSeconds);
             }
+        }
+
+        /// <summary>
+        /// Hands over to a new attack target: what was being done about the old one ends, and a route to the new one is
+        /// planned if it is out of reach
+        /// </summary>
+        private void CustomDM_OnNewTarget()
+        {
+            EmoteManager.OnNewEnemy(AttackTarget);
+
+            ResetNoCounter();
+            Interrupt(ActivityInterrupt.NewTarget);
+
+            FailedMovementCount = 0;
+            FailedSightCount = 0;
+
+            // a chase of the old target
+            if (Activity == MonsterActivity.None && !IsAttacking)
+                CancelPendingMovement();
+
+            TryRouteToTargetOutOfReach();
         }
     }
 }

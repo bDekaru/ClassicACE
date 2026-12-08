@@ -48,7 +48,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// Starts the process of monster turning and moving towards target
         /// </summary>
-        private void CustomDM_StartMovement()
+        private void CustomDM_StartMovement(bool closeIn = false)
         {
             if (!MoveReady(true))
                 return;
@@ -61,7 +61,7 @@ namespace ACE.Server.WorldObjects
 
             // send network actions
             var targetDist = GetDistanceToTarget();
-            var turnTo = (IsRanged && targetDist <= MaxRange) || (CurrentAttackType == CombatType.Magic && targetDist <= GetSpellMaxRange()) || AiImmobile;
+            var turnTo = (IsRanged && targetDist <= MaxRange && !closeIn) || (CurrentAttackType == CombatType.Magic && targetDist <= GetSpellMaxRange()) || AiImmobile;
             if (turnTo)
                 TurnTo(AttackTarget, interruptAnimations: true);
             else if (!HasWalkableLineTo(AttackTarget))
@@ -157,6 +157,10 @@ namespace ACE.Server.WorldObjects
 
             StopCurrentActivity(false);
 
+            // a plain move home, unless TryRetreat makes it a retreat
+            RetreatFrom = null;
+            RetreatSpots = null;
+
             RequestActivity(MonsterActivity.MoveHome);
         }
 
@@ -168,6 +172,9 @@ namespace ACE.Server.WorldObjects
             // Planning the route home takes route planning time like any other plan (see CanPlanRouteThisTick): without
             // any left this tick the move home stays requested, and the monster tick tries it again on the next one.
             if (UsesPathfinding && !CanPlanRouteThisTick)
+                return;
+
+            if (RetreatSpots != null && !TrySetRetreatHome())
                 return;
 
             if (DebugMove)
@@ -226,26 +233,27 @@ namespace ACE.Server.WorldObjects
 
         /// <summary>
         /// True if this creature should stop moving home to fight the attack target it was given on the way (being
-        /// attacked by a player sets one): after MinMoveToHomeTimeBeforeFighting, and only within its
-        /// home radius, as outside it CheckMissHome would send it straight back home.
+        /// attacked by a player sets one): after MinMoveToHomeTimeBeforeFighting (a retreat: at once), and only within
+        /// its home radius, as outside it CheckMissHome would send it straight back home.
         /// </summary>
         private bool ShouldStopMovingHomeToFight()
         {
             if (Activity != MonsterActivity.MoveHome || AttackTarget == null)
                 return false;
 
-            if (Time.GetUnixTime() - MoveToHomeStartTime < MinMoveToHomeTimeBeforeFighting)
+            if (RetreatFrom == null && Time.GetUnixTime() - MoveToHomeStartTime < MinMoveToHomeTimeBeforeFighting)
                 return false;
 
             return !IsOutsideHomeRadius();
         }
 
         /// <summary>
-        /// True while this creature ignores being attacked: with the CustomDM ruleset, for its first
-        /// MinMoveToHomeTimeBeforeFighting of moving home. Attacks then don't give it an attack target or wake it up
-        /// (see Player.OnAttackMonster), so only attacks after that make it turn to fight.
+        /// True if this creature ignores being attacked: with the CustomDM ruleset, for its first
+        /// MinMoveToHomeTimeBeforeFighting of moving home, or while retreating by an attacker it still can't answer.
+        /// Attacks then don't give it an attack target or wake it up (see Player.OnAttackMonster).
         /// </summary>
-        public bool IgnoresAttacksWhileMovingHome => UsesCustomDMAI && Activity == MonsterActivity.MoveHome && Time.GetUnixTime() - MoveToHomeStartTime < MinMoveToHomeTimeBeforeFighting;
+        public bool IgnoresAttacksWhileMovingHome(Creature attacker) => UsesCustomDMAI && Activity == MonsterActivity.MoveHome
+            && (RetreatFrom != null ? !CanAnswer(attacker) : Time.GetUnixTime() - MoveToHomeStartTime < MinMoveToHomeTimeBeforeFighting);
 
         /// <summary>
         /// Stops moving home and stays awake, so the rest of the monster tick takes on the attack target.
@@ -256,6 +264,9 @@ namespace ACE.Server.WorldObjects
                 Console.WriteLine($"{Name} ({Guid}).StopMovingHomeToFight({AttackTarget?.Name})");
 
             DropMoveToHome();
+
+            // a new fight: the next target it can't answer is tried from the first step again
+            ResetNoCounter();
 
             FailedMovementCount = 0;
             FailedSightCount = 0;
@@ -284,6 +295,7 @@ namespace ACE.Server.WorldObjects
         {
             // no longer moving home first, so cancelling the move doesn't mark the move home as ended
             FinishActivity(MonsterActivity.MoveHome);
+            RetreatFrom = null;
 
             if (IsRouting && RouteDestination != null)
                 EndRoute();
@@ -304,16 +316,6 @@ namespace ACE.Server.WorldObjects
                 EndAttack();
 
             CancelPendingMovement();
-        }
-
-        public void FindNewHome(float directionMinAngle, float directionMaxAngle, float distance)
-        {
-            var offsetPosition = new Position(Location);
-            offsetPosition.Rotation = new Quaternion(0, 0, offsetPosition.RotationZ, offsetPosition.RotationW) * Quaternion.CreateFromYawPitchRoll(0, 0, (float)ThreadSafeRandom.Next(directionMinAngle.ToRadians(), directionMaxAngle.ToRadians()));
-            offsetPosition = offsetPosition.InFrontOf(distance);
-            offsetPosition.SetLandblock();
-
-            Home = PlaceOnFloor(offsetPosition);
         }
 
         /// <summary>

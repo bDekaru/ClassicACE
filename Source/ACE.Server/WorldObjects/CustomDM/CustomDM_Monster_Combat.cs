@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
 
 using Microsoft.Extensions.Logging;
 
@@ -6,6 +9,7 @@ using ACE.Common;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
 using ACE.Server.Entity.Actions;
+using ACE.Server.Physics;
 
 namespace ACE.Server.WorldObjects
 {
@@ -195,6 +199,126 @@ namespace ACE.Server.WorldObjects
 
             FinishActivity(MonsterActivity.WeaponSwitch);
             WeaponSwitchType = 0;
+        }
+
+        /// <summary>
+        /// The longest stretch of a missile's arc, in seconds of flight, that is checked as one straight line
+        /// </summary>
+        private const float ArcSegmentTime = 0.4f;
+
+        /// <summary>
+        /// How long, in seconds, an arc checked to a target is trusted
+        /// </summary>
+        private const double ClearShotCacheTime = 0.5;
+
+        private uint ClearShotTargetId;
+        private double ClearShotExpireTime;
+        private bool ClearShot;
+
+        /// <summary>
+        /// True if a missile from this creature's bow or thrown weapon, wielded or in its pack, would get to the target. It flies
+        /// in an arc, higher the slower the weapon, which can meet a ceiling that the line of sight passes under.
+        /// </summary>
+        private bool HasClearShot(WorldObject target)
+        {
+            var currentUnixTime = Time.GetUnixTime();
+            if (target.Guid.Full == ClearShotTargetId && currentUnixTime < ClearShotExpireTime)
+                return ClearShot;
+
+            var weapon = GetEquippedMissileWeapon() ?? Inventory.Values.FirstOrDefault(i => i.WeenieType is WeenieType.MissileLauncher or WeenieType.Missile);
+            if (weapon == null || PhysicsObj == null || target.PhysicsObj == null)
+                return false;
+
+            var isThrown = weapon.WeenieType == WeenieType.Missile;
+            var ammo = isThrown ? weapon : GetEquippedAmmo() ?? Inventory.Values.FirstOrDefault(i => i.WeenieType == WeenieType.Ammunition);
+            if (ammo == null)
+                return false;
+
+            var pos = new Physics.Common.Position(PhysicsObj.Position);
+            var targetPos = new Physics.Common.Position(target.PhysicsObj.Position);
+
+            if (Physics.PhysicsObj.GetBlockDist(pos, targetPos) > 1)
+                return false;
+
+            var toTarget = pos.GetOffset(targetPos);
+            pos.Frame.Origin.Z += Height * ProjSpawnHeight;
+            targetPos.Frame.Origin.Z += target.Height / GetAimHeight(target);
+
+            // not GetProjectileSpeed, which only knows a wielded weapon
+            var speed = isThrown ? GetThrownWeaponMaxVelocity((int)Strength.Current, weapon.StackUnitEncumbrance ?? weapon.EncumbranceVal ?? 1) : weapon.MaximumVelocity ?? DefaultProjectileSpeed;
+            if (speed <= 0)
+                speed = DefaultProjectileSpeed;
+
+            speed = Math.Min(speed, PhysicsGlobals.MaxVelocity);
+
+            var gravity = -PhysicsGlobals.Gravity;
+            if (Trajectory.solve_ballistic_arc(Vector3.Zero, (float)speed, pos.GetOffset(targetPos), gravity, out var aimVelocity, out _, out _, out _) == 0)
+                return false;
+
+            // a shot starts in front of the creature, higher or lower with the aim
+            var heading = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, MathF.Atan2(-toTarget.X, toTarget.Y));
+            var spawnOffset = Vector3.Transform(GetProjectileSpawnOrigin(ammo.WeenieClassId, GetAimLevel(aimVelocity)), heading);
+            spawnOffset.Z -= Height * ProjSpawnHeight;
+
+            var spawnPos = new Physics.Common.Position(pos);
+            spawnPos.Frame.Origin += spawnOffset;
+            if (Trajectory.solve_ballistic_arc(Vector3.Zero, (float)speed, spawnPos.GetOffset(targetPos), gravity, out var velocity, out _, out var flightTime, out _) == 0)
+                return false;
+
+            // the way out to the spawn point, then the arc: one stretch ends at its top, where a ceiling is met first
+            var topTime = Math.Clamp(velocity.Z / gravity, 0, flightTime);
+            var points = new List<Vector3> { spawnOffset };
+            foreach (var (start, end) in new[] { (0f, topTime), (topTime, flightTime) })
+            {
+                var count = (int)MathF.Ceiling((end - start) / ArcSegmentTime);
+                for (var i = 1; i <= count; i++)
+                {
+                    var time = start + (end - start) * i / count;
+                    points.Add(spawnOffset + velocity * time - new Vector3(0, 0, 0.5f * gravity * time * time));
+                }
+            }
+
+            // solid like the real projectile: an ethereal one passes through object props that stop a shot
+            var sightObj = Physics.PhysicsObj.makeObject(ammo.SetupTableId, 0, false, true);
+            sightObj.State |= PhysicsState.Missile;
+            sightObj.ProjectileTarget = target.PhysicsObj;
+            sightObj.CurCell = PhysicsObj.CurCell;
+            sightObj.Scale = ammo.ObjScale ?? 1.0f;
+
+            var clear = true;
+            var travelled = Vector3.Zero;
+
+            foreach (var point in points)
+            {
+                var next = new Physics.Common.Position(pos);
+                next.Frame.Origin += point - travelled;
+                travelled = point;
+
+                var transition = sightObj.transition(pos, next, false);
+                if (transition == null)
+                {
+                    clear = false;
+                    break;
+                }
+
+                var hit = transition.CollisionInfo.CollideObject.Any(c => c.ID == target.PhysicsObj.ID);
+                var stopped = transition.SpherePath.CurPos.Distance(next) >= 0.1f; // the flight stops at what blocks it
+                pos = new Physics.Common.Position(transition.SpherePath.CurPos);
+                sightObj.CurCell = transition.SpherePath.CurCell;
+                Physics.Animation.Transition.Release(transition);
+
+                if (hit || stopped)
+                {
+                    clear = hit;
+                    break;
+                }
+            }
+
+            sightObj.DestroyObject();
+
+            ClearShotTargetId = target.Guid.Full;
+            ClearShotExpireTime = currentUnixTime + ClearShotCacheTime;
+            return ClearShot = clear;
         }
 
         private bool CustomDM_TryRollSpell()

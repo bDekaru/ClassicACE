@@ -317,7 +317,7 @@ namespace ACE.Server.WorldObjects
 
             EmoteManager.OnAttack(AttackTarget);
 
-            AttacksReceivedWithoutBeingAbleToCounter = 0;
+            OnAttackTargetAnswered();
         }
 
         private void EndAttack(bool forced = true)

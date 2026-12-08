@@ -28,6 +28,7 @@ namespace ACE.Server.WorldObjects
         private enum ActivityInterrupt
         {
             TargetInSight,
+            NewTarget,
             Disabled, // stunned, mesmerized, or a speed change that stops it
             GoHome,   // also going to sleep
             TestRoute,
@@ -168,7 +169,7 @@ namespace ACE.Server.WorldObjects
 
             return cause switch
             {
-                ActivityInterrupt.TargetInSight => chaseSide,
+                ActivityInterrupt.TargetInSight or ActivityInterrupt.NewTarget => chaseSide,
                 ActivityInterrupt.Disabled => chaseSide | MonsterActivity.GrantPassage | MonsterActivity.TestRoute,
                 ActivityInterrupt.GoHome => chaseSide | MonsterActivity.GrantPassage,
                 ActivityInterrupt.TestRoute => chaseSide | MonsterActivity.GrantPassage | MonsterActivity.TestRoute | MonsterActivity.MoveHome,

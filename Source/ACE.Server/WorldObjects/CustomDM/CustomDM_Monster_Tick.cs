@@ -1,20 +1,49 @@
 using System;
+using System.Linq;
 
 using Microsoft.Extensions.Logging;
 
 using ACE.Common;
-using ACE.Entity;
 using ACE.Entity.Enum;
+using ACE.Server.Entity;
 using ACE.Server.Pathfinding;
 
 namespace ACE.Server.WorldObjects
 {
     partial class Creature
     {
-        private int AttacksReceivedWithoutBeingAbleToCounter = 0;
-        private double NextNoCounterResetTime = double.MaxValue;
-        private static double NoCounterInterval = 60;
-        private Position PreviousTickPosition = new Position();
+        /// <summary>
+        /// What a creature has tried against an attack target it can't answer, in the order it tries them
+        /// </summary>
+        private enum NoCounterSteps
+        {
+            None,
+            Missile,
+            Magic,
+            Route,
+            Retreat,
+        }
+
+        private NoCounterSteps NoCounterStep;
+
+        /// <summary>
+        /// Missile and magic hits from the attack target that this creature was not answering
+        /// </summary>
+        private int UnansweredHits;
+
+        private double UnansweredHitsResetTime = double.MaxValue;
+        private const int MaxUnansweredHits = 3;
+        private const double UnansweredHitsInterval = 60;
+
+        private double LastAttackOnTargetTime;
+        private const double AnsweringAfterAttackTime = 5;
+
+        /// <summary>
+        /// Set by a missile or magic hit from the attack target, for the next tick
+        /// </summary>
+        private bool HitByTarget;
+
+        private double NextSpellRerollTime;
 
         /// <summary>
         /// Primary dispatch for monster think
@@ -124,6 +153,14 @@ namespace ACE.Server.WorldObjects
             if (IsRequested(MonsterActivity.MoveHome))
                 return;
 
+            // pets keep their own targeting
+            if (combatPet == null)
+            {
+                CheckAttackers(currentUnixTime);
+                creatureTarget = AttackTarget as Creature;
+                playerTarget = AttackTarget as Player;
+            }
+
             if (AttackTarget == null)
             {
                 TryMoveToHome();
@@ -185,7 +222,7 @@ namespace ACE.Server.WorldObjects
             // decide current type of attack
             if (CurrentAttackType == null)
             {
-                CurrentAttackType = GetNextAttackType();
+                LastAttackType = CurrentAttackType = GetNextAttackType();
                 if (CurrentAttackType != CombatType.Missile || !MissileCombatMeleeRangeMode)
                     MaxRange = GetMaxRange();
                 else
@@ -216,7 +253,7 @@ namespace ACE.Server.WorldObjects
                 if (isMelee)
                     isInSight = isMeleeVisible && isLineWalkable;
                 else
-                    isInSight = isDirectiVisible;
+                    isInSight = isDirectiVisible && (CurrentAttackType != CombatType.Missile || HasClearShot(AttackTarget));
 
                 // a chase under way stops at once, short of the drop
                 if (!isLineWalkable && IsMoving && !IsTurning && Activity == MonsterActivity.None)
@@ -263,54 +300,26 @@ namespace ACE.Server.WorldObjects
                     }
                 }
 
-                if (UpdateActivity(MonsterActivity.RouteToTarget, currentUnixTime))
+                if (combatPet == null && HandleUnansweredAttacks(currentUnixTime, isDirectiVisible))
                     return;
 
-                if (NextNoCounterResetTime <= currentUnixTime)
-                {
-                    AttacksReceivedWithoutBeingAbleToCounter = 0;
-                    NextNoCounterResetTime = double.MaxValue;
-                }
-
-                var distanceCovered = PreviousTickPosition?.SquaredDistanceTo(Location);
-                PreviousTickPosition = new Position(Location);
-
-                if (IsMoving && distanceCovered > 0.2)
-                    AttacksReceivedWithoutBeingAbleToCounter = 0;
-
-                if (AttackTarget != null && !Location.Indoors)
-                {
-                    var heightDifference = Math.Abs(Location.PositionZ - AttackTarget.Location.PositionZ);
-
-                    if (heightDifference > 2.0 && AttacksReceivedWithoutBeingAbleToCounter > 2)
-                    {
-                        AttacksReceivedWithoutBeingAbleToCounter = 0;
-
-                        if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && !IsRequested(MonsterActivity.WeaponSwitch) && LastWeaponSwitchTime + 5 < currentUnixTime)
-                        {
-                            RequestWeaponSwitch(CombatType.Missile);
-                            return;
-                        }
-                        else
-                        {
-                            FindNewHome(100, 260, 100);
-                            TryMoveToHome();
-                            return;
-                        }
-                    }
-                }
+                if (UpdateActivity(MonsterActivity.RouteToTarget, currentUnixTime))
+                    return;
             }
 
             if (CurrentAttackType != null)
             {
                 var canStick = PhysicsObj.IsSticky && CurrentAttackType == CombatType.Melee && isMeleeVisible;
 
-                if (!canStick && distanceToTarget > MaxRange || (!AiOmnidirectional && !IsFacing(AttackTarget) && !IsSelfCast()))
+                // no shot from here with the bow or thrown weapon: close in until there is one, as far as it can
+                var noShot = CurrentAttackType == CombatType.Missile && !isInSight && !AiImmobile && distanceToTarget > MaxMeleeRange;
+
+                if (!canStick && distanceToTarget > MaxRange || noShot || (!AiOmnidirectional && !IsFacing(AttackTarget) && !IsSelfCast()))
                 {
                     bool failedThresholds = FailedMovementCount >= FailedMovementThreshold || FailedSightCount >= FailedSightThreshold;
 
                     if (!IsMoving && !failedThresholds && !AiIncapableOfAnyMotion)
-                        CustomDM_StartMovement();
+                        CustomDM_StartMovement(noShot);
                     else if (failedThresholds)
                     {
                         FailedMovementCount = 0;
@@ -321,7 +330,7 @@ namespace ACE.Server.WorldObjects
 
                         if (currentTarget == AttackTarget)
                         {
-                            if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && LastWeaponSwitchTime + MaxSwitchWeaponFrequency < currentUnixTime && isDirectiVisible)
+                            if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && LastWeaponSwitchTime + MaxSwitchWeaponFrequency < currentUnixTime && isDirectiVisible && HasClearShot(AttackTarget))
                                 RequestWeaponSwitch(CombatType.Missile);
                             else
                             {
@@ -341,7 +350,7 @@ namespace ACE.Server.WorldObjects
                             }
                         }
                     }
-                    else if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && distanceToTarget > 20 && LastWeaponSwitchTime + MaxSwitchWeaponFrequency < currentUnixTime && isDirectiVisible)
+                    else if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && distanceToTarget > 20 && LastWeaponSwitchTime + MaxSwitchWeaponFrequency < currentUnixTime && isDirectiVisible && HasClearShot(AttackTarget))
                         RequestWeaponSwitch(CombatType.Missile);
                 }
                 else
@@ -354,19 +363,175 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
-        /// Counts the missile and magic hits from the attack target that this creature has not answered (see CustomDM_Monster_Tick)
+        /// Adds the attacker to the threat table, and counts the missile and magic hits from the attack target that this
+        /// creature is not answering (see HandleUnansweredAttacks)
         /// </summary>
         private void CustomDM_OnAttackReceived(WorldObject attacker, CombatType attackType)
         {
             // a creature still waiting to act, e.g. alerted by an ally, waits no longer than one woken by a hit
             WakeUpDelayTicks = Math.Min(WakeUpDelayTicks, MaxHitWakeUpDelayTicks);
 
-            if (Guid.IsPlayer() || attacker != AttackTarget || (attackType != CombatType.Missile && attackType != CombatType.Magic))
+            if (Guid.IsPlayer() || attacker == this)
                 return;
 
-            if (AttacksReceivedWithoutBeingAbleToCounter == 0)
-                NextNoCounterResetTime = Time.GetFutureUnixTime(NoCounterInterval);
-            AttacksReceivedWithoutBeingAbleToCounter++;
+            var currentUnixTime = Time.GetUnixTime();
+            AddThreat(attacker, AttackThreat).LastAttackTime = currentUnixTime;
+
+            if (attacker != AttackTarget || (attackType != CombatType.Missile && attackType != CombatType.Magic))
+                return;
+
+            HitByTarget = true;
+
+            var isAnswering = currentUnixTime - LastAttackOnTargetTime < AnsweringAfterAttackTime
+                || IsRouting && RouteReachesTarget && RouteAttackTarget == AttackTarget
+                || IsMoving && Activity == MonsterActivity.None && HasWalkableLineTo(AttackTarget);
+
+            if (isAnswering)
+                return;
+
+            if (UnansweredHits == 0)
+                UnansweredHitsResetTime = currentUnixTime + UnansweredHitsInterval;
+            UnansweredHits++;
         }
+
+        /// <summary>
+        /// Forgets the unanswered hits and what was tried against them: the creature attacked, or has a new target
+        /// </summary>
+        private void ResetNoCounter()
+        {
+            NoCounterStep = NoCounterSteps.None;
+            UnansweredHits = 0;
+            UnansweredHitsResetTime = double.MaxValue;
+            HitByTarget = false;
+            LastAttackOnTargetTime = 0;
+        }
+
+        /// <summary>
+        /// Called when this creature attacks its target
+        /// </summary>
+        private void OnAttackTargetAnswered()
+        {
+            // an attack already given up (a door in the way, no mana) or a spell on itself answers nothing
+            if (!IsAttacking || IsSelfCast())
+                return;
+
+            ResetNoCounter();
+            LastAttackOnTargetTime = Time.GetUnixTime();
+        }
+
+        /// <summary>
+        /// Reacts to an attack target that hurts this creature from where it can't answer: with a bow or spells if it has
+        /// them, else by finding a way there, or retreating. True if that takes up this tick.
+        /// </summary>
+        private bool HandleUnansweredAttacks(double currentUnixTime, bool isDirectVisible)
+        {
+            var wasHit = HitByTarget;
+            HitByTarget = false;
+
+            // shot at on the way to the target: shoot back if it can, else carry on
+            if (wasHit && IsRouting && RouteAttackTarget == AttackTarget)
+            {
+                if (TrySwitchToMissile(currentUnixTime, isDirectVisible))
+                {
+                    EndRoute();
+                    return true;
+                }
+
+                TryRerollForSpell(currentUnixTime, isDirectVisible);
+            }
+
+            if (UnansweredHitsResetTime <= currentUnixTime)
+            {
+                UnansweredHits = 0;
+                UnansweredHitsResetTime = double.MaxValue;
+            }
+
+            // no route, or one still short of the target when planned again, is no way to answer. The first plan may stop
+            // short at outdoor tiles that are still loading.
+            var noRoute = NoCounterStep == NoCounterSteps.Route && UnansweredHits > 0 && (IsRouting ? !RouteReachesTarget && PartialRouteReplanCount > 0
+                : !IsRequested(MonsterActivity.RouteToTarget) && AttackTarget is Creature target && !CanAnswer(target));
+
+            if (UnansweredHits < MaxUnansweredHits && !noRoute)
+            {
+                if (NoCounterStep == NoCounterSteps.Magic)
+                    TryRerollForSpell(currentUnixTime, isDirectVisible);
+
+                return false;
+            }
+
+            UnansweredHits = 0;
+            UnansweredHitsResetTime = double.MaxValue;
+
+            if (DebugMove)
+                Console.WriteLine($"{Name} ({Guid}).HandleUnansweredAttacks() - after {NoCounterStep}");
+
+            if (NoCounterStep < NoCounterSteps.Missile)
+            {
+                NoCounterStep = NoCounterSteps.Missile;
+                if (TrySwitchToMissile(currentUnixTime, isDirectVisible))
+                    return true;
+            }
+
+            if (NoCounterStep < NoCounterSteps.Magic)
+            {
+                NoCounterStep = NoCounterSteps.Magic;
+                if (isDirectVisible && HasOffensiveSpells)
+                {
+                    TryRerollForSpell(currentUnixTime, isDirectVisible);
+                    return false;
+                }
+            }
+
+            if (AiImmobile || !CanRoute)
+                return false;
+
+            if (NoCounterStep < NoCounterSteps.Route)
+            {
+                NoCounterStep = NoCounterSteps.Route;
+                Interrupt(ActivityInterrupt.NewTarget);
+                TryRoute();
+                return false;
+            }
+
+            if (!CanPlanRouteThisTick)
+            {
+                UnansweredHits = MaxUnansweredHits; // the same step again on the next tick
+                return false;
+            }
+
+            NoCounterStep = NoCounterSteps.Retreat;
+            if (!TryRetreat())
+                TryMoveToHome();
+
+            return true;
+        }
+
+        private bool TrySwitchToMissile(double currentUnixTime, bool isDirectVisible)
+        {
+            if (!HasRangedWeapon || IsRanged || IsRequested(MonsterActivity.WeaponSwitch) || LastWeaponSwitchTime + MaxSwitchWeaponFrequency >= currentUnixTime)
+                return false;
+
+            if (!isDirectVisible || GetDistanceToTarget() > GetMaxMissileRange() || !HasClearShot(AttackTarget))
+                return false;
+
+            RequestWeaponSwitch(CombatType.Missile);
+            return true;
+        }
+
+        /// <summary>
+        /// Has the attack type rolled again, for a spell, as often as a creature fighting in melee gets to
+        /// </summary>
+        private void TryRerollForSpell(double currentUnixTime, bool isDirectVisible)
+        {
+            if (!isDirectVisible || IsAttacking || CurrentAttackType == CombatType.Magic || currentUnixTime < NextSpellRerollTime || !SpellCastReady() || !HasOffensiveSpells)
+                return;
+
+            NextSpellRerollTime = currentUnixTime + (AiUseMagicDelay ?? 3.0);
+            CurrentAttackType = null;
+        }
+
+        private bool? _hasOffensiveSpells;
+
+        private bool HasOffensiveSpells => _hasOffensiveSpells ??= HasKnownSpells && Biota.PropertiesSpellBook.Keys.Any(id => new Spell(id) is { NotFound: false, IsHarmful: true });
     }
 }

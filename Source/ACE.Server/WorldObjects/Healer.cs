@@ -274,6 +274,7 @@ namespace ACE.Server.WorldObjects
             var actualHealAmount = (uint)target.UpdateVitalDelta(vital, healAmount);
             if (vital.Vital == PropertyAttribute2nd.MaxHealth)
                 target.DamageHistory.OnHeal(actualHealAmount);
+            Creature.CustomDM_OnVitalRestored(healer, target, vital.Vital == PropertyAttribute2nd.MaxHealth, actualHealAmount);
 
             //if (target.Fellowship != null)
             //target.Fellowship.OnVitalUpdate(target);
