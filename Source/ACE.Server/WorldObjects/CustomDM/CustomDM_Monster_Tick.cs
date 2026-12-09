@@ -326,6 +326,9 @@ namespace ACE.Server.WorldObjects
 
                 if (UpdateActivity(MonsterActivity.Hold, currentUnixTime))
                     return;
+
+                if (combatPet == null && isMelee && isInSight && Activity == MonsterActivity.None && !IsAttacking && UpdateFlanking(currentUnixTime))
+                    return;
             }
 
             UpdateTargetClose(currentUnixTime, distanceToTarget);

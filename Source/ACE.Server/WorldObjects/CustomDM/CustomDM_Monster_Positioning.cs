@@ -177,13 +177,8 @@ namespace ACE.Server.WorldObjects
                 for (var i = 0; i < FiringSpotAngles; i++)
                 {
                     var angle = i * 2 * MathF.PI / FiringSpotAngles;
-                    var wanted = new Position(Location);
-                    wanted.PositionX += MathF.Cos(angle) * radius;
-                    wanted.PositionY += MathF.Sin(angle) * radius;
-                    wanted.SetLandblock();
-
-                    var candidate = Pathfinder.GetClosestPointOnMesh(wanted, agentSize);
-                    if (candidate == null || candidate.Distance2D(wanted) > 2.0f)
+                    var candidate = GetMeshPointBeside(Location, MathF.Cos(angle) * radius, MathF.Sin(angle) * radius, 2.0f, agentSize);
+                    if (candidate == null)
                         continue;
 
                     var distance = candidate.Distance2D(Location);
@@ -219,6 +214,21 @@ namespace ACE.Server.WorldObjects
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// The mesh point at this offset from the origin. Null if the mesh pulls it further than the tolerance away: a
+        /// wall or a drop is in between.
+        /// </summary>
+        private static Position GetMeshPointBeside(Position origin, float x, float y, float tolerance, AgentSize agentSize)
+        {
+            var wanted = new Position(origin);
+            wanted.PositionX += x;
+            wanted.PositionY += y;
+            wanted.SetLandblock();
+
+            var point = Pathfinder.GetClosestPointOnMesh(wanted, agentSize);
+            return point != null && point.Distance2D(wanted) <= tolerance ? point : null;
         }
 
         /// <summary>

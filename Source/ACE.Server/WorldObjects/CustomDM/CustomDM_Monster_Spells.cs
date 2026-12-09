@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
@@ -185,18 +186,23 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// The living creatures of this one's kind that it sees, in its own landblock group
         /// </summary>
-        private IEnumerable<Creature> GetVisibleAllies()
+        private IEnumerable<Creature> GetVisibleAllies() => GetVisibleMonsters().Where(ally => IsFriendlyKind(ally) && !PotentialFoe(ally));
+
+        /// <summary>
+        /// The other living monsters this one sees, in its own landblock group
+        /// </summary>
+        private IEnumerable<Creature> GetVisibleMonsters()
         {
             foreach (var obj in PhysicsObj.ObjMaint.GetVisibleObjects(PhysicsObj.CurCell))
             {
                 // a creature of another landblock group may be ticking on another thread, so that is checked first
-                if (obj.WeenieObj.WorldObject is not Creature ally || ally.CurrentLandblock?.CurrentLandblockGroup is not { } group || group != CurrentLandblock?.CurrentLandblockGroup)
+                if (obj.WeenieObj.WorldObject is not Creature other || other.CurrentLandblock?.CurrentLandblockGroup is not { } group || group != CurrentLandblock?.CurrentLandblockGroup)
                     continue;
 
-                if (ally == this || ally is Player or CombatPet || ally.IsDead || !IsFriendlyKind(ally) || PotentialFoe(ally))
+                if (other == this || other is Player or CombatPet || other.IsDead)
                     continue;
 
-                yield return ally;
+                yield return other;
             }
         }
 

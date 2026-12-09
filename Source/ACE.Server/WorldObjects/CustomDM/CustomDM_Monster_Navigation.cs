@@ -99,6 +99,7 @@ namespace ACE.Server.WorldObjects
             //    Console.WriteLine($"{Name} ({Guid}).OnMoveComplete({status})");
 
             OnMovementStopped();
+            OnFlankMoveComplete(status);
 
             // a route home goes on to its next waypoint, and a cancelled walk home is taken up again (see CustomDM_UpdateMoveToHome)
             if (Activity is MonsterActivity.Wander or MonsterActivity.GrantPassage
@@ -573,14 +574,8 @@ namespace ACE.Server.WorldObjects
             foreach (var toSide in new[] { side, -side })
             {
                 var step = forward * GrantPassageForwardStep + toSide * GrantPassageSideStep;
-                var wanted = new Position(Location);
-                wanted.PositionX += step.X;
-                wanted.PositionY += step.Y;
-                wanted.SetLandblock();
-
-                // a point the mesh pulls far back means a wall or a drop on that side
-                var spot = Pathfinder.GetClosestPointOnMesh(wanted, agentSize);
-                if (spot != null && spot.Distance2D(wanted) <= GrantPassageSideStep / 2 && Pathfinder.HasWalkableLine(Location, spot, agentSize))
+                var spot = GetMeshPointBeside(Location, step.X, step.Y, GrantPassageSideStep / 2, agentSize);
+                if (spot != null && Pathfinder.HasWalkableLine(Location, spot, agentSize))
                     return spot;
             }
 
