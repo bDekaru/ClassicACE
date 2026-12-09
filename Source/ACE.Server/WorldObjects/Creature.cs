@@ -844,6 +844,10 @@ namespace ACE.Server.WorldObjects
             var moveToObject = new Motion(this, target, MovementType.MoveToObject);
             moveToObject.MoveToParameters.DistanceToObject = distanceToObject;
 
+            // retail's use word (0x1EE4F) and fail distance
+            moveToObject.MoveToParameters.MovementParameters |= MovementParams.UseFinalHeading;
+            moveToObject.MoveToParameters.FailDistance = 100.0f;
+
             // move directly to portal origin
             //if (target is Portal)
                 //moveToObject.MoveToParameters.MovementParameters &= ~MovementParams.UseSpheres;

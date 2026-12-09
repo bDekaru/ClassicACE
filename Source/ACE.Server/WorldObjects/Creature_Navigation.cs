@@ -373,12 +373,17 @@ namespace ACE.Server.WorldObjects
         /// <param name="interruptAnimations">CustomDM only: cut the creature's running animations short rather than let them finish first. The
         /// move is sent with MotionFlags.AnimationBreak, which the CustomDM clients (version c119 and later) answer by dropping the creature's
         /// queued link animations before applying the move, and the server drops its own copy of them too.</param>
-        public void MoveTo(Position position, float distanceToObject = 2.0f, float speed = 1.0f, bool useFinalHeading = true, bool clientOnly = false, bool useSpheres = true, bool walk = false, bool interruptAnimations = false)
+        /// <param name="walkShort">Walk when the position is within 15 m, run beyond (retail's walk/run threshold). False: run from 1 m.</param>
+        public void MoveTo(Position position, float distanceToObject = 2.0f, float speed = 1.0f, bool useFinalHeading = true, bool clientOnly = false, bool useSpheres = true, bool walk = false, bool interruptAnimations = false, bool walkShort = true)
         {
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).MoveTo({position.ToLOCString()}, {distanceToObject}, {speed}, {clientOnly})");
 
             var motion = GetMoveToMotion(position, distanceToObject, speed, useFinalHeading);
+
+            // retail sent every position move with a walk/run threshold of 15 m: the clients walk within it. A leg of a route to a target keeps running.
+            if (walkShort)
+                motion.MoveToParameters.WalkRunThreshold = 15.0f;
 
             // the server's MovementParameters below copy these flags, so client and server agree on arrival
             if (!useSpheres)
@@ -478,9 +483,8 @@ namespace ACE.Server.WorldObjects
             motion.MoveToParameters.MovementParameters =
                 MovementParams.CanWalk |
                 MovementParams.CanRun |
-                //MovementParams.CanSideStep |
-                //MovementParams.CanWalkBackwards |
-                MovementParams.FailWalk |
+                MovementParams.CanSideStep |
+                MovementParams.CanWalkBackwards |
                 //MovementParams.MoveAway |
                 MovementParams.MoveTowards |
                 MovementParams.UseSpheres |

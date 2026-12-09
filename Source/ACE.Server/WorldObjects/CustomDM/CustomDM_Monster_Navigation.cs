@@ -604,7 +604,7 @@ namespace ACE.Server.WorldObjects
             LastGrantPassageTime = Time.GetUnixTime();
             BeginActivity(MonsterActivity.GrantPassage);
 
-            MoveTo(GrantPassageTarget, RouteWaypointRadius, 1.0f, false, useSpheres: false, interruptAnimations: true);
+            RouteMoveTo(GrantPassageTarget, RouteWaypointRadius);
         }
 
         private void EndGrantPassage(bool forced = true)

@@ -629,7 +629,7 @@ namespace ACE.Server.WorldObjects
                         RewindToRouteTarget();
                         IsRouteSteppingOut = true;
 
-                        MoveTo(wallAvoidingPos, RouteWaypointRadius, 1.0f, false, useSpheres: false, walk: IsRouteWalking, interruptAnimations: true);
+                        RouteMoveTo(wallAvoidingPos, RouteWaypointRadius, IsRouteWalking);
                         return;
                     }
                 }
@@ -649,7 +649,16 @@ namespace ACE.Server.WorldObjects
                 return;
 
             RouteLegStart = new Position(Location);
-            MoveTo(RoutePositionTarget, radius, 1.0f, false, useSpheres: false, walk: IsRouteWalking || IsLedgeDropping || walkToTakeoff, interruptAnimations: true);
+            RouteMoveTo(RoutePositionTarget, radius, IsRouteWalking || IsLedgeDropping || walkToTakeoff);
+        }
+
+        /// <summary>
+        /// One leg of a walk along a route (or a step to the side of it): measured from the centre of the body, and run from 1 m
+        /// (a leg is part of a chase, so it does not take the walk within 15 m of the position moves a creature makes on its own)
+        /// </summary>
+        private void RouteMoveTo(Position position, float radius, bool walk = false)
+        {
+            MoveTo(position, radius, 1.0f, false, useSpheres: false, walk: walk, interruptAnimations: true, walkShort: false);
         }
 
         /// <summary>
