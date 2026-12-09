@@ -198,6 +198,12 @@ Smoother creature and player movement against the CustomDM server: no back-slide
   - `0x80a9e6`, 6 bytes: cave F, at the point where the new rate is stored: jumps to cave G
   - `0x80ac00`, 100 bytes: cave G: if the player's MoveToManager runs a MoveToObject or MoveToPosition with WalkForward or RunForward, calls BeginMoveForward, which re-issues the command at the rate InqRunRate returns now
 
+- **A creature on a server move keeps turning while the client corrects its position, so it no longer slides sideways or backwards behind a circling target** (CustomDM)
+  - `0x556b15`, 32 bytes: InterpolationManager::adjust_offset: with keep_heading, only the correction's origin is written to the offset frame, so the animation's rotation stays (the stock code zeroed the correction's rotation and overwrote the whole frame)
+
+- **A creature chasing a moving target judges arrival by where the target is now, not where it was up to half a second ago, so it does not stop early and get dragged along standing** (CustomDM)
+  - `0x51b5db`, 6 bytes: TargetManager::HandleTargetting: the watchers of an object are told of its movement every physics update (moves of over 0.5 m, as before) instead of at most every 0.5 s
+
 ## Texture detail options (`detail-textures`)
 
 The landscape and environment detail menus of the 2005 client (Full, 1/2, 1/4, 1/8) with the 2005 texture sampling, and a separate Landscape Detail Textures checkbox. The "1/8" entry is left as in retail: its shift is 4, which is 1/16 (8 px of the 128 px merge), as in the 2005 client (table 0,1,2,4 at 0x635438); an earlier build changed it to 3 and was dropped on 2026-11-24. Needs the code-space entry, and the language dat strings ID_Graphics_TexEighth, TexQuarter, TexHalf and TexFull (DatBuilder, CustomDM and Infiltration rulesets) or the menu shows "string table error". It is written for the 128 px ground dat (Region BaseTexSize 128, tiling 1). Saved values in UserPreferences.ini win over the new defaults. Notes from testing: the environment setting also coarsens detail textures in stock EoR (RenderTexture::DropUnwantedLevels, 0x44C550), and our Full (value 1) is stock High, which loses nothing.

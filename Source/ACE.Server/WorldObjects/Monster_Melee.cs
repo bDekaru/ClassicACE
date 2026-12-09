@@ -60,7 +60,7 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            if (!AiImmobile && !IsSnared)
+            if (!AiImmobile && !IsSnared && PropertyManager.GetBool("sticky_melee").Item)
                 PhysicsObj.stick_to_object(AttackTarget.PhysicsObj.ID);
             DoSwingMotion(AttackTarget, motionCommand.Value, out float animLength, out var attackFrames);
 
@@ -419,7 +419,7 @@ namespace ACE.Server.WorldObjects
             var motion = new Motion(this, motionCommand, animSpeed);
             motion.MotionState.TurnSpeed = 2.25f;
 
-            if (!AiImmobile && !IsSnared)
+            if (!AiImmobile && !IsSnared && PropertyManager.GetBool("sticky_melee").Item)
             {
                 motion.MotionFlags |= MotionFlags.StickToObject;
                 motion.MoveToParameters.MovementParameters |= MovementParams.Sticky;

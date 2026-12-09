@@ -339,9 +339,9 @@ namespace ACE.Server.WorldObjects
                     //WorldManager.UpdateLandblock.Add(this);
                 }
 
-                // the position goes out right after the step that changed it, so the clients get it as fresh as it can be
-                if (this is Creature movedCreature && movedCreature.BroadcastsPositionAfterPhysics && (isMoved || PhysicsObj.Position.Frame.Orientation != prevRotation))
-                    movedCreature.UpdatePosition();
+                // a position goes out right after a step that changed it (spaced out during a move), so the clients get it as fresh as it can be
+                if (this is Creature movedCreature)
+                    movedCreature.BroadcastPositionAfterPhysics(isMoved || PhysicsObj.Position.Frame.Orientation != prevRotation);
 
                 /*if (PhysicsObj.IsGrounded)
                     SendUpdatePosition();*/

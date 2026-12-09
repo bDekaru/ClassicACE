@@ -1705,7 +1705,7 @@ namespace ACE.Server.Physics
         /// <summary>
         /// Returns the transition of this step, if one was made. The caller owns it and passes it to Transition.Release when done.
         /// </summary>
-        public Transition UpdateObjectInternal(double quantum)
+        public Transition UpdateObjectInternal(double quantum, bool checkTargets = true)
         {
             Transition transit = null;
 
@@ -1804,7 +1804,7 @@ namespace ACE.Server.Physics
 
             if (DetectionManager != null) DetectionManager.CheckDetection();
 
-            if (TargetManager != null) TargetManager.HandleTargetting();
+            if (checkTargets && TargetManager != null) TargetManager.HandleTargetting();
 
             if (MovementManager != null) MovementManager.UseTime();
 
@@ -4467,7 +4467,7 @@ namespace ACE.Server.Physics
                 {
                     PhysicsTimer_CurrentTime += PhysicsGlobals.MaxQuantum;
                     Transition.Release(transit);
-                    transit = UpdateObjectInternal(PhysicsGlobals.MaxQuantum);
+                    transit = UpdateObjectInternal(PhysicsGlobals.MaxQuantum, false);
                     deltaTime -= PhysicsGlobals.MaxQuantum;
                 }
 
@@ -4475,7 +4475,7 @@ namespace ACE.Server.Physics
                 {
                     PhysicsTimer_CurrentTime += deltaTime;
                     Transition.Release(transit);
-                    transit = UpdateObjectInternal(deltaTime);
+                    transit = UpdateObjectInternal(deltaTime, false);
                 }
 
                 success &= requestCell >> 16 != 0x18A || CurCell?.ID >> 16 == requestCell >> 16;
@@ -4531,6 +4531,9 @@ namespace ACE.Server.Physics
                 }
 
                 Transition.Release(transit);
+
+                // RequestPos is only applied above, so chasers are told here, without waiting out the 0.5 s limit
+                TargetManager?.HandleTargetting(true);
             }
 
             UpdateTime = PhysicsTimer_CurrentTime;

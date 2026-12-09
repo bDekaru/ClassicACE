@@ -149,14 +149,12 @@ namespace ACE.Server.Physics.Common
 
         public bool InqRunRate(ref float rate)
         {
-            // get run skill from WorldObject
-            uint runSkill = 0;
+            // a creature's own rate includes burden and exhaustion, as the client's does
             if (WorldObject is Creature creature)
-                runSkill = creature.GetCreatureSkill(Skill.Run).Current;
+                rate = creature.GetRunRate();
+            else
+                rate = (float)MovementSystem.GetRunRate(0.0f, 0, ACE.Common.ConfigManager.Config.Server.WorldRuleset == ACE.Common.Ruleset.CustomDM ? 1.5f : 1.0f);
 
-            //rate = (float)MovementSystem.GetRunRate(0.0f, 300, 1.0f);
-            rate = (float)MovementSystem.GetRunRate(0.0f, (int)runSkill, ACE.Common.ConfigManager.Config.Server.WorldRuleset == ACE.Common.Ruleset.CustomDM ? 1.5f : 1.0f);
-            //Console.WriteLine($"{WorldObject.Name} ({WorldObject.Guid}) - WeenieObject.InqRunRate: runSkill = {runSkill}, rate = {rate}");
             return true;
         }
 

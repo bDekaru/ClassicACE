@@ -53,11 +53,11 @@ namespace ACE.Server.Physics.Combat
             targetObj.add_voyeur(PhysicsObj.ID, TargetInfo.Radius, quantum);
         }
 
-        public void HandleTargetting()
+        public void HandleTargetting(bool force = false)
         {
             if (PhysicsObj == null) return;
 
-            if (PhysicsTimer.CurrentTime - LastUpdateTime < 0.5f) return;
+            if (!force && PhysicsTimer.CurrentTime - LastUpdateTime < 0.5f) return;
 
             if (TargetInfo != null && TargetInfo.Status == TargetStatus.Undefined && TargetInfo.LastUpdateTime + 10.0f < PhysicsTimer.CurrentTime)
             {

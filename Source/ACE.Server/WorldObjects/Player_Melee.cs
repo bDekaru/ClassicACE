@@ -552,13 +552,15 @@ namespace ACE.Server.WorldObjects
                 motion.Persist(CurrentMotionState);
             }
             motion.MotionState.TurnSpeed = 2.25f;
-            motion.MotionFlags |= MotionFlags.StickToObject;
+            var sticky = PropertyManager.GetBool("sticky_melee").Item;
+            if (sticky)
+                motion.MotionFlags |= MotionFlags.StickToObject;
             motion.TargetGuid = target.Guid;
             CurrentMotionState = motion;
 
             EnqueueBroadcastMotion(motion);
 
-            if (FastTick)
+            if (FastTick && sticky)
                 PhysicsObj.stick_to_object(target.Guid.Full);
 
             return animLength;

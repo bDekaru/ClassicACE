@@ -7,6 +7,7 @@ using ACE.Entity;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
 using ACE.Server.Entity.Actions;
+using ACE.Server.Managers;
 using ACE.Server.Network.GameEvent.Events;
 using ACE.Server.Network.GameMessages.Messages;
 using ACE.Server.Physics.Animation;
@@ -257,6 +258,8 @@ namespace ACE.Server.WorldObjects
             // set non-default params for player melee charge
             motion.MoveToParameters.MovementParameters &= ~MovementParams.CanWalk;
             motion.MoveToParameters.MovementParameters |= MovementParams.CanCharge | MovementParams.FailWalk | MovementParams.UseFinalHeading | MovementParams.Sticky | MovementParams.MoveAway;
+            if (!PropertyManager.GetBool("sticky_melee").Item)
+                motion.MoveToParameters.MovementParameters &= ~MovementParams.Sticky;
             motion.MoveToParameters.WalkRunThreshold = 1.0f;
             motion.MoveToParameters.Speed = 1.5f;   // charge modifier
             motion.MoveToParameters.FailDistance = 15.0f;

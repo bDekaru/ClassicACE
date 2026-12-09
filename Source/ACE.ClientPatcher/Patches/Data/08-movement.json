@@ -198,6 +198,34 @@
           "note": "cave G: if the player's MoveToManager runs a MoveToObject or MoveToPosition with WalkForward or RunForward, calls BeginMoveForward, which re-issues the command at the rate InqRunRate returns now"
         }
       ]
+    },
+    {
+      "change": "A creature on a server move keeps turning while the client corrects its position, so it no longer slides sideways or backwards behind a circling target",
+      "variants": [
+        "CustomDM"
+      ],
+      "edits": [
+        {
+          "address": "0x556b15",
+          "was": "8b460c85c0740b6a008d4c241ce85900feff8b4c245c8d44241850e8dbf3ecff",
+          "now": "8b4c245c8d442418837e0c00740b8d70348d7934a5a5a5eb0650e8dcf3ecff90",
+          "note": "InterpolationManager::adjust_offset: with keep_heading, only the correction's origin is written to the offset frame, so the animation's rotation stays (the stock code zeroed the correction's rotation and overwrote the whole frame)"
+        }
+      ]
+    },
+    {
+      "change": "A creature chasing a moving target judges arrival by where the target is now, not where it was up to half a second ago, so it does not stop early and get dragged along standing",
+      "variants": [
+        "CustomDM"
+      ],
+      "edits": [
+        {
+          "address": "0x51b5db",
+          "was": "0f8ba1000000",
+          "now": "909090909090",
+          "note": "TargetManager::HandleTargetting: the watchers of an object are told of its movement every physics update (moves of over 0.5 m, as before) instead of at most every 0.5 s"
+        }
+      ]
     }
   ]
 }

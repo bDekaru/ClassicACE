@@ -25,6 +25,24 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public bool BroadcastsPositionAfterPhysics => IsAwake && !IsDead && !IsChessPiece && !IsPassivePet && !PhysicsObj.IsSticky;
 
+        /// <summary>
+        /// The least time between position broadcasts while a creature is on a move or turn, in seconds. A retail client can't turn a creature
+        /// while it is correcting it toward a position, so one at every physics step leaves it facing the wrong way. Retail sent about 1.5 a second.
+        /// </summary>
+        private const double MovingPositionInterval = 0.55;
+
+        private bool HasUnsentPosition;
+
+        public void BroadcastPositionAfterPhysics(bool hasChanged)
+        {
+            if (!BroadcastsPositionAfterPhysics || !(hasChanged || HasUnsentPosition))
+                return;
+
+            var isDue = !PhysicsObj.IsMovingTo() || (DateTime.UtcNow - LastUpdatePosition).TotalSeconds >= MovingPositionInterval;
+            HasUnsentPosition = !isDue;
+            UpdatePosition(isDue);
+        }
+
         public double NextFailureCountersDecayTime;
 
         private bool firstUpdate = true;
