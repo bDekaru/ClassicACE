@@ -276,6 +276,15 @@ namespace ACE.Server.WorldObjects
             set { if (!value) RemoveProperty(PropertyBool.AiOmnidirectional); else SetProperty(PropertyBool.AiOmnidirectional, value); }
         }
 
+        /// <summary>
+        /// The creature casts the beneficial spells of its book on its attack target, a player, instead of on its allies.
+        /// </summary>
+        public bool AiCastsBeneficialSpellsOnPlayers
+        {
+            get => GetProperty(PropertyBool.AiCastsBeneficialSpellsOnPlayers) ?? false;
+            set { if (!value) RemoveProperty(PropertyBool.AiCastsBeneficialSpellsOnPlayers); else SetProperty(PropertyBool.AiCastsBeneficialSpellsOnPlayers, value); }
+        }
+
         public bool AiIncapableOfAnyMotion
         {
             get => GetProperty(PropertyBool.AiIncapableOfAnyMotion) ?? false;

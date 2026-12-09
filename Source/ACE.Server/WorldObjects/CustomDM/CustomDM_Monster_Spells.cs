@@ -22,46 +22,149 @@ namespace ACE.Server.WorldObjects
         private const float HealNeededChance = 0.25f;
 
         /// <summary>
-        /// The ally a heal spell about to be cast is for; null for a spell on the creature itself or on its attack target.
+        /// The ally a heal or buff spell about to be cast is for; null for a spell on the creature itself or on its attack target.
         /// </summary>
         private Creature SpellAllyTarget;
 
-        private Dictionary<int, bool> _healSpells;
+        private Dictionary<int, bool> HealSpellCache;
+        private HashSet<int> BuffOtherSpellCache;
+        private List<Spell> SelfBuffSpellCache;
 
         /// <summary>
         /// The heal spells of the spellbook: spell id, and whether it is cast on the creature itself.
         /// </summary>
-        private Dictionary<int, bool> HealSpells => _healSpells ??= GetHealSpells();
-
-        private Dictionary<int, bool> GetHealSpells()
+        private Dictionary<int, bool> HealSpells
         {
-            var heals = new Dictionary<int, bool>();
-
-            if (Biota.PropertiesSpellBook == null)
-                return heals;
-
-            foreach (var id in Biota.PropertiesSpellBook.Keys)
+            get
             {
-                if (new Spell(id) is { NotFound: false, MetaSpellType: SpellType.Boost, IsBeneficial: true, VitalDamageType: DamageType.Health, IsFellowshipSpell: false } spell
-                    && Math.Min(spell.Boost, spell.MaxBoost) > 0)
-                    heals[id] = spell.IsSelfTargeted;
+                if (HealSpellCache == null)
+                    ClassifySupportSpells();
+
+                return HealSpellCache;
+            }
+        }
+
+        /// <summary>
+        /// The spells of the spellbook that buff another creature.
+        /// </summary>
+        private HashSet<int> BuffOtherSpells
+        {
+            get
+            {
+                if (BuffOtherSpellCache == null)
+                    ClassifySupportSpells();
+
+                return BuffOtherSpellCache;
+            }
+        }
+
+        /// <summary>
+        /// The spells of the spellbook that buff the creature itself.
+        /// </summary>
+        private List<Spell> SelfBuffSpells
+        {
+            get
+            {
+                if (SelfBuffSpellCache == null)
+                    ClassifySupportSpells();
+
+                return SelfBuffSpellCache;
+            }
+        }
+
+        private void ClassifySupportSpells()
+        {
+            // built in locals and assigned at the end, so a spell that fails to load leaves no half-filled cache
+            var healSpells = new Dictionary<int, bool>();
+            var buffOtherSpells = new HashSet<int>();
+            var selfBuffSpells = new List<Spell>();
+
+            if (Biota.PropertiesSpellBook != null)
+            {
+                foreach (var id in Biota.PropertiesSpellBook.Keys)
+                {
+                    var spell = new Spell(id);
+
+                    if (spell.NotFound || !spell.IsBeneficial || spell.IsFellowshipSpell)
+                        continue;
+
+                    if (spell.MetaSpellType == SpellType.Boost && spell.VitalDamageType == DamageType.Health && Math.Min(spell.Boost, spell.MaxBoost) > 0)
+                        healSpells[id] = spell.IsSelfTargeted;
+                    else if (spell.MetaSpellType == SpellType.Enchantment && spell.School != MagicSchool.ItemEnchantment)
+                    {
+                        if (spell.IsSelfTargeted)
+                            selfBuffSpells.Add(spell);
+                        else
+                            buffOtherSpells.Add(id);
+                    }
+                }
             }
 
-            return heals;
+            HealSpellCache = healSpells;
+            BuffOtherSpellCache = buffOtherSpells;
+            SelfBuffSpellCache = selfBuffSpells;
         }
 
         /// <summary>
         /// True if a heal spell is needed now: this creature is hurt, or an ally of its kind is, which becomes SpellAllyTarget.
-        /// A heal needs no line to its target, as for players.
+        /// A creature that can heal itself does so before healing an ally. A heal needs no line to its target, as for players.
         /// </summary>
         private bool NeedsHeal(Spell spell, bool onSelf)
         {
             if (onSelf)
                 return Health.Percent < HealSelfBelow;
 
-            var range = GetSpellMaxRange(spell);
-            var lowest = HealOtherBelow;
-            Creature hurtest = null;
+            if (Health.Percent < HealSelfBelow && HealSpells.ContainsValue(true))
+                return false;
+
+            SpellAllyTarget = FindAlly(GetSpellMaxRange(spell), (ally, _) => ally.Health.Percent < HealOtherBelow ? ally.Health.Percent : (double?)null);
+
+            return SpellAllyTarget != null;
+        }
+
+        /// <summary>
+        /// True if a buff spell on another creature is needed now. A creature buffs itself first: the spell waits while the book has a self buff
+        /// of its category that the creature lacks. Then an awake ally of its kind that lacks it, the nearest of which becomes SpellAllyTarget.
+        /// A creature flagged AiCastsBeneficialSpellsOnPlayers (the Deru trees) buffs its attack target, a player, instead of allies.
+        /// </summary>
+        private bool NeedsBuffOther(Spell spell)
+        {
+            foreach (var selfBuff in SelfBuffSpells)
+            {
+                if (selfBuff.Category == spell.Category && !HasBuff(selfBuff))
+                    return false;
+            }
+
+            // a player of another landblock group may be ticking on another thread, so that is checked first
+            if (AiCastsBeneficialSpellsOnPlayers)
+                return AttackTarget is Player target && target.CurrentLandblock?.CurrentLandblockGroup == CurrentLandblock?.CurrentLandblockGroup && !target.HasBuff(spell);
+
+            SpellAllyTarget = FindAlly(GetSpellMaxRange(spell), (ally, distance) => ally.IsAwake && !ally.HasBuff(spell) ? distance : (double?)null);
+
+            return SpellAllyTarget != null;
+        }
+
+        /// <summary>
+        /// True if the creature has an enchantment of the spell's category at least as strong as the spell, with more than a third of its duration left.
+        /// </summary>
+        private bool HasBuff(Spell spell)
+        {
+            foreach (var enchantment in EnchantmentManager.GetEnchantments(spell.Category))
+            {
+                if (enchantment.PowerLevel >= spell.Power && (enchantment.Duration < 0 || enchantment.Duration - Math.Abs(enchantment.StartTime) > spell.Duration / 3))
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// The ally of this creature's kind within range with the lowest rank, which gives null for an ally that needs nothing.
+        /// </summary>
+        private Creature FindAlly(float range, Func<Creature, double, double?> rank)
+        {
+            Creature best = null;
+            var bestRank = double.MaxValue;
 
             foreach (var obj in PhysicsObj.ObjMaint.GetVisibleObjects(PhysicsObj.CurCell))
             {
@@ -69,16 +172,21 @@ namespace ACE.Server.WorldObjects
                 if (obj.WeenieObj.WorldObject is not Creature ally || ally.CurrentLandblock?.CurrentLandblockGroup is not { } group || group != CurrentLandblock?.CurrentLandblockGroup)
                     continue;
 
-                if (ally == this || ally is Player or CombatPet || ally.IsDead || !IsFriendlyKind(ally) || PotentialFoe(ally) || ally.Health.Percent >= lowest || PhysicsObj.get_distance_to_object(ally.PhysicsObj, true) > range)
+                if (ally == this || ally is Player or CombatPet || ally.IsDead || !IsFriendlyKind(ally) || PotentialFoe(ally))
                     continue;
 
-                hurtest = ally;
-                lowest = ally.Health.Percent;
+                var distance = PhysicsObj.get_distance_to_object(ally.PhysicsObj, true);
+                if (distance > range)
+                    continue;
+
+                if (rank(ally, distance) is double allyRank && allyRank < bestRank)
+                {
+                    best = ally;
+                    bestRank = allyRank;
+                }
             }
 
-            SpellAllyTarget = hurtest;
-
-            return hurtest != null;
+            return best;
         }
 
         private bool IsFriendlyKind(Creature other)

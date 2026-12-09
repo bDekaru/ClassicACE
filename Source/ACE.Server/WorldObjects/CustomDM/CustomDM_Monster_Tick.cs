@@ -538,8 +538,8 @@ namespace ACE.Server.WorldObjects
             CurrentAttackType = null;
         }
 
-        private bool? _hasOffensiveSpells;
+        private bool? HasOffensiveSpellsCache;
 
-        private bool HasOffensiveSpells => _hasOffensiveSpells ??= HasKnownSpells && Biota.PropertiesSpellBook.Keys.Any(id => new Spell(id) is { NotFound: false, IsHarmful: true });
+        private bool HasOffensiveSpells => HasOffensiveSpellsCache ??= HasKnownSpells && Biota.PropertiesSpellBook.Keys.Any(id => new Spell(id) is { NotFound: false, IsHarmful: true });
     }
 }

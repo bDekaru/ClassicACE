@@ -204,5 +204,6 @@ namespace ACE.Entity.Enum.Properties
         AiIncapableOfAnyMotion            = 9027,
         IsVendorGeneratedItem             = 9028,
         BlockSpellExtraction              = 9029,
+        AiCastsBeneficialSpellsOnPlayers  = 9030,
     }
 }

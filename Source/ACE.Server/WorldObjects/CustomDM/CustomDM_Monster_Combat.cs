@@ -354,6 +354,7 @@ namespace ACE.Server.WorldObjects
                 var probability = spell.Value > 2.0f ? spell.Value - 2.0f : spell.Value / 100.0f;
 
                 var isHeal = HealSpells.TryGetValue(spell.Key, out var healsSelf);
+                var isBuffOther = BuffOtherSpells.Contains(spell.Key);
                 if (isHeal)
                     probability = Math.Max(probability, HealNeededChance);
 
@@ -363,15 +364,18 @@ namespace ACE.Server.WorldObjects
                 {
                     var spellToCast = new Spell(spell.Key);
 
-                    // a heal only when one is needed, and a projectile only with a line to the target
-                    if (!spellToCast.NotFound && (isHeal && !NeedsHeal(spellToCast, healsSelf) || spellToCast.IsProjectile && AttackTarget != null && !IsDirectVisible(AttackTarget)))
+                    // a heal or a buff on an ally only when one is needed, and a projectile only with a line to the target
+                    if (!spellToCast.NotFound && (isHeal && !NeedsHeal(spellToCast, healsSelf) || isBuffOther && !NeedsBuffOther(spellToCast) || spellToCast.IsProjectile && AttackTarget != null && !IsDirectVisible(AttackTarget)))
                         continue;
 
-                    if (!spellToCast.NotFound && (spellToCast.MetaSpellType == SpellType.Enchantment || spellToCast.MetaSpellType == SpellType.EnchantmentProjectile))
+                    if (!spellToCast.NotFound && !isBuffOther && (spellToCast.MetaSpellType == SpellType.Enchantment || spellToCast.MetaSpellType == SpellType.EnchantmentProjectile))
                     {
                         float durationLeft = 0;
                         if (spellToCast.IsSelfTargeted)
-                            durationLeft = EnchantmentManager.GetEnchantmentDurationLeft(spellToCast.Id);
+                        {
+                            if (HasBuff(spellToCast))
+                                continue;
+                        }
                         else if (AttackTarget != null)
                             durationLeft = AttackTarget.EnchantmentManager.GetEnchantmentDurationLeft(spellToCast.Id);
 
