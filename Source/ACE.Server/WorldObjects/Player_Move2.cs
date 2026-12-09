@@ -47,11 +47,11 @@ namespace ACE.Server.WorldObjects
             }
 
             // send command to client
-            MoveToObject(target, useRadius);
+            var motion = MoveToObject(target, useRadius);
 
-            // start on server
+            // start on server, from the same parameters the client got
             // forward this to PhysicsObj.MoveManager.MoveToManager
-            var mvp = GetMoveToParams(target, useRadius);
+            var mvp = new MovementParameters(motion);
 
             if (!PhysicsObj.IsMovingOrAnimating)
                 //PhysicsObj.UpdateTime = PhysicsTimer.CurrentTime - PhysicsGlobals.MinQuantum;
@@ -148,16 +148,11 @@ namespace ACE.Server.WorldObjects
             }
 
             // send command to client
-            MoveToPosition(target, radius, walk, useSpheres);
+            var motion = MoveToPosition(target, radius, walk, useSpheres);
 
-            // start on server
+            // start on server, from the same parameters the client got (so both agree on walking and on when the move arrives)
             // forward this to PhysicsObj.MoveManager.MoveToManager
-            var mvp = GetMoveToParams(target, radius);
-            if (walk)
-                mvp.CanRun = false;
-
-            // the client and the server must agree on when the move arrives (see Creature.MoveToPosition)
-            mvp.UseSpheres = useSpheres;
+            var mvp = new MovementParameters(motion);
 
             if (!PhysicsObj.IsMovingOrAnimating)
                 //PhysicsObj.UpdateTime = PhysicsTimer.CurrentTime - PhysicsGlobals.MinQuantum;
@@ -171,39 +166,6 @@ namespace ACE.Server.WorldObjects
             //PhysicsObj.LastMoveWasAutonomous = false;
 
             PhysicsObj.update_object();
-        }
-        public MovementParameters GetMoveToParams(WorldObject target, float? useRadius = null)
-        {
-            var mvp = new MovementParameters();
-            mvp.DistanceToObject = useRadius ?? target.UseRadius ?? 0.6f;
-
-            // copied from Creature.SetWalkRunTreshold
-            var dist = Location.DistanceTo(target.Location);
-            if (dist >= mvp.WalkRunThreshold / 2.0f)
-                mvp.CanRun = false;
-
-            // move directly to portal origin
-            //if (target is Portal)
-            //mvp.UseSpheres = false;
-
-            return mvp;
-        }
-
-        public MovementParameters GetMoveToParams(ACE.Entity.Position target, float? radius = null)
-        {
-            var mvp = new MovementParameters();
-            mvp.DistanceToObject = radius ?? 0.6f;
-
-            // copied from Creature.SetWalkRunTreshold
-            var dist = Location.DistanceTo(target);
-            if (dist >= mvp.WalkRunThreshold / 2.0f)
-                mvp.CanRun = false;
-
-            // move directly to portal origin
-            //if (target is Portal)
-            //mvp.UseSpheres = false;
-
-            return mvp;
         }
 
         public MovementParameters GetTurnToParams(bool stopCompletely = false)

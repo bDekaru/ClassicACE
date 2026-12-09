@@ -133,6 +133,8 @@ namespace ACE.Server.WorldObjects
         {
             var turnToMotion = new Motion(this, target, MovementType.TurnToObject);
 
+            turnToMotion.MoveToParameters.MovementParameters = TurnToParams;
+
             if (!stopCompletely)
                 turnToMotion.MoveToParameters.MovementParameters &= ~MovementParams.StopCompletely;
 
@@ -423,12 +425,13 @@ namespace ACE.Server.WorldObjects
         {
             var motion = new Motion(this, target, MovementType.MoveToObject);
 
+            // retail's chase word (0x1EFF0)
             motion.MoveToParameters.MovementParameters =
                 //MovementParams.CanWalk |
-                MovementParams.CanRun |
-                //MovementParams.CanCharge |
+                //MovementParams.CanRun |
+                MovementParams.CanCharge |
                 //MovementParams.CanSideStep |
-                MovementParams.CanWalkBackwards |
+                //MovementParams.CanWalkBackwards |
                 MovementParams.FailWalk |
                 MovementParams.MoveAway |
                 MovementParams.MoveTowards |
@@ -446,7 +449,7 @@ namespace ACE.Server.WorldObjects
             if (IsSnared)
             {
                 motion.MoveToParameters.MovementParameters ^= MovementParams.CanWalk;
-                motion.MoveToParameters.MovementParameters &= ~(MovementParams.CanRun | MovementParams.Sticky);
+                motion.MoveToParameters.MovementParameters &= ~(MovementParams.CanCharge | MovementParams.Sticky);
 
                 motion.MotionFlags &= ~MotionFlags.StickToObject;
             }
@@ -458,6 +461,9 @@ namespace ACE.Server.WorldObjects
             }
 
             motion.MoveToParameters.DistanceToObject = distanceToObject;
+            motion.MoveToParameters.MinDistance = 0.1f;
+            motion.MoveToParameters.FailDistance = 100.0f;
+            motion.MoveToParameters.WalkRunThreshold = 15.0f;
             motion.MoveToParameters.Speed = speed;
 
             motion.RunRate = RunRate;
@@ -506,18 +512,27 @@ namespace ACE.Server.WorldObjects
         {
             var motion = new Motion(this, target, MovementType.TurnToObject);
 
-            motion.MoveToParameters.MovementParameters =
-                MovementParams.UseSpheres |
-                MovementParams.SetHoldKey |
-                MovementParams.ModifyRawState |
-                MovementParams.ModifyInterpretedState |
-                MovementParams.CancelMoveTo |
-                MovementParams.StopCompletely;
-
+            motion.MoveToParameters.MovementParameters = TurnToParams;
             motion.MoveToParameters.Speed = speed;
 
             return motion;
         }
+
+        /// <summary>
+        /// Retail's word (0x1EE0F) for TurnToObject and TurnToHeading. The client's turn path reads only StopCompletely from it.
+        /// </summary>
+        private const MovementParams TurnToParams =
+            MovementParams.CanWalk |
+            MovementParams.CanRun |
+            MovementParams.CanSideStep |
+            MovementParams.CanWalkBackwards |
+            MovementParams.MoveTowards |
+            MovementParams.UseSpheres |
+            MovementParams.SetHoldKey |
+            MovementParams.ModifyRawState |
+            MovementParams.ModifyInterpretedState |
+            MovementParams.CancelMoveTo |
+            MovementParams.StopCompletely;
 
         private Motion GetTurnToMotion(Position position, float speed = 1.0f)
         {
@@ -526,13 +541,7 @@ namespace ACE.Server.WorldObjects
 
             var motion = new Motion(this, position, heading);
 
-            motion.MoveToParameters.MovementParameters =
-                MovementParams.UseSpheres |
-                MovementParams.SetHoldKey |
-                MovementParams.ModifyRawState |
-                MovementParams.ModifyInterpretedState |
-                MovementParams.CancelMoveTo |
-                MovementParams.StopCompletely;
+            motion.MoveToParameters.MovementParameters = TurnToParams;
 
             motion.MoveToParameters.Speed = speed;
 

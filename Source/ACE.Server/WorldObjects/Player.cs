@@ -1280,8 +1280,8 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private bool SendMoveToSpeedUpdate()
         {
-            // a walk (short move) has no run rate to change
-            if (!LastMoveTo.MoveToParameters.MovementParameters.HasFlag(MovementParams.CanCharge))
+            // a move that walks the whole way has no run rate to change
+            if (!LastMoveTo.MoveToParameters.MovementParameters.HasFlag(MovementParams.CanRun))
                 return false;
 
             var runRate = GetRunRate();

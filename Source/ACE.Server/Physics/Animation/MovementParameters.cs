@@ -178,7 +178,7 @@ namespace ACE.Server.Physics.Animation
                     motion = 0;
             }
 
-            if (CanRun && (!CanWalk || dist - DistanceToObject > WalkRunThreshold))
+            if (CanCharge || CanRun && (!CanWalk || dist - DistanceToObject > WalkRunThreshold))
                 holdKey = HoldKey.Run;
             else
                 holdKey = HoldKey.None;

@@ -155,7 +155,7 @@ namespace ACE.Server.WorldObjects
             if (finalHeading)
                 motion.MoveToParameters.MovementParameters |= MovementParams.UseFinalHeading;
 
-            SetWalkRunThreshold(motion, to);
+            SetWalkRunThreshold(motion);
 
             var mvp = new MovementParameters(motion);
 

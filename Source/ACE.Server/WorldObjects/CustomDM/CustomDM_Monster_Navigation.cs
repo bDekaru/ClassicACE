@@ -72,7 +72,7 @@ namespace ACE.Server.WorldObjects
                     TurnTo(AttackTarget, interruptAnimations: true);
             }
             else
-                MoveTo(AttackTarget, MaxMeleeRange - 0.05f, interruptAnimations: true);
+                MoveTo(AttackTarget, GetChaseDistance(), interruptAnimations: true);
         }
 
         private void CustomDM_OnMotionDone(uint motionID, bool success)

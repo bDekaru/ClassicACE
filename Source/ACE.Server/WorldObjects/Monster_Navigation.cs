@@ -87,7 +87,19 @@ namespace ACE.Server.WorldObjects
             if (turnTo)
                 TurnTo(AttackTarget);
             else
-                MoveTo(AttackTarget, MaxMeleeRange - 0.05f);
+                MoveTo(AttackTarget, GetChaseDistance());
+        }
+
+        /// <summary>
+        /// Retail sent a random 1 to 2 times the creature's scale on every chase (a gap to the target, measured from retail captures). The
+        /// move ends there and sticky closes in to attack range, so without sticky the creature has to come all the way in.
+        /// </summary>
+        protected float GetChaseDistance()
+        {
+            if (IsSnared || !PropertyManager.GetBool("sticky_melee").Item)
+                return MaxMeleeRange - 0.05f;
+
+            return (ObjScale ?? 1.0f) * (float)ThreadSafeRandom.Next(1.0f, 2.0f);
         }
 
         protected void OnMovementStarted(bool isTurn = false)

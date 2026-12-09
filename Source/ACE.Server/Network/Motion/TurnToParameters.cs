@@ -14,7 +14,8 @@ namespace ACE.Server.Network.Structure
         {
             MovementParams = motion.MoveToParameters.MovementParameters;
             Speed = motion.MoveToParameters.Speed;
-            DesiredHeading = motion.DesiredHeading;
+            // a TurnToObject carries its bearing in the object heading field, so the client doesn't add it to the bearing again
+            DesiredHeading = motion.MovementType == MovementType.TurnToObject ? 0.0f : motion.DesiredHeading;
         }
     }
 

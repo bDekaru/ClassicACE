@@ -7,8 +7,9 @@ namespace ACE.Server.Network.Structure
     public class TurnToObject
     {
         public ObjectGuid Target;
-        public float DesiredHeading;               // heading of the object to turn to.
-                                                   // this is used instead of the DesiredHeading in the TurnToParameters
+        public float DesiredHeading;               // bearing to the object. The client uses it only when it doesn't know the target
+                                                   // object (it then turns to this heading); with the object it turns to the object
+                                                   // and uses the DesiredHeading in the TurnToParameters (0)
         public TurnToParameters TurnToParameters;  // set of turning parameters
 
         public TurnToObject(Motion motion)

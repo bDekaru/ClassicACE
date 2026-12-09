@@ -39,6 +39,10 @@ namespace ACE.Server.Entity
         // MoveToPosition - position, movetoparams, runrate
 
         // TurnToObject - target, desiredheading, turnto params
+        // For TurnToObject this is the bearing from the mover to the target (the parameters' own heading stays 0). A client that
+        // has the target object ignores it and turns to the target's live position. A client that doesn't have the object (the
+        // target is outside its view) turns to this heading instead, so without it that client would turn to heading 0 (north).
+        // Retail sent it the same way.
         public float DesiredHeading;        // overrides MovementParams version
 
         // TurnToHeading - turnto params
@@ -67,6 +71,9 @@ namespace ACE.Server.Entity
             MovementType = type;
             Position = new Position(target.Location);
             TargetGuid = target.Guid;
+
+            if (type == MovementType.TurnToObject && wo.Location != null)
+                DesiredHeading = wo.Location.PhysPosition().heading(target.Location.PhysPosition());
         }
 
         /// <summary>

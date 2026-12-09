@@ -837,7 +837,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// Sends the network commands to move a player towards an object
         /// </summary>
-        public void MoveToObject(WorldObject target, float? useRadius = null)
+        public Motion MoveToObject(WorldObject target, float? useRadius = null)
         {
             var distanceToObject = useRadius ?? target.UseRadius ?? 0.6f;
 
@@ -848,13 +848,15 @@ namespace ACE.Server.WorldObjects
             //if (target is Portal)
                 //moveToObject.MoveToParameters.MovementParameters &= ~MovementParams.UseSpheres;
 
-            SetWalkRunThreshold(moveToObject, target.Location);
+            SetWalkRunThreshold(moveToObject);
 
             // not a position move any more (Player.SendMoveToSpeedUpdate)
             if (this is Player)
                 LastMoveTo = null;
 
             EnqueueBroadcastMotion(moveToObject);
+
+            return moveToObject;
         }
 
         /// <summary>
@@ -863,7 +865,7 @@ namespace ACE.Server.WorldObjects
         /// <param name="walk">If true, the player walks the whole way instead of running</param>
         /// <param name="useSpheres">How the radius is measured. True: from the edge of the body, so the move arrives up
         /// to radius + the body's own radius from the position. False: from the centre of the body.</param>
-        public void MoveToPosition(Position position, float? radius = null, bool walk = false, bool useSpheres = true)
+        public Motion MoveToPosition(Position position, float? radius = null, bool walk = false, bool useSpheres = true)
         {
             var distanceToObject = radius ?? 0.6f;
 
@@ -876,31 +878,26 @@ namespace ACE.Server.WorldObjects
             if (walk)
                 moveToPosition.MoveToParameters.MovementParameters &= ~(MovementParams.CanRun | MovementParams.CanCharge);
             else
-                SetWalkRunThreshold(moveToPosition, position);
+                SetWalkRunThreshold(moveToPosition);
 
             // a player's run rate can change on the way (HandleRunRateUpdate)
             if (this is Player)
                 LastMoveTo = moveToPosition;
 
             EnqueueBroadcastMotion(moveToPosition);
+
+            return moveToPosition;
         }
 
-        public void SetWalkRunThreshold(Motion motion, Position targetLocation)
+        /// <summary>
+        /// Retail's use and pickup moves carried no CanCharge: the client walks the move until the distance left is over the threshold
+        /// (15), then runs. A charge would make it run at any distance.
+        /// </summary>
+        public void SetWalkRunThreshold(Motion motion)
         {
-            // FIXME: WalkRunThreshold (default 15 distance) seems to not be used automatically by client
-            // player will always walk instead of run, and if MovementParams.CanCharge is sent, they will always charge
-            // to remedy this, we manually calculate a threshold based on WalkRunThreshold
-
-            var dist = Location.DistanceTo(targetLocation);
-            if (dist >= motion.MoveToParameters.WalkRunThreshold / 2.0f)     // default 15 distance seems too far, especially with weird in-combat walking animation?
-            {
-                motion.MoveToParameters.MovementParameters |= MovementParams.CanCharge;
-
-                // TODO: find the correct runrate here
-                // the default runrate / charge seems much too fast...
-                //motion.RunRate = GetRunRate() / 4.0f;
-                motion.RunRate = GetRunRate();
-            }
+            motion.MoveToParameters.MovementParameters &= ~MovementParams.CanCharge;
+            motion.MoveToParameters.WalkRunThreshold = 15.0f;
+            motion.RunRate = GetRunRate();
         }
 
         /// <summary>

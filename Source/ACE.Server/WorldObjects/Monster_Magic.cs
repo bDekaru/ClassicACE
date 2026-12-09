@@ -192,6 +192,10 @@ namespace ACE.Server.WorldObjects
 
                     CastSpell(spell);
 
+                    // retail turned the clients to the target again after each cast, without stopping the cast animation
+                    if (AttackTarget != null && !targetCreature.IsDead)
+                        TurnToObject(AttackTarget, false);
+
                     PostCastMotion();
                 }
                 catch (Exception e)
