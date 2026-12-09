@@ -274,7 +274,7 @@ namespace ACE.Server.WorldObjects
                     leavingSpot = !isMelee && LeavesFiringSpot(currentUnixTime);
 
                     // a wander alone is seen through: it may be the side step for a clear shot
-                    if (!leavingSpot && ((Activity | RequestedActivities) & (MonsterActivity.Emote | MonsterActivity.RouteToTarget)) != 0)
+                    if (!leavingSpot && ((Activity | RequestedActivities) & (MonsterActivity.Emote | MonsterActivity.RouteToTarget | MonsterActivity.Hold)) != 0)
                     {
                         // If we can see our target abort everything and go for it.
                         if (DebugMove)
@@ -314,7 +314,7 @@ namespace ACE.Server.WorldObjects
                 if (combatPet == null && HandleUnansweredAttacks(currentUnixTime, isDirectiVisible))
                     return;
 
-                if (UpdateActivity(MonsterActivity.RouteToTarget, currentUnixTime))
+                if (UpdateActivity(MonsterActivity.Hold, currentUnixTime))
                     return;
             }
 
@@ -341,27 +341,8 @@ namespace ACE.Server.WorldObjects
                         var currentTarget = AttackTarget;
                         FindNextTarget();
 
-                        if (currentTarget == AttackTarget)
-                        {
-                            if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && LastWeaponSwitchTime + MaxSwitchWeaponFrequency < currentUnixTime && isDirectiVisible && HasClearShot(AttackTarget))
-                                RequestWeaponSwitch(CombatType.Missile);
-                            else
-                            {
-                                if (LastEmoteTime + MaxEmoteFrequency < currentUnixTime && EmoteChance > ThreadSafeRandom.Next(0.0f, 1.0f))
-                                    TryEmoting();
-
-                                if (LastWanderTime + MaxWanderFrequency < currentUnixTime && WanderChance > ThreadSafeRandom.Next(0.0f, 1.0f))
-                                {
-                                    if (CanRoute && !LastRouteStartAttemptWasNullRoute)
-                                        TryWandering(160, 200, 5);
-                                    else
-                                        TryWandering(100, 260, 7);
-                                }
-
-                                if (CanRoute)
-                                    TryRoute();
-                            }
-                        }
+                        if (currentTarget == AttackTarget && !IsRequested(MonsterActivity.MoveHome))
+                            TakeStuckStep(currentUnixTime, isDirectiVisible);
                     }
                     else if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && distanceToTarget > 20 && LastWeaponSwitchTime + MaxSwitchWeaponFrequency < currentUnixTime && isDirectiVisible && HasClearShot(AttackTarget))
                         RequestWeaponSwitch(CombatType.Missile);
@@ -408,7 +389,8 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
-        /// Forgets the unanswered hits and what was tried against them: the creature attacked, or has a new target
+        /// Forgets the unanswered hits and what was tried against them or on being stuck: the creature attacked, or has a
+        /// new target
         /// </summary>
         private void ResetNoCounter()
         {
@@ -417,6 +399,10 @@ namespace ACE.Server.WorldObjects
             UnansweredHitsResetTime = double.MaxValue;
             HitByTarget = false;
             LastAttackOnTargetTime = 0;
+
+            StuckResetTime = 0;
+            UnstickTriesResetTime = 0;
+            HoldSpot = null;
         }
 
         /// <summary>

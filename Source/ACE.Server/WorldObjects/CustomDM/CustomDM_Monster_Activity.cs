@@ -23,6 +23,7 @@ namespace ACE.Server.WorldObjects
             GrantPassage = 0x10,
             Wander = 0x20,
             RouteToTarget = 0x40,
+            Hold = 0x80,
         }
 
         private enum ActivityInterrupt
@@ -116,6 +117,9 @@ namespace ACE.Server.WorldObjects
                     if (IsRouting)
                         BeginActivity(activity);
                     break;
+                case MonsterActivity.Hold:
+                    BeginActivity(activity);
+                    break;
             }
         }
 
@@ -129,6 +133,9 @@ namespace ACE.Server.WorldObjects
                 case MonsterActivity.TestRoute:
                 case MonsterActivity.RouteToTarget:
                     UpdateRoute();
+                    break;
+                case MonsterActivity.Hold:
+                    UpdateHold(currentUnixTime);
                     break;
                 case MonsterActivity.WeaponSwitch:
                     if (Timers.RunningTime > SwitchWeaponsStartTime + MaxSwitchWeaponsTime)
@@ -165,7 +172,7 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private static MonsterActivity InterruptedBy(ActivityInterrupt cause)
         {
-            const MonsterActivity chaseSide = MonsterActivity.Emote | MonsterActivity.Wander | MonsterActivity.RouteToTarget;
+            const MonsterActivity chaseSide = MonsterActivity.Emote | MonsterActivity.Wander | MonsterActivity.RouteToTarget | MonsterActivity.Hold;
 
             return cause switch
             {
@@ -212,6 +219,9 @@ namespace ACE.Server.WorldObjects
                 case MonsterActivity.RouteToTarget:
                 case MonsterActivity.TestRoute:
                     EndRoute();
+                    break;
+                case MonsterActivity.Hold:
+                    EndHold();
                     break;
                 case MonsterActivity.MoveHome:
                     DropMoveToHome();

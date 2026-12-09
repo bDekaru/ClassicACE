@@ -404,7 +404,7 @@ namespace ACE.Server.WorldObjects
         private MotionCommand DesiredEmote = MotionCommand.Invalid;
         private double LastEmoteTime = 0;
         private double ExpectedEmoteEndTime = 0;
-        private const double MaxEmoteFrequency = 30;
+        private const double MaxEmoteFrequency = 8;
         private const double EmoteChance = 0.5;
 
         public void TryEmoting(MotionCommand motion = MotionCommand.Invalid)
