@@ -323,12 +323,13 @@ namespace ACE.Server.WorldObjects
         /// Used by the monster AI system to start turning / running towards a target
         /// </summary>
         /// <param name="interruptAnimations">CustomDM only: cut the creature's running animations short rather than let them finish first (see MoveTo to a Position).</param>
-        public virtual void MoveTo(WorldObject target, float distanceToObject = 2.0f, float speed = 1.0f, bool clientOnly = false, bool interruptAnimations = false)
+        /// <param name="standOff">A magic or missile attack's stand-off move: sent without sticky, and kept as it is when the move is re-sent (see Monster_Navigation.TryGetStandOffDistance).</param>
+        public virtual void MoveTo(WorldObject target, float distanceToObject = 2.0f, float speed = 1.0f, bool clientOnly = false, bool interruptAnimations = false, bool standOff = false)
         {
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).MoveTo({target.Name}, {distanceToObject}, {speed}, {clientOnly})");
 
-            var motion = GetMoveToMotion(target, distanceToObject);
+            var motion = GetMoveToMotion(target, distanceToObject, standOff: standOff);
 
             if (interruptAnimations)
                 motion.MotionFlags |= MotionFlags.AnimationBreak;
@@ -342,6 +343,7 @@ namespace ACE.Server.WorldObjects
             try
             {
                 LastMoveTo = motion;
+                LastMoveStandOff = standOff;
             }
             finally
             {
@@ -404,6 +406,7 @@ namespace ACE.Server.WorldObjects
             try
             {
                 LastMoveTo = motion;
+                LastMoveStandOff = false;
             }
             finally
             {
@@ -426,7 +429,7 @@ namespace ACE.Server.WorldObjects
                 OnMovementStarted();
         }
 
-        private Motion GetMoveToMotion(WorldObject target, float distanceToObject = 0.6f, float speed = 1.0f)
+        private Motion GetMoveToMotion(WorldObject target, float distanceToObject = 0.6f, float speed = 1.0f, bool standOff = false)
         {
             var motion = new Motion(this, target, MovementType.MoveToObject);
 
@@ -450,6 +453,13 @@ namespace ACE.Server.WorldObjects
                 MovementParams.UseFinalHeading;
 
             motion.MotionFlags = MotionFlags.StickToObject;
+
+            // retail's stand-off word for magic and missile attacks (0x1EF70)
+            if (standOff)
+            {
+                motion.MoveToParameters.MovementParameters &= ~MovementParams.Sticky;
+                motion.MotionFlags &= ~MotionFlags.StickToObject;
+            }
 
             if (IsSnared)
             {
@@ -554,6 +564,12 @@ namespace ACE.Server.WorldObjects
 
         public readonly ReaderWriterLockSlim MonsterMovementLock = new ReaderWriterLockSlim();
         public Motion LastMoveTo;
+
+        /// <summary>
+        /// Whether LastMoveTo to an object was a stand-off move (MoveTo's standOff), so a re-send keeps its word whatever the creature does since
+        /// </summary>
+        public bool LastMoveStandOff;
+
         public virtual void BroadcastMoveTo(Player player)
         {
             MonsterMovementLock.EnterReadLock();

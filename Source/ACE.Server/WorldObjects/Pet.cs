@@ -245,11 +245,11 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// Broadcasts passive pet movement to clients
         /// </summary>
-        public override void MoveTo(WorldObject target, float distanceToObject = 2.0f, float speed = 1.0f, bool clientOnly = false, bool interruptAnimations = false)
+        public override void MoveTo(WorldObject target, float distanceToObject = 2.0f, float speed = 1.0f, bool clientOnly = false, bool interruptAnimations = false, bool standOff = false)
         {
             if (!IsPassivePet)
             {
-                base.MoveTo(target, distanceToObject, speed, clientOnly, interruptAnimations);
+                base.MoveTo(target, distanceToObject, speed, clientOnly, interruptAnimations, standOff);
                 return;
             }
 

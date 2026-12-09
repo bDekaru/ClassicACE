@@ -71,6 +71,8 @@ namespace ACE.Server.WorldObjects
                 else if (!IsFacing(AttackTarget))
                     TurnTo(AttackTarget, interruptAnimations: true);
             }
+            else if (TryGetStandOffDistance(closeIn, out var standOffDistance))
+                MoveTo(AttackTarget, standOffDistance, interruptAnimations: true, standOff: true);
             else
                 MoveTo(AttackTarget, GetChaseDistance(), interruptAnimations: true);
         }

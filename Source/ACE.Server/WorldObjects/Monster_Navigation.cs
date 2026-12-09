@@ -86,6 +86,8 @@ namespace ACE.Server.WorldObjects
             var turnTo = (IsRanged && targetDist <= MaxRange) || (CurrentAttackType == CombatType.Magic && targetDist <= GetSpellMaxRange()) || AiImmobile;
             if (turnTo)
                 TurnTo(AttackTarget);
+            else if (TryGetStandOffDistance(false, out var standOffDistance))
+                MoveTo(AttackTarget, standOffDistance, standOff: true);
             else
                 MoveTo(AttackTarget, GetChaseDistance());
         }
@@ -100,6 +102,33 @@ namespace ACE.Server.WorldObjects
                 return MaxMeleeRange - 0.05f;
 
             return (ObjScale ?? 1.0f) * (float)ThreadSafeRandom.Next(1.0f, 2.0f);
+        }
+
+        /// <summary>
+        /// Magic and missile attacks stood off instead of chasing (from retail captures): the move ends at a random 2/3 to 16/15 of the
+        /// attack's reach, rolled for each move (the shortest spell range in the spellbook, or the missile range), and sends no sticky
+        /// (see GetMoveToMotion for its word). False, with the chase to take instead, for melee, a snared creature, an archer fighting at
+        /// melee range, one with no reach to stand off at, and closeIn (CustomDM: an archer without a clear shot closes in as for melee).
+        /// </summary>
+        protected bool TryGetStandOffDistance(bool closeIn, out float distance)
+        {
+            distance = 0.0f;
+
+            if (closeIn || IsSnared || CurrentAttackType == CombatType.Missile && MissileCombatMeleeRangeMode)
+                return false;
+
+            var reach = CurrentAttackType switch
+            {
+                CombatType.Magic => GetShortestSpellRange(),
+                CombatType.Missile => GetMaxMissileRange(),
+                _ => float.PositiveInfinity
+            };
+
+            if (float.IsInfinity(reach))
+                return false;
+
+            distance = reach * (float)ThreadSafeRandom.Next(2.0f / 3.0f, 16.0f / 15.0f);
+            return true;
         }
 
         protected void OnMovementStarted(bool isTurn = false)
@@ -569,7 +598,7 @@ namespace ACE.Server.WorldObjects
                 || (moveToManager.CurrentCommand != (uint)MotionCommand.WalkForward && moveToManager.CurrentCommand != (uint)MotionCommand.RunForward))
                 return false;
 
-            var motion = GetMoveToMotion(AttackTarget, lastMoveTo.MoveToParameters.DistanceToObject, lastMoveTo.MoveToParameters.Speed);
+            var motion = GetMoveToMotion(AttackTarget, lastMoveTo.MoveToParameters.DistanceToObject, lastMoveTo.MoveToParameters.Speed, LastMoveStandOff);
 
             // late observers get the move as it is now, without the update flag
             MonsterMovementLock.EnterWriteLock();

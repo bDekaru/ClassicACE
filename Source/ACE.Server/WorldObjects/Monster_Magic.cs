@@ -129,18 +129,43 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
-        /// Returns the maximum range for the current spell
+        /// Returns the maximum range for the current spell, or for the given spell
         /// </summary>
-        private float GetSpellMaxRange()
+        private float GetSpellMaxRange(Spell spell = null)
         {
-            var skill = GetMagicSkillForRangeCheck();
+            spell ??= CurrentSpell;
 
-            var maxRange = Math.Min(CurrentSpell.BaseRangeConstant + skill * CurrentSpell.BaseRangeMod, Player.MaxRadarRange_Outdoors);
+            var skill = GetMagicSkillForRangeCheck(spell);
+
+            var maxRange = Math.Min(spell.BaseRangeConstant + skill * spell.BaseRangeMod, Player.MaxRadarRange_Outdoors);
 
             if (maxRange == 0.0f)
                 maxRange = float.PositiveInfinity;
 
             return maxRange;
+        }
+
+        private float? shortestSpellRange;
+
+        /// <summary>
+        /// Returns the shortest range among the spells this monster casts on others, the reach it stands off at to cast (see TryGetStandOffDistance)
+        /// </summary>
+        private float GetShortestSpellRange()
+        {
+            if (shortestSpellRange == null)
+            {
+                var shortest = float.PositiveInfinity;
+
+                foreach (var spellId in Biota.GetKnownSpellsIds(BiotaDatabaseLock))
+                {
+                    var spell = new Spell(spellId);
+
+                    if (!spell.NotFound && !spell.IsSelfTargeted)
+                        shortest = Math.Min(shortest, GetSpellMaxRange(spell));
+                }
+                shortestSpellRange = shortest;
+            }
+            return shortestSpellRange.Value;
         }
 
         private bool IsSelfCast()
@@ -449,9 +474,9 @@ namespace ACE.Server.WorldObjects
         /// (initial points + points due to directly raising the skill)
         /// </summary>
         /// <returns></returns>
-        private uint GetMagicSkillForRangeCheck()
+        private uint GetMagicSkillForRangeCheck(Spell spell)
         {
-            var skill = GetCreatureSkill(CurrentSpell.School);
+            var skill = GetCreatureSkill(spell.School);
 
             // verify this - should it be using base?
             // seems like it could be off, player formula uses current + cap?

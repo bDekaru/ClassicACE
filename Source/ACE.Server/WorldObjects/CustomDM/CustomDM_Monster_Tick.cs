@@ -274,8 +274,9 @@ namespace ACE.Server.WorldObjects
                         // and that move carries MotionFlags.AnimationBreak, which makes the clients drop the emote mid-play. This is only supported by the CustomDM client.
                         Interrupt(ActivityInterrupt.TargetInSight);
                     }
-                    // Not necessary for melee as the range is close enough to the target that we never have to cancel the moveTo.
-                    else if (!isMelee && isInSight && inRangeToStop && IsMoving && !IsTurning && Activity is not (MonsterActivity.Wander or MonsterActivity.GrantPassage))
+                    // Not necessary for melee as the range is close enough to the target that we never have to cancel the moveTo,
+                    // nor for a stand-off move, which ends at the distance it was rolled for.
+                    else if (!isMelee && isInSight && inRangeToStop && IsMoving && !LastMoveStandOff && !IsTurning && Activity is not (MonsterActivity.Wander or MonsterActivity.GrantPassage))
                     {
                         if (DebugMove)
                             Console.WriteLine($"{Name} ({Guid}) Target in Range!");
