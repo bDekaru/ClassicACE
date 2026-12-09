@@ -166,15 +166,8 @@ namespace ACE.Server.WorldObjects
             Creature best = null;
             var bestRank = double.MaxValue;
 
-            foreach (var obj in PhysicsObj.ObjMaint.GetVisibleObjects(PhysicsObj.CurCell))
+            foreach (var ally in GetVisibleAllies())
             {
-                // a creature of another landblock group may be ticking on another thread, so that is checked first
-                if (obj.WeenieObj.WorldObject is not Creature ally || ally.CurrentLandblock?.CurrentLandblockGroup is not { } group || group != CurrentLandblock?.CurrentLandblockGroup)
-                    continue;
-
-                if (ally == this || ally is Player or CombatPet || ally.IsDead || !IsFriendlyKind(ally) || PotentialFoe(ally))
-                    continue;
-
                 var distance = PhysicsObj.get_distance_to_object(ally.PhysicsObj, true);
                 if (distance > range)
                     continue;
@@ -187,6 +180,24 @@ namespace ACE.Server.WorldObjects
             }
 
             return best;
+        }
+
+        /// <summary>
+        /// The living creatures of this one's kind that it sees, in its own landblock group
+        /// </summary>
+        private IEnumerable<Creature> GetVisibleAllies()
+        {
+            foreach (var obj in PhysicsObj.ObjMaint.GetVisibleObjects(PhysicsObj.CurCell))
+            {
+                // a creature of another landblock group may be ticking on another thread, so that is checked first
+                if (obj.WeenieObj.WorldObject is not Creature ally || ally.CurrentLandblock?.CurrentLandblockGroup is not { } group || group != CurrentLandblock?.CurrentLandblockGroup)
+                    continue;
+
+                if (ally == this || ally is Player or CombatPet || ally.IsDead || !IsFriendlyKind(ally) || PotentialFoe(ally))
+                    continue;
+
+                yield return ally;
+            }
         }
 
         private bool IsFriendlyKind(Creature other)

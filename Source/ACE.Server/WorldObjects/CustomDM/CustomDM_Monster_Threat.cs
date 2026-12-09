@@ -55,6 +55,8 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private Player TauntHolder;
 
+        private bool IsHeldByTaunt => TauntHolder != null && TauntHolder == AttackTarget && TauntHolder.IsAttemptingToTaunt;
+
         private ThreatEntry AddThreat(WorldObject attacker, double amount)
         {
             var currentUnixTime = Time.GetUnixTime();
@@ -208,7 +210,7 @@ namespace ACE.Server.WorldObjects
             if (!HitCheckPending || currentUnixTime < NextHitCheckTime)
                 return;
 
-            if (TauntHolder != null && TauntHolder == AttackTarget && TauntHolder.IsAttemptingToTaunt)
+            if (IsHeldByTaunt)
                 return;
 
             HitCheckPending = false;
@@ -327,7 +329,7 @@ namespace ACE.Server.WorldObjects
             if (AttackTarget is not Creature attacker)
                 return false;
 
-            var spots = FindRetreatSpots(attacker);
+            var spots = FindRetreatSpots(attacker, RetreatRadii, RetreatAngles);
             if (spots.Count == 0)
                 return false;
 
@@ -343,7 +345,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// Spots on the mesh around the attacker, further from it than this creature is, the preferred ones first
         /// </summary>
-        private Queue<Position> FindRetreatSpots(Creature attacker)
+        private Queue<Position> FindRetreatSpots(Creature attacker, float[] radii, IEnumerable<float[]> angleGroups)
         {
             var agentSize = GetPathfindingAgentSize();
             var offset = Location.ToGlobal() - attacker.Location.ToGlobal();
@@ -351,9 +353,9 @@ namespace ACE.Server.WorldObjects
             var currentDistance = Location.Distance2D(attacker.Location);
             var spots = new Queue<Position>();
 
-            foreach (var angles in RetreatAngles)
+            foreach (var angles in angleGroups)
             {
-                foreach (var radius in RetreatRadii)
+                foreach (var radius in radii)
                 {
                     foreach (var degrees in angles)
                     {
@@ -379,22 +381,39 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private bool TrySetRetreatHome()
         {
-            while (RetreatSpots.TryDequeue(out var spot))
+            if (!TryTakeReachableSpot(RetreatSpots, out var spot))
+                return false;
+
+            if (spot != null)
+                Home = spot;
+            else
+                RetreatFrom = null;
+
+            RetreatSpots = null;
+            return true;
+        }
+
+        /// <summary>
+        /// Takes spots off the queue until one has a complete route no longer than maxRouteLength, null with none left.
+        /// False while out of route planning time, with spots still to try.
+        /// </summary>
+        private bool TryTakeReachableSpot(Queue<Position> spots, out Position reachable, float maxRouteLength = float.MaxValue)
+        {
+            reachable = null;
+
+            while (spots.TryDequeue(out var spot))
             {
-                PlanRoute(out var reachesSpot, spot);
-                if (reachesSpot)
+                var route = PlanRoute(out var reachesSpot, spot);
+                if (reachesSpot && Pathfinder.GetRouteLength(Location, route) <= maxRouteLength)
                 {
-                    Home = spot;
-                    RetreatSpots = null;
+                    reachable = spot;
                     return true;
                 }
 
-                if (!CanPlanRouteThisTick && RetreatSpots.Count > 0)
+                if (!CanPlanRouteThisTick && spots.Count > 0)
                     return false;
             }
 
-            RetreatFrom = null;
-            RetreatSpots = null;
             return true;
         }
     }

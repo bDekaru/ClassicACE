@@ -12,6 +12,7 @@ namespace ACE.Entity.Enum
     {
         None         = 0,
         CanOpenDoors = 1,
-        NeverJumps   = 2
+        NeverJumps   = 2,
+        Flees        = 8
     };
 }

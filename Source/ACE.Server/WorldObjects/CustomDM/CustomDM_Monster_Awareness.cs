@@ -240,6 +240,9 @@ namespace ACE.Server.WorldObjects
             TauntHolder = null;
             LastAttackType = null;
             CalledForHelpWhenHurt = false;
+            FleeCount = 0;
+            FleeNeedsRecovery = false;
+            FleeSpots = null;
             UnreachableTargets = null;
             ResetNoCounter();
 
@@ -508,6 +511,7 @@ namespace ACE.Server.WorldObjects
             EmoteManager.OnNewEnemy(AttackTarget);
 
             ResetNoCounter();
+            FleeSpots = null;
             Interrupt(ActivityInterrupt.NewTarget);
 
             FailedMovementCount = 0;

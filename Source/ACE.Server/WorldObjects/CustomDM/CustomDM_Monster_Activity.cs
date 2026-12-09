@@ -24,6 +24,7 @@ namespace ACE.Server.WorldObjects
             Wander = 0x20,
             RouteToTarget = 0x40,
             Hold = 0x80,
+            Flee = 0x100,
         }
 
         private enum ActivityInterrupt
@@ -137,6 +138,9 @@ namespace ACE.Server.WorldObjects
                 case MonsterActivity.Hold:
                     UpdateHold(currentUnixTime);
                     break;
+                case MonsterActivity.Flee:
+                    UpdateFlee(currentUnixTime);
+                    break;
                 case MonsterActivity.WeaponSwitch:
                     if (Timers.RunningTime > SwitchWeaponsStartTime + MaxSwitchWeaponsTime)
                     {
@@ -177,9 +181,9 @@ namespace ACE.Server.WorldObjects
             return cause switch
             {
                 ActivityInterrupt.TargetInSight or ActivityInterrupt.NewTarget => chaseSide,
-                ActivityInterrupt.Disabled => chaseSide | MonsterActivity.GrantPassage | MonsterActivity.TestRoute,
-                ActivityInterrupt.GoHome => chaseSide | MonsterActivity.GrantPassage,
-                ActivityInterrupt.TestRoute => chaseSide | MonsterActivity.GrantPassage | MonsterActivity.TestRoute | MonsterActivity.MoveHome,
+                ActivityInterrupt.Disabled => chaseSide | MonsterActivity.GrantPassage | MonsterActivity.TestRoute | MonsterActivity.Flee,
+                ActivityInterrupt.GoHome => chaseSide | MonsterActivity.GrantPassage | MonsterActivity.Flee,
+                ActivityInterrupt.TestRoute => chaseSide | MonsterActivity.GrantPassage | MonsterActivity.TestRoute | MonsterActivity.MoveHome | MonsterActivity.Flee,
                 _ => MonsterActivity.None,
             };
         }
@@ -222,6 +226,9 @@ namespace ACE.Server.WorldObjects
                     break;
                 case MonsterActivity.Hold:
                     EndHold();
+                    break;
+                case MonsterActivity.Flee:
+                    EndFlee();
                     break;
                 case MonsterActivity.MoveHome:
                     DropMoveToHome();

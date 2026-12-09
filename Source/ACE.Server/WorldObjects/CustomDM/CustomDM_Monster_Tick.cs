@@ -150,6 +150,13 @@ namespace ACE.Server.WorldObjects
             if (IsRequested(MonsterActivity.MoveHome))
                 return;
 
+            // a fleeing creature neither looks for targets nor attacks
+            if (Activity == MonsterActivity.Flee)
+            {
+                UpdateActivity(MonsterActivity.Flee, currentUnixTime);
+                return;
+            }
+
             HandleFindTarget();
 
             if (IsRequested(MonsterActivity.MoveHome))
@@ -177,6 +184,9 @@ namespace ACE.Server.WorldObjects
 
             if (!CalledForHelpWhenHurt && Health.Current * 2 < Health.MaxValue)
                 CalledForHelpWhenHurt = CustomDM_AlertFriendly();
+
+            if (combatPet == null && TryStartFlee(currentUnixTime))
+                return;
 
             if (firstUpdate)
             {
@@ -371,7 +381,7 @@ namespace ACE.Server.WorldObjects
             var currentUnixTime = Time.GetUnixTime();
             AddThreat(attacker, AttackThreat).LastAttackTime = currentUnixTime;
 
-            if (attacker != AttackTarget || (attackType != CombatType.Missile && attackType != CombatType.Magic))
+            if (Activity == MonsterActivity.Flee || attacker != AttackTarget || (attackType != CombatType.Missile && attackType != CombatType.Magic))
                 return;
 
             HitByTarget = true;

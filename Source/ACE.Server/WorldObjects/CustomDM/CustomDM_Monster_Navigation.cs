@@ -516,7 +516,7 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).TryGrantPassage()");
 
-            if (Activity == MonsterActivity.GrantPassage || requester == null)
+            if (Activity is MonsterActivity.GrantPassage or MonsterActivity.Flee || requester == null)
                 return;
 
             if (LastGrantPassageTime + MaxGrantPassageFrequency > Time.GetUnixTime())
