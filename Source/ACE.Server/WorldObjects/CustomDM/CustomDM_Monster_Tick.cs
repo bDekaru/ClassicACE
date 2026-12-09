@@ -253,7 +253,8 @@ namespace ACE.Server.WorldObjects
                 if (isMelee)
                     isInSight = isMeleeVisible && isLineWalkable;
                 else
-                    isInSight = isDirectiVisible && (CurrentAttackType != CombatType.Missile || HasClearShot(AttackTarget));
+                    // a missile has no arc beyond its range, which is the stand-off's to close, not a lost target
+                    isInSight = isDirectiVisible && (CurrentAttackType != CombatType.Missile || !inRange || HasClearShot(AttackTarget));
 
                 // a chase under way stops at once, short of the drop
                 if (!isLineWalkable && IsMoving && !IsTurning && Activity == MonsterActivity.None)
