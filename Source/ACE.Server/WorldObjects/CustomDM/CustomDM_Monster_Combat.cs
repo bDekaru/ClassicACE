@@ -332,6 +332,7 @@ namespace ACE.Server.WorldObjects
         private bool CustomDM_TryRollSpell()
         {
             CurrentSpell = null;
+            SpellAllyTarget = null;
 
             //Console.WriteLine($"{Name}.TryRollSpell(), probability={GetProbabilityAny()}");
 
@@ -352,11 +353,20 @@ namespace ACE.Server.WorldObjects
             {
                 var probability = spell.Value > 2.0f ? spell.Value - 2.0f : spell.Value / 100.0f;
 
+                var isHeal = HealSpells.TryGetValue(spell.Key, out var healsSelf);
+                if (isHeal)
+                    probability = Math.Max(probability, HealNeededChance);
+
                 var rng = ThreadSafeRandom.Next(0.0f, 1.0f);
 
                 if (rng < probability)
                 {
                     var spellToCast = new Spell(spell.Key);
+
+                    // a heal only when one is needed, and a projectile only with a line to the target
+                    if (!spellToCast.NotFound && (isHeal && !NeedsHeal(spellToCast, healsSelf) || spellToCast.IsProjectile && AttackTarget != null && !IsDirectVisible(AttackTarget)))
+                        continue;
+
                     if (!spellToCast.NotFound && (spellToCast.MetaSpellType == SpellType.Enchantment || spellToCast.MetaSpellType == SpellType.EnchantmentProjectile))
                     {
                         float durationLeft = 0;

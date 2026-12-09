@@ -336,6 +336,7 @@ namespace ACE.Server.WorldObjects
 
             CurrentAttackType = null;
             MaxRange = 0.0f;
+            SpellAllyTarget = null;
         }
 
         public DamageType GetDamageType(PropertiesBodyPart attackPart, CombatType? combatType = null)

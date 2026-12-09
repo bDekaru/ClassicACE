@@ -133,6 +133,10 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private float GetSpellMaxRange(Spell spell = null)
         {
+            // a heal on an ally is cast from where the creature stands: the ally was in range when it was chosen
+            if (spell == null && SpellAllyTarget != null)
+                return float.PositiveInfinity;
+
             spell ??= CurrentSpell;
 
             var skill = GetMagicSkillForRangeCheck(spell);
@@ -182,7 +186,7 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private void MagicAttack()
         {
-            var targetCreature = AttackTarget as Creature;
+            var targetCreature = SpellAllyTarget ?? AttackTarget as Creature;
 
             var spell = CurrentSpell;
 
@@ -209,7 +213,8 @@ namespace ACE.Server.WorldObjects
             {
                 try
                 {
-                    if (AttackTarget == null || IsDead || targetCreature.IsDead)
+                    // an ally that has moved out of reach during the windup is not healed
+                    if (AttackTarget == null || IsDead || targetCreature.IsDead || SpellAllyTarget != null && PhysicsObj.get_distance_to_object(SpellAllyTarget.PhysicsObj, true) > GetSpellMaxRange(spell))
                     {
                         EndAttack();
                         return;
@@ -257,7 +262,7 @@ namespace ACE.Server.WorldObjects
         private bool UseMana()
         {
             // do any monsters have mana conversion?
-            var target = GetSpellMaxRange() < float.PositiveInfinity ? AttackTarget : this;
+            var target = SpellAllyTarget ?? (GetSpellMaxRange() < float.PositiveInfinity ? AttackTarget : this);
 
             var manaUsed = CalculateManaUsage(this, CurrentSpell, target);
 
@@ -346,7 +351,7 @@ namespace ACE.Server.WorldObjects
             var targetSelf = spell.Flags.HasFlag(SpellFlags.SelfTargeted);
             var untargeted = spell.NonComponentTargetType == ItemType.None;
 
-            var target = AttackTarget;
+            var target = SpellAllyTarget ?? AttackTarget;
             if (untargeted)
                 target = null;
             else if (targetSelf)
