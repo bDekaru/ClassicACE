@@ -238,6 +238,7 @@ namespace ACE.Server.WorldObjects
             var isMeleeVisible = true;
             var isDirectiVisible = true;
             var isInSight = true;
+            var leavingSpot = false;
             var isMelee = CurrentAttackType == CombatType.Melee;
             var inRange = distanceToTarget < MaxRange;
             var inRangeToStop = distanceToTarget < MaxRange * 0.8f;
@@ -264,8 +265,11 @@ namespace ACE.Server.WorldObjects
                 {
                     FailedSightCount = 0;
 
+                    // a bad spot to shoot from is not stopped at
+                    leavingSpot = !isMelee && LeavesFiringSpot(currentUnixTime);
+
                     // a wander alone is seen through: it may be the side step for a clear shot
-                    if (((Activity | RequestedActivities) & (MonsterActivity.Emote | MonsterActivity.RouteToTarget)) != 0)
+                    if (!leavingSpot && ((Activity | RequestedActivities) & (MonsterActivity.Emote | MonsterActivity.RouteToTarget)) != 0)
                     {
                         // If we can see our target abort everything and go for it.
                         if (DebugMove)
@@ -277,7 +281,7 @@ namespace ACE.Server.WorldObjects
                     }
                     // Not necessary for melee as the range is close enough to the target that we never have to cancel the moveTo,
                     // nor for a stand-off move, which ends at the distance it was rolled for.
-                    else if (!isMelee && isInSight && inRangeToStop && IsMoving && !LastMoveStandOff && !IsTurning && Activity is not (MonsterActivity.Wander or MonsterActivity.GrantPassage))
+                    else if (!leavingSpot && !isMelee && isInSight && inRangeToStop && IsMoving && !LastMoveStandOff && !IsTurning && Activity is not (MonsterActivity.Wander or MonsterActivity.GrantPassage))
                     {
                         if (DebugMove)
                             Console.WriteLine($"{Name} ({Guid}) Target in Range!");
@@ -308,6 +312,8 @@ namespace ACE.Server.WorldObjects
                 if (UpdateActivity(MonsterActivity.RouteToTarget, currentUnixTime))
                     return;
             }
+
+            UpdateTargetClose(currentUnixTime, distanceToTarget);
 
             if (CurrentAttackType != null)
             {
@@ -355,7 +361,7 @@ namespace ACE.Server.WorldObjects
                     else if (HasRangedWeapon && CurrentAttackType == CombatType.Melee && distanceToTarget > 20 && LastWeaponSwitchTime + MaxSwitchWeaponFrequency < currentUnixTime && isDirectiVisible && HasClearShot(AttackTarget))
                         RequestWeaponSwitch(CombatType.Missile);
                 }
-                else
+                else if (!leavingSpot)
                     Attack();
             }
 

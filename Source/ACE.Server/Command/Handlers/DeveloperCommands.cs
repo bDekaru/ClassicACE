@@ -1481,6 +1481,17 @@ namespace ACE.Server.Command.Handlers
             creature.DebugMove = enabled;
         }
 
+        [CommandHandler("aggro", AccessLevel.Developer, CommandHandlerFlag.RequiresWorld, 0, "Wakes the last appraised monster and makes it attack you")]
+        public static void HandleAggro(Session session, params string[] parameters)
+        {
+            if (CommandHandlerHelper.GetQueryTarget(session) is not Creature monster || monster is Player)
+                return;
+
+            // as if the player had hit it: threat first, then the target and the wake-up
+            monster.OnAttackReceived(session.Player, CombatType.Melee, false, false);
+            session.Player.OnAttackMonster(monster);
+        }
+
         [CommandHandler("lostest", AccessLevel.Developer, CommandHandlerFlag.RequiresWorld, "Tests for direct visibilty with latest appraised object")]
         public static void HandleVisible(Session session, params string[] parameters)
         {

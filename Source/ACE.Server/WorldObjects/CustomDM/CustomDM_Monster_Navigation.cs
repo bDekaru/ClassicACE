@@ -354,7 +354,7 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).TryWandering()");
 
-            if (Activity == MonsterActivity.Wander)
+            if (Activity == MonsterActivity.Wander || FiringSpotWander)
                 return;
 
             WanderTarget = PlaceOnFloor(Location.GetRandomOffset(directionMinAngle, directionMaxAngle, distance));
@@ -382,7 +382,8 @@ namespace ACE.Server.WorldObjects
             LastWanderTime = Time.GetUnixTime();
             BeginActivity(MonsterActivity.Wander);
 
-            MoveTo(WanderTarget, 2.0f, 1.0f, false, useSpheres: false, interruptAnimations: true);
+            // the step to a firing spot gets all the way there
+            MoveTo(WanderTarget, FiringSpotWander ? RouteWaypointRadius : 2.0f, 1.0f, false, useSpheres: false, interruptAnimations: true);
         }
 
         private void EndWandering(bool forced = true)
@@ -397,6 +398,7 @@ namespace ACE.Server.WorldObjects
 
             FinishActivity(MonsterActivity.Wander);
             WanderTarget = null;
+            FiringSpotWander = false;
         }
 
         private MotionCommand DesiredEmote = MotionCommand.Invalid;

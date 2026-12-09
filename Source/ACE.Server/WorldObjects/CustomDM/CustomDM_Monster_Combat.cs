@@ -29,6 +29,10 @@ namespace ACE.Server.WorldObjects
             {
                 MonsterProjectile_OnCollideEnvironment_Counter = 0;
 
+                // a bow that keeps hitting a wall moves to a spot with a clear shot first
+                if (CurrentAttackType == CombatType.Missile && TryMoveToFiringSpot(Time.GetUnixTime()))
+                    return;
+
                 int maxRoll = HasMeleeWeapon ? 3 : 2;
 
                 var currentUnixTime = Time.GetUnixTime();
@@ -219,10 +223,10 @@ namespace ACE.Server.WorldObjects
         /// True if a missile from this creature's bow or thrown weapon, wielded or in its pack, would get to the target. It flies
         /// in an arc, higher the slower the weapon, which can meet a ceiling that the line of sight passes under.
         /// </summary>
-        private bool HasClearShot(WorldObject target)
+        private bool HasClearShot(WorldObject target, ACE.Entity.Position from = null)
         {
             var currentUnixTime = Time.GetUnixTime();
-            if (target.Guid.Full == ClearShotTargetId && currentUnixTime < ClearShotExpireTime)
+            if (from == null && target.Guid.Full == ClearShotTargetId && currentUnixTime < ClearShotExpireTime)
                 return ClearShot;
 
             var weapon = GetEquippedMissileWeapon() ?? Inventory.Values.FirstOrDefault(i => i.WeenieType is WeenieType.MissileLauncher or WeenieType.Missile);
@@ -234,7 +238,7 @@ namespace ACE.Server.WorldObjects
             if (ammo == null)
                 return false;
 
-            var pos = new Physics.Common.Position(PhysicsObj.Position);
+            var pos = from != null ? new Physics.Common.Position(from) : new Physics.Common.Position(PhysicsObj.Position);
             var targetPos = new Physics.Common.Position(target.PhysicsObj.Position);
 
             if (Physics.PhysicsObj.GetBlockDist(pos, targetPos) > 1)
@@ -282,7 +286,7 @@ namespace ACE.Server.WorldObjects
             var sightObj = Physics.PhysicsObj.makeObject(ammo.SetupTableId, 0, false, true);
             sightObj.State |= PhysicsState.Missile;
             sightObj.ProjectileTarget = target.PhysicsObj;
-            sightObj.CurCell = PhysicsObj.CurCell;
+            sightObj.CurCell = from != null ? Physics.Common.LScape.get_landcell(from.Cell) : PhysicsObj.CurCell;
             sightObj.Scale = ammo.ObjScale ?? 1.0f;
 
             var clear = true;
@@ -315,6 +319,10 @@ namespace ACE.Server.WorldObjects
             }
 
             sightObj.DestroyObject();
+
+            // the cache is for the shot from where the creature stands
+            if (from != null)
+                return clear;
 
             ClearShotTargetId = target.Guid.Full;
             ClearShotExpireTime = currentUnixTime + ClearShotCacheTime;
