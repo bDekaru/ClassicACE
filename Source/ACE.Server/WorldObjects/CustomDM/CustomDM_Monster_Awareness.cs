@@ -70,10 +70,113 @@ namespace ACE.Server.WorldObjects
             //SelectTargetingTactic();
 
             if (alertNearby)
-                AlertFriendly();
+                CustomDM_AlertFriendly(true);
 
             if (MeshWaitTicks == 0)
                 TryRouteToTargetOutOfReach();
+        }
+
+        private const double HelpCallInterval = 20;
+        private double NextHelpCallTime;
+
+        /// <summary>
+        /// Calls the allies in earshot against the attack target: on waking up (once per AlertThreshold for each target),
+        /// and for help later in the fight (once per HelpCallInterval). Those asleep, idle or walking home join in, those
+        /// fighting someone else get threat for the target and decide for themselves. False if no call could be made.
+        /// </summary>
+        private bool CustomDM_AlertFriendly(bool wakingUp = false)
+        {
+            if (this is CombatPet || AttackTarget is not Creature attacker)
+                return false;
+
+            var currentUnixTime = Time.GetUnixTime();
+
+            if (wakingUp)
+            {
+                if (Alerted != null && Alerted.TryGetValue(attacker.Guid.Full, out var lastAlertTime) && DateTime.UtcNow - lastAlertTime < AlertThreshold)
+                    return false;
+            }
+            else
+            {
+                if (currentUnixTime < NextHelpCallTime)
+                    return false;
+
+                NextHelpCallTime = currentUnixTime + HelpCallInterval;
+            }
+
+            var threat = Math.Max(AttackThreat, GetThreat(attacker, currentUnixTime) / 2);
+            var alerted = false;
+
+            foreach (var obj in PhysicsObj.ObjMaint.GetVisibleObjects(PhysicsObj.CurCell))
+            {
+                if (obj.WeenieObj.WorldObject is not Creature ally || ally is Player || ally is CombatPet || ally == attacker || ally.IsDead)
+                    continue;
+
+                // the others may be ticking on another thread
+                if (ally.CurrentLandblock?.CurrentLandblockGroup != CurrentLandblock?.CurrentLandblockGroup)
+                    continue;
+
+                if (!ally.Attackable && ally.TargetingTactic == TargetingTactic.None || (ally.Tolerance & AlertExclude) != 0)
+                    continue;
+
+                if ((CreatureType == null || CreatureType != ally.CreatureType) && (FriendType == null || FriendType != ally.CreatureType))
+                    continue;
+
+                if (PhysicsObj.get_distance_sq_to_object(ally.PhysicsObj, true) > ally.AuralAwarenessRangeSq)
+                    continue;
+
+                // awake but idle is a creature only making way
+                var isIdle = !ally.IsAwake || ally.MonsterState == State.Idle;
+                var isGoingHome = !isIdle && ally.UsesCustomDMAI && (ally.Activity == MonsterActivity.MoveHome || ally.IsRequested(MonsterActivity.MoveHome));
+
+                if (isGoingHome)
+                {
+                    // outside its home radius it would be sent straight back, and one that gave up on an attacker it can't
+                    // answer stays on its way
+                    if (ally.IsOutsideHomeRadius() || !ally.CanAnswer(attacker))
+                        continue;
+                }
+                else if (!isIdle && (!ally.UsesCustomDMAI || ally.AttackTarget == attacker))
+                    continue;
+
+                if (ally.SameFaction(attacker))
+                    ally.AddRetaliateTarget(attacker);
+
+                if (PotentialFoe(attacker))
+                {
+                    if (!ally.PotentialFoe(attacker))
+                        continue;
+
+                    ally.AddRetaliateTarget(attacker);
+                }
+
+                if (DebugMove)
+                    Console.WriteLine($"{Name} ({Guid}).CustomDM_AlertFriendly() - {ally.Name} ({ally.Guid}), {(isIdle ? "idle" : isGoingHome ? "going home" : "fighting")}");
+
+                alerted = true;
+
+                if (isIdle)
+                {
+                    ally.AttackTarget = attacker;
+                    ally.WakeUp(false);
+                }
+                else if (isGoingHome)
+                {
+                    ally.AttackTarget = attacker;
+                    ally.StopMovingHomeToFight();
+                }
+
+                if (ally.UsesCustomDMAI)
+                    ally.AddThreat(attacker, threat);
+            }
+
+            if (wakingUp && alerted)
+            {
+                Alerted ??= new Dictionary<uint, DateTime>();
+                Alerted[attacker.Guid.Full] = DateTime.UtcNow;
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -99,6 +202,7 @@ namespace ACE.Server.WorldObjects
             HitCheckPending = false;
             TauntHolder = null;
             LastAttackType = null;
+            CalledForHelpWhenHurt = false;
             ResetNoCounter();
 
             if (Activity == MonsterActivity.MoveHome)

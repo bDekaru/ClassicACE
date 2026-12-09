@@ -45,6 +45,8 @@ namespace ACE.Server.WorldObjects
 
         private double NextSpellRerollTime;
 
+        private bool CalledForHelpWhenHurt;
+
         /// <summary>
         /// Primary dispatch for monster think
         /// </summary>
@@ -172,6 +174,9 @@ namespace ACE.Server.WorldObjects
                 FindNextTarget();
                 return;
             }
+
+            if (!CalledForHelpWhenHurt && Health.Current * 2 < Health.MaxValue)
+                CalledForHelpWhenHurt = CustomDM_AlertFriendly();
 
             if (firstUpdate)
             {
@@ -472,6 +477,10 @@ namespace ACE.Server.WorldObjects
 
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).HandleUnansweredAttacks() - after {NoCounterStep}");
+
+            // allies with a bow or spells may be able to answer what this creature can't
+            if (NoCounterStep == NoCounterSteps.None)
+                CustomDM_AlertFriendly();
 
             if (NoCounterStep < NoCounterSteps.Missile)
             {
