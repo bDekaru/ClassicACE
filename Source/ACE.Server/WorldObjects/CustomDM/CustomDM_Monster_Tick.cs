@@ -475,6 +475,9 @@ namespace ACE.Server.WorldObjects
             UnansweredHits = 0;
             UnansweredHitsResetTime = double.MaxValue;
 
+            if (noRoute)
+                MarkUnreachable(AttackTarget);
+
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).HandleUnansweredAttacks() - after {NoCounterStep}");
 

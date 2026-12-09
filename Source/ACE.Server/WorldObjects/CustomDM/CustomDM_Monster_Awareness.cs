@@ -10,6 +10,7 @@ using ACE.Entity.Enum.Properties;
 using ACE.Server.Entity;
 using ACE.Server.Network.GameMessages.Messages;
 using ACE.Server.Pathfinding;
+using Position = ACE.Entity.Position;
 
 namespace ACE.Server.WorldObjects
 {
@@ -179,6 +180,42 @@ namespace ACE.Server.WorldObjects
             return true;
         }
 
+        private const double UnreachableMemoryTime = 30;
+        private const float UnreachableForgetDistance = 5;
+
+        /// <summary>
+        /// The targets this creature found no way to: where each stood then, and until when that is remembered
+        /// </summary>
+        private Dictionary<uint, (Position Location, double Until)> UnreachableTargets;
+
+        private void MarkUnreachable(WorldObject target)
+        {
+            if (DebugMove)
+                Console.WriteLine($"{Name} ({Guid}).MarkUnreachable() - {target.Name}");
+
+            UnreachableTargets ??= new Dictionary<uint, (Position, double)>();
+            UnreachableTargets[target.Guid.Full] = (new Position(target.Location), Time.GetUnixTime() + UnreachableMemoryTime);
+        }
+
+        /// <summary>
+        /// True if this creature remembers finding no way to the target, and can't fight back at it from here either
+        /// </summary>
+        private bool IsOutOfReach(Creature target)
+        {
+            if (UnreachableTargets == null || !UnreachableTargets.TryGetValue(target.Guid.Full, out var mark))
+                return false;
+
+            // the height is checked even for a target in the air: a jump on a ledge brings it no nearer
+            if (Time.GetUnixTime() >= mark.Until || target.Location.DistanceTo(mark.Location) > UnreachableForgetDistance || Pathfinder.HasWalkableLine(Location, target.Location, GetPathfindingAgentSize()))
+            {
+                UnreachableTargets.Remove(target.Guid.Full);
+                return false;
+            }
+
+            // a bow or spells may still get to it
+            return !CanAnswer(target);
+        }
+
         /// <summary>
         /// Transitions a monster from awake to idle state
         /// </summary>
@@ -203,6 +240,7 @@ namespace ACE.Server.WorldObjects
             TauntHolder = null;
             LastAttackType = null;
             CalledForHelpWhenHurt = false;
+            UnreachableTargets = null;
             ResetNoCounter();
 
             if (Activity == MonsterActivity.MoveHome)
@@ -422,6 +460,19 @@ namespace ACE.Server.WorldObjects
                             var nearest = BuildTargetDistance(visibleTargets);
                             AttackTarget = nearest[0].Target;
                             break;
+                    }
+
+                    // these tactics don't weigh reach: another target is taken by the tactic's own measure, else the nearest
+                    if (CurrentTargetingTactic is TargetingTactic.Focused or TargetingTactic.TopDamager or TargetingTactic.LastDamager or TargetingTactic.Nearest && AttackTarget is Creature picked && IsOutOfReach(picked))
+                    {
+                        var reachable = targetDistances.Select(i => i.Target).Where(c => !IsOutOfReach(c)).ToList();
+                        if (reachable.Count > 0)
+                            AttackTarget = CurrentTargetingTactic switch
+                            {
+                                TargetingTactic.TopDamager => SelectTopThreat(reachable, currentUnixTime),
+                                TargetingTactic.LastDamager => SelectLastAttacker(reachable, currentUnixTime),
+                                _ => null
+                            } ?? reachable[0];
                     }
 
                     // the roll doesn't trade a target it can answer for one it can't (see CheckAttackers)

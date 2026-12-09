@@ -469,6 +469,9 @@ namespace ACE.Server.WorldObjects
             CurrentRouteIndex = 0;
             PendingContinueRoute = true;
 
+            if (reachesTarget && RouteAttackTarget != null)
+                UnreachableTargets?.Remove(RouteAttackTarget.Guid.Full);
+
             // the mesh runs to the edge of a deep drop (see ObstacleErosion), so a routing creature needs EdgeSlide
             SetEdgeSlide(true);
         }
@@ -515,7 +518,10 @@ namespace ACE.Server.WorldObjects
 
                 // after EndRoute, which clears it; only about chasing the attack target
                 if (!toDestination)
+                {
                     LastRouteStartAttemptWasNullRoute = true;
+                    MarkUnreachable(AttackTarget);
+                }
                 return;
             }
 
@@ -584,7 +590,11 @@ namespace ACE.Server.WorldObjects
                 if (CurrentRoute != null && CurrentRouteIndex >= CurrentRoute.Count)
                 {
                     if (!TryContinuePartialRoute())
+                    {
+                        if (!toDestination && !RouteReachesTarget)
+                            MarkUnreachable(AttackTarget);
                         EndRoute();
+                    }
                     return;
                 }
 

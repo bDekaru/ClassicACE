@@ -41,6 +41,7 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private const double CurrentTargetThreatMod = 1.3;
         private const double CurrentTargetThreatBonus = 10;
+        private const double OutOfReachWeightMod = 0.25;
 
         private const double HitCheckInterval = 1;
         private const double LastAttackerWindow = 10;
@@ -236,7 +237,7 @@ namespace ACE.Server.WorldObjects
 
                 if (answerable == null)
                 {
-                    if (canAnswerCurrent && !CanAnswer(attacker) || CurrentTargetingTactic == TargetingTactic.Focused)
+                    if (canAnswerCurrent && !CanAnswer(attacker) || CurrentTargetingTactic == TargetingTactic.Focused || IsOutOfReach(attacker) && !IsOutOfReach(current))
                         return;
 
                     if (GetThreat(attacker, currentUnixTime) <= GetThreat(current, currentUnixTime) * CurrentTargetThreatMod + CurrentTargetThreatBonus)
@@ -259,7 +260,8 @@ namespace ACE.Server.WorldObjects
             targets.Where(c => currentUnixTime - GetLastAttackTime(c) <= LastAttackerWindow).MaxBy(GetLastAttackTime);
 
         /// <summary>
-        /// SelectWeightedDistance with the share of the threat in the weights, and a preference for the current target
+        /// SelectWeightedDistance with the share of the threat in the weights, a preference for the current target, and
+        /// less weight for one out of reach
         /// </summary>
         private Creature SelectWeightedThreat(List<TargetDistance> targetDistances, double currentUnixTime)
         {
@@ -276,7 +278,10 @@ namespace ACE.Server.WorldObjects
                 if (threatSum > 0)
                     weight += 2 * threats[index] / threatSum;
 
-                return i.Target == AttackTarget ? weight * 1.5 : weight;
+                if (i.Target == AttackTarget)
+                    weight *= 1.5;
+
+                return IsOutOfReach(i.Target) ? weight * OutOfReachWeightMod : weight;
             }).ToList();
 
             var roll = ThreadSafeRandom.Next(0.0f, 1.0f) * weights.Sum();
