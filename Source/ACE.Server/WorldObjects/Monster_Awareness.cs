@@ -118,7 +118,7 @@ namespace ACE.Server.WorldObjects
         public TargetingTactic TargetingTactic
         {
             get => (TargetingTactic)(GetProperty(PropertyInt.TargetingTactic) ?? 0);
-            set { if (value == 0) RemoveProperty(PropertyInt.TargetingTactic); else SetProperty(PropertyInt.TargetingTactic, (int)TargetingTactic); }
+            set { if (value == 0) RemoveProperty(PropertyInt.TargetingTactic); else SetProperty(PropertyInt.TargetingTactic, (int)value); }
         }
 
         /// <summary>
