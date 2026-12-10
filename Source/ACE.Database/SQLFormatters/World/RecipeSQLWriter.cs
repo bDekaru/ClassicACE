@@ -12,6 +12,11 @@ namespace ACE.Database.SQLFormatters.World
     public class RecipeSQLWriter : SQLWriter
     {
         /// <summary>
+        /// Set for CustomDM, the only ruleset whose recipe_mod table has a weenie_Class_Id column.
+        /// </summary>
+        public bool WeenieClassIdColumn = Common.ConfigManager.Config?.Server.WorldRuleset == Common.Ruleset.CustomDM;
+
+        /// <summary>
         /// Default is formed from: input.RecipeId.ToString("00000") + " " + [SuccessWeenieName or Cook Book Source]
         /// </summary>
         public string GetDefaultFileName(Recipe input, IList<CookBook> cookBooks, bool descOnly = false)
@@ -220,13 +225,13 @@ namespace ACE.Database.SQLFormatters.World
             foreach (var value in input)
             {
                 writer.WriteLine();
-                writer.WriteLine("INSERT INTO `recipe_mod` (`recipe_Id`, `executes_On_Success`, `health`, `stamina`, `mana`, `unknown_7`, `data_Id`, `unknown_9`, `instance_Id`, `weenie_Class_Id`)");
+                writer.WriteLine("INSERT INTO `recipe_mod` (`recipe_Id`, `executes_On_Success`, `health`, `stamina`, `mana`, `unknown_7`, `data_Id`, `unknown_9`, `instance_Id`" + (WeenieClassIdColumn ? ", `weenie_Class_Id`)" : ")"));
 
                 string label = null;
                 if (WeenieNames != null)
                     WeenieNames.TryGetValue((uint)value.WeenieClassId, out label);
 
-                var output = $"VALUES ({recipeId}, {value.ExecutesOnSuccess}, {value.Health}, {value.Stamina}, {value.Mana}, {value.Unknown7}, {(value.DataId > 0 ? $"0x{value.DataId:X8}" : $"{value.DataId}")}, {value.Unknown9}, {value.InstanceId}, {value.WeenieClassId} /* {label} */);";
+                var output = $"VALUES ({recipeId}, {value.ExecutesOnSuccess}, {value.Health}, {value.Stamina}, {value.Mana}, {value.Unknown7}, {(value.DataId > 0 ? $"0x{value.DataId:X8}" : $"{value.DataId}")}, {value.Unknown9}, {value.InstanceId}" + (WeenieClassIdColumn ? $", {value.WeenieClassId} /* {label} */);" : ");");
 
                 output = FixNullFields(output);
 

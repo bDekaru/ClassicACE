@@ -17,6 +17,11 @@ namespace ACE.Database.SQLFormatters.World
         private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         /// <summary>
+        /// Set for CustomDM, the only ruleset whose weenie_properties_skill table has a secondary_To column.
+        /// </summary>
+        public bool SecondaryToColumn = Common.ConfigManager.Config?.Server.WorldRuleset == Common.Ruleset.CustomDM;
+
+        /// <summary>
         /// Default is formed from: input.ClassId.ToString("00000") + " " + name
         /// </summary>
         public string GetDefaultFileName(Weenie input, string appendText = "")
@@ -340,7 +345,7 @@ namespace ACE.Database.SQLFormatters.World
 
         public void CreateSQLINSERTStatement(uint weenieClassID, IList<WeeniePropertiesSkill> input, StreamWriter writer)
         {
-            writer.WriteLine("INSERT INTO `weenie_properties_skill` (`object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`)");
+            writer.WriteLine("INSERT INTO `weenie_properties_skill` (`object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`" + (SecondaryToColumn ? ", `secondary_To`)" : ")"));
 
             var lineGenerator = new Func<int, string>(i =>
                 $"{weenieClassID}, " +
@@ -350,7 +355,7 @@ namespace ACE.Database.SQLFormatters.World
                 $"{input[i].PP}, " +
                 $"{input[i].InitLevel.ToString().PadLeft(3)}, " +
                 $"{input[i].ResistanceAtLastCheck}, " +
-                $"{input[i].LastUsedTime}) " +
+                $"{input[i].LastUsedTime}" + (SecondaryToColumn ? $", {input[i].SecondaryTo}) " : ") ") +
                 // ReSharper disable once PossibleNullReferenceException
                 $"/* {Enum.GetName(typeof(Skill), input[i].Type).PadRight(19)} {((SkillAdvancementClass)input[i].SAC).ToString()} */");
 

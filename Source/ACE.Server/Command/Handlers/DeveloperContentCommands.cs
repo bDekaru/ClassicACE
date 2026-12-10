@@ -5941,6 +5941,12 @@ namespace ACE.Server.Command.Handlers.Processors
         [CommandHandler("update-exploration-sites", AccessLevel.Developer, CommandHandlerFlag.ConsoleInvoke, 0, "", "")]
         public static void HandleUpdateExplorationSites(Session session, params string[] parameters)
         {
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
+            {
+                CommandHandlerHelper.WriteOutputInfo(session, "This command is only available in the CustomDM ruleset.");
+                return;
+            }
+
             CommandHandlerHelper.WriteOutputInfo(session, "Updating exploration sites...");
 
             var explorationSites = DatabaseManager.World.GetAllExplorationSites();
@@ -5955,6 +5961,12 @@ namespace ACE.Server.Command.Handlers.Processors
         [CommandHandler("export-landblock-description", AccessLevel.Developer, CommandHandlerFlag.ConsoleInvoke, 0, "", "")]
         public static void HandleExportLandblockDescription(Session session, params string[] parameters)
         {
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
+            {
+                CommandHandlerHelper.WriteOutputInfo(session, "This command is only available in the CustomDM ruleset.");
+                return;
+            }
+
             CommandHandlerHelper.WriteOutputInfo(session, "Exporting landblock description to reports/LandblockDescription.txt...");
 
             var contentFolder = VerifyContentFolder(session, false);

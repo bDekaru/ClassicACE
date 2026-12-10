@@ -2441,6 +2441,13 @@ public partial class WorldDbContext : DbContext
                 .HasConstraintName("wcid_texturemap");
         });
 
+        // Columns only the CustomDM world database has
+        if (Common.ConfigManager.Config?.Server.WorldRuleset != Common.Ruleset.CustomDM)
+        {
+            modelBuilder.Entity<WeeniePropertiesSkill>().Ignore(e => e.SecondaryTo);
+            modelBuilder.Entity<RecipeMod>().Ignore(e => e.WeenieClassId);
+        }
+
         OnModelCreatingPartial(modelBuilder);
     }
 
