@@ -168,20 +168,19 @@ namespace ACE.Server.Factories
         {
             if (Common.ConfigManager.Config.Server.WorldRuleset <= Common.Ruleset.Infiltration)
             {
-                string ruleset = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.Infiltration ? "Infiltration" : "CustomDM";
                 if (roll.ArmorType == TreasureArmorType.Covenant)
                 {
                     if (wo.IsShield)
-                        return $"ArmorLevel.{ruleset}.covenant_shield_level.txt";
-                    return $"ArmorLevel.{ruleset}.covenant_armor_level.txt";
+                        return GetRulesetScript("ArmorLevel", "covenant_shield_level");
+                    return GetRulesetScript("ArmorLevel", "covenant_armor_level");
                 }
                 else
                 {
                     if (wo.IsShield)
-                        return $"ArmorLevel.{ruleset}.shield_level.txt";
+                        return GetRulesetScript("ArmorLevel", "shield_level");
                     else if (roll.IsClothArmor && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                        return $"ArmorLevel.{ruleset}.cloth_armor_level.txt";
-                    return $"ArmorLevel.{ruleset}.armor_level.txt";
+                        return GetRulesetScript("ArmorLevel", "cloth_armor_level");
+                    return GetRulesetScript("ArmorLevel", "armor_level");
                 }
             }
             else

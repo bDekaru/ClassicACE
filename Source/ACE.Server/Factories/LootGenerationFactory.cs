@@ -945,6 +945,19 @@ namespace ACE.Server.Factories
         }
 
         /// <summary>
+        /// The mutation script in folder, from the ruleset's own subfolder if the ruleset has one
+        /// </summary>
+        private static string GetRulesetScript(string folder, string name)
+        {
+            var ruleset = Common.ConfigManager.Config.Server.WorldRuleset;
+
+            if (ruleset <= Common.Ruleset.Infiltration)
+                return $"{folder}.{(ruleset == Common.Ruleset.Infiltration ? "Infiltration" : "CustomDM")}.{name}.txt";
+
+            return $"{folder}.{name}.txt";
+        }
+
+        /// <summary>
         /// Returns an appropriate material type for the World Object based on its loot tier.
         /// </summary>
         private static MaterialType GetMaterialType(WorldObject wo, int tier)

@@ -129,10 +129,7 @@ namespace ACE.Server.Factories
         private static string GetDamageScript(MeleeWeaponSkill weaponSkill, TreasureWeaponType weaponType)
         {
             if (Common.ConfigManager.Config.Server.WorldRuleset <= Common.Ruleset.Infiltration)
-            {
-                string ruleset = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.Infiltration ? "Infiltration" : "CustomDM";
-                return $"MeleeWeapons.Damage_WieldDifficulty_DamageVariance.{ruleset}." + weaponType.GetScriptName() + ".txt";
-            }
+                return GetRulesetScript("MeleeWeapons.Damage_WieldDifficulty_DamageVariance", weaponType.GetScriptName());
             else
                 return "MeleeWeapons.Damage_WieldDifficulty_DamageVariance." + weaponSkill.GetScriptName_Combined() + "_" + weaponType.GetScriptName() + ".txt";
         }
@@ -140,10 +137,7 @@ namespace ACE.Server.Factories
         private static string GetOffenseDefenseScript(MeleeWeaponSkill weaponSkill, TreasureWeaponType weaponType)
         {
             if (Common.ConfigManager.Config.Server.WorldRuleset <= Common.Ruleset.Infiltration)
-            {
-                string ruleset = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.Infiltration ? "Infiltration" : "CustomDM";
-                return $"MeleeWeapons.WeaponOffense_WeaponDefense.{ruleset}." + weaponType.GetScriptShortName() + "_offense_defense.txt";
-            }
+                return GetRulesetScript("MeleeWeapons.WeaponOffense_WeaponDefense", weaponType.GetScriptShortName() + "_offense_defense");
             else
                 return "MeleeWeapons.WeaponOffense_WeaponDefense." + weaponType.GetScriptShortName() + "_offense_defense.txt";
         }

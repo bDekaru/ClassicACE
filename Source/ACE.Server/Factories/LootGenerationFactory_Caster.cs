@@ -30,7 +30,7 @@ namespace ACE.Server.Factories
         private static void MutateCaster(WorldObject wo, TreasureDeath profile, bool isMagical, TreasureRoll roll)
         {
             // mutate ManaConversionMod
-            var mutationFilter = MutationCache.GetMutation("Casters.caster.txt");
+            var mutationFilter = MutationCache.GetMutation(GetRulesetScript("Casters", "caster"));
             mutationFilter.TryMutate(wo, profile.Tier, profile.LootQualityMod);
 
             // mutate ElementalDamageMod / WieldRequirements
@@ -50,7 +50,7 @@ namespace ACE.Server.Factories
             }
 
             // mutate WeaponDefense
-            mutationFilter = MutationCache.GetMutation("Casters.weapon_defense.txt");
+            mutationFilter = MutationCache.GetMutation(GetRulesetScript("Casters", "weapon_defense"));
             mutationFilter.TryMutate(wo, profile.Tier, profile.LootQualityMod);
 
             var allowSpecialProperties = true;
@@ -165,13 +165,7 @@ namespace ACE.Server.Factories
         {
             var elementalStr = isElemental ? "elemental" : "non_elemental";
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset <= Common.Ruleset.Infiltration)
-            {
-                string ruleset = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.Infiltration ? "Infiltration" : "CustomDM";
-                return $"Casters.{ruleset}.caster_{elementalStr}.txt";
-            }
-            else
-                return $"Casters.caster_{elementalStr}.txt";
+            return GetRulesetScript("Casters", $"caster_{elementalStr}");
         }
 
         /// <summary>
