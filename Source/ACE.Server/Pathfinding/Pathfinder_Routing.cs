@@ -112,19 +112,24 @@ namespace ACE.Server.Pathfinding
 
         /// <param name="offRoadCost">The cost factor of every area but the road (1), ledge drops, jumps and narrow floor.
         /// Water is this times WaterCostFactor</param>
-        private static DtQueryDefaultFilter CreateRouteFilter(float offRoadCost, float ledgeDropCost, int excludeFlags = 0)
+        private static DtQueryDefaultFilter CreateRouteFilter(float offRoadCost, float ledgeDropCost, int excludeFlags = 0, bool flies = false)
         {
             var areaCosts = new float[DtDetour.DT_MAX_AREAS];
             Array.Fill(areaCosts, offRoadCost);
             areaCosts[NavArea.Road] = 1.0f;
             areaCosts[NavArea.Water] = offRoadCost * WaterCostFactor;
             areaCosts[NavArea.LedgeDrop] = ledgeDropCost;
-            areaCosts[NavArea.Jump] = JumpCostFactor;
+            areaCosts[NavArea.Jump] = flies ? offRoadCost : JumpCostFactor;
             areaCosts[NavArea.Narrow] = NarrowCostFactor;
             areaCosts[NavArea.Pinch] = NarrowCostFactor;
-            // no walker flies
-            return new DtQueryDefaultFilter(0xFFFF, excludeFlags | NavPolyFlags.FlightUp, areaCosts);
+            return new DtQueryDefaultFilter(0xFFFF, excludeFlags | (flies ? 0 : NavPolyFlags.FlightUp), areaCosts);
         }
+
+        /// <summary>
+        /// Like RouteFilter for a flyer: flights up too, and drops and jumps at no extra cost, as it can come back (see
+        /// JumpFilter for the drops it can't).
+        /// </summary>
+        private static readonly DtQueryDefaultFilter FlyingRouteFilter = CreateRouteFilter(1.0f, 1.0f, flies: true);
 
         /// <summary>
         /// Off road costs this many times its length for RouteProfile.Road. Costs must stay at 1 or more (Recast's A* needs
@@ -164,6 +169,12 @@ namespace ACE.Server.Pathfinding
             public float GetCost(RcVec3f pa, RcVec3f pb, long prevRef, DtMeshTile prevTile, DtPoly prevPoly, long curRef, DtMeshTile curTile, DtPoly curPoly, long nextRef, DtMeshTile nextTile, DtPoly nextPoly)
             {
                 var cost = inner.GetCost(pa, pb, prevRef, prevTile, prevPoly, curRef, curTile, curPoly, nextRef, nextTile, nextPoly);
+                if (ability is { Flies: true })
+                {
+                    // a drop with no flight up beside it is one way for a flyer too
+                    return curPoly.GetArea() == NavArea.LedgeDrop && GetRouteLink(curTile, curPoly, true).link == RouteLink.LedgeDrop ? cost * LedgeDropCostFactor : cost;
+                }
+
                 if (curPoly.GetArea() != NavArea.Jump)
                     return cost;
 
@@ -263,7 +274,7 @@ namespace ACE.Server.Pathfinding
             for (var i = 0; i < targets.Count; i++)
             {
                 var (target, remaining) = targets[i];
-                var targetWaypoints = FindWaypoints(query, pathFilter, startRef, startPt, startOnIsland, lease.ToMesh(target), doors != null, out var reachesTarget);
+                var targetWaypoints = FindWaypoints(query, pathFilter, startRef, startPt, startOnIsland, lease.ToMesh(target), doors != null, jumps is { Flies: true }, out var reachesTarget);
                 if (targetWaypoints == null)
                     continue;
 
@@ -335,7 +346,7 @@ namespace ACE.Server.Pathfinding
         private static IDtQueryFilter GetPathFilter(MeshLease lease, Position start, RouteProfile profile, DoorRules? doors, JumpAbility? jumps)
         {
             List<(RcVec3f takeoff, float radii)> claimed = null;
-            if (jumps is { } walker)
+            if (jumps is { Flies: false } walker)
             {
                 // an indoor mesh's coordinates are local to its landblock
                 claimed = JumpClaims.GetOthers(walker.Walker)
@@ -344,7 +355,8 @@ namespace ACE.Server.Pathfinding
                     .ToList();
             }
 
-            IDtQueryFilter filter = new JumpFilter(profile == RouteProfile.Road ? RoadRouteFilter : RouteFilter, jumps, claimed);
+            var polyFilter = profile == RouteProfile.Road ? RoadRouteFilter : jumps is { Flies: true } ? FlyingRouteFilter : RouteFilter;
+            IDtQueryFilter filter = new JumpFilter(polyFilter, jumps, claimed);
             if (doors is { } rules)
                 filter = new DoorFilter(filter, rules);
 
@@ -360,7 +372,7 @@ namespace ACE.Server.Pathfinding
         /// The string-pulled path from a start poly to a target, as waypoints. reachesTarget is false for a partial
         /// path, which leads as close to the target as the mesh allows. Returns null if there is no path at all.
         /// </summary>
-        private static List<Waypoint> FindWaypoints(DtNavMeshQuery query, IDtQueryFilter pathFilter, long startRef, RcVec3f startPt, bool startOnIsland, RcVec3f target, bool markDoors, out bool reachesTarget)
+        private static List<Waypoint> FindWaypoints(DtNavMeshQuery query, IDtQueryFilter pathFilter, long startRef, RcVec3f startPt, bool startOnIsland, RcVec3f target, bool markDoors, bool flies, out bool reachesTarget)
         {
             reachesTarget = false;
 
@@ -405,11 +417,8 @@ namespace ACE.Server.Pathfinding
                     if ((entry.flags & DtStraightPathFlags.DT_STRAIGHTPATH_OFFMESH_CONNECTION) != 0)
                     {
                         link = RouteLink.LedgeDrop;
-                        if (query.GetAttachedNavMesh().GetTileAndPolyByRef(entry.refs, out var tile, out var poly).Succeeded() && poly.GetArea() == NavArea.Jump)
-                        {
-                            link = RouteLink.Jump;
-                            linkData = tile.data.offMeshCons[poly.index - tile.data.header.offMeshBase].userId;
-                        }
+                        if (query.GetAttachedNavMesh().GetTileAndPolyByRef(entry.refs, out var tile, out var poly).Succeeded())
+                            (link, linkData) = GetRouteLink(tile, poly, flies);
                     }
 
                     // the end vertex of a straight path carries no poly ref, fall back to the last poly of the corridor
@@ -432,6 +441,36 @@ namespace ACE.Server.Pathfinding
                 ArrayPool<long>.Shared.Return(polys);
                 ArrayPool<DtStraightPath>.Shared.Return(path);
             }
+        }
+
+        /// <summary>
+        /// How a route takes an off-mesh connection, and what it needs of it to (see RoutePosition.LinkData). A flyer
+        /// flies a drop that has a flight up beside it, back down the same way.
+        /// </summary>
+        private static (RouteLink link, int linkData) GetRouteLink(DtMeshTile tile, DtPoly poly, bool flies)
+        {
+            var connections = tile.data.offMeshCons;
+            var connection = connections[poly.index - tile.data.header.offMeshBase];
+
+            if (poly.GetArea() == NavArea.Jump)
+                return (RouteLink.Jump, connection.userId);
+
+            if (poly.GetArea() == NavArea.FlightUp)
+                return (RouteLink.Flight, connection.userId);
+
+            if (flies)
+            {
+                // both were made from the same two points (see LedgeDropFinder.Find)
+                for (var i = 0; i < tile.data.header.offMeshConCount; i++)
+                {
+                    var other = connections[i];
+                    if (other.pos[0] == connection.pos[1] && other.pos[1] == connection.pos[0] &&
+                        tile.data.polys[other.poly].GetArea() == NavArea.FlightUp)
+                        return (RouteLink.Flight, other.userId);
+                }
+            }
+
+            return (RouteLink.LedgeDrop, 0);
         }
 
         /// <summary>

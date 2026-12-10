@@ -93,21 +93,28 @@ namespace ACE.Server.WorldObjects
 
         /// <summary>
         /// What this creature can jump, from its Jump and Run skills (CustomDM, which alone routes); null if it never jumps,
-        /// or has failed too often lately.
+        /// or has failed too often lately. A flyer flies instead, whatever its jumping.
         /// </summary>
         public JumpAbility? GetJumpAbility()
         {
-            if ((AiOptions & (int)AiOption.NeverJumps) != 0 || FailedJumpCount >= MaxFailedJumps)
+            var flies = IsFlyer;
+            if (FailedJumpCount >= MaxFailedJumps || !flies && (AiOptions & (int)AiOption.NeverJumps) != 0)
                 return null;
 
             var apex = MovementSystem.GetJumpHeight(0.0f, GetCreatureSkill(Skill.Jump).Current, 1.0f, 1.5f);
 
-            return new JumpAbility(apex, MotionInterp.RunAnimSpeed * GetRunRate(), Guid.Full, PhysicsObj.GetRadius());
+            return new JumpAbility(apex, GetFullRunSpeed(), Guid.Full, PhysicsObj.GetRadius(), flies);
         }
 
-        private bool IsTakeoffClaimed(Position takeoff) => JumpClaims.IsClaimed(Guid.Full, takeoff, PhysicsObj.GetRadius());
+        private float GetFullRunSpeed() => MotionInterp.RunAnimSpeed * GetRunRate();
 
-        private void ClaimTakeoff(Position takeoff) => JumpClaims.Claim(Guid.Full, takeoff, PhysicsObj.GetRadius());
+        private bool IsTakeoffClaimed(Position takeoff) => !IsFlyer && JumpClaims.IsClaimed(Guid.Full, takeoff, PhysicsObj.GetRadius());
+
+        private void ClaimTakeoff(Position takeoff)
+        {
+            if (!IsFlyer)
+                JumpClaims.Claim(Guid.Full, takeoff, PhysicsObj.GetRadius());
+        }
 
         /// <summary>
         /// The step towards the takeoff the route heads for: sets how close to come and whether to walk. The takeoff is
@@ -326,6 +333,8 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private void CancelJump()
         {
+            CancelFlight();
+
             if (!IsRouteJumping)
                 return;
 
@@ -333,10 +342,6 @@ namespace ACE.Server.WorldObjects
             FinishJump(false);
         }
 
-        /// <summary>
-        /// Ends the jump and takes its route on from the landing, or has the route ended on its next step (so a route home
-        /// is followed up as usual, see CustomDM_UpdateMoveToHome). A route that has replaced the jump's is left alone.
-        /// </summary>
         private void FinishJump(bool landed)
         {
             var (landing, route) = (JumpLanding, JumpRoute);
@@ -347,6 +352,15 @@ namespace ACE.Server.WorldObjects
             JumpRoute = null;
             IsJumpLaunched = false;
 
+            ContinueFromLanding(route, landing, landed);
+        }
+
+        /// <summary>
+        /// Takes the route of a jump or flight on from its landing, or has the route ended on its next step (so a route home
+        /// is followed up as usual, see CustomDM_UpdateMoveToHome). A route that has replaced it is left alone.
+        /// </summary>
+        private void ContinueFromLanding(List<Position> route, Position landing, bool landed)
+        {
             if (!IsRouting || CurrentRoute != route)
                 return;
 
@@ -402,15 +416,8 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).LaunchJump() - {across.Length():F2} m across, {rise:F2} m up, apex {apex.Value:F2} m");
 
-            // leaves the ground as a player's jump does (see Player.HandleActionJump)
-            PhysicsObj.UpdateTime = PhysicsTimer.CurrentTime;
-            PhysicsObj.TransientState &= ~(TransientStateFlags.Contact | TransientStateFlags.WaterContact);
-            PhysicsObj.calc_acceleration();
-            PhysicsObj.set_on_walkable(false);
+            TakeOff();
             PhysicsObj.set_velocity(velocity, false);
-            PhysicsObj.RemoveLinkAnimations();
-            PhysicsObj.MovementManager.MotionInterpreter.PendingMotions.Clear();
-            PhysicsObj.IsAnimating = false;
 
             IsJumpLaunched = true;
             JumpTakeoffTries = 0;
@@ -418,6 +425,25 @@ namespace ACE.Server.WorldObjects
             JumpTime = Time.GetUnixTime() + duration + JumpTimeout;
 
             EnqueueBroadcast(new GameMessageVectorUpdate(this));
+        }
+
+        /// <summary>
+        /// Leaves the ground as a player's jump does (see Player.HandleActionJump); the caller sets the velocity.
+        /// </summary>
+        private void TakeOff()
+        {
+            PhysicsObj.UpdateTime = PhysicsTimer.CurrentTime;
+            LeaveGround();
+            PhysicsObj.RemoveLinkAnimations();
+            PhysicsObj.MovementManager.MotionInterpreter.PendingMotions.Clear();
+            PhysicsObj.IsAnimating = false;
+        }
+
+        private void LeaveGround()
+        {
+            PhysicsObj.TransientState &= ~(TransientStateFlags.Contact | TransientStateFlags.WaterContact);
+            PhysicsObj.calc_acceleration();
+            PhysicsObj.set_on_walkable(false);
         }
     }
 }

@@ -54,6 +54,10 @@ namespace ACE.Server.WorldObjects
         {
             var interruptTick = TickStatusEffects(currentUnixTime);
 
+            // a flight is flown by UpdateFlight, from the physics step
+            if (IsRouteFlying && !IsDead)
+                return;
+
             // a jump runs undisturbed: no attacks and no re-planning until it lands. In the air it is seen through even if
             // the creature is stunned or put to sleep; before the leap it waits.
             if (IsRouteJumping && !IsDead && (IsJumpInFlight || !interruptTick && IsAwake))

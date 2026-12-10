@@ -250,7 +250,7 @@ namespace ACE.Server.WorldObjects
 
             if (this is Creature creature)
             {
-                if (LastPhysicsUpdate + UpdateRate_Creature > PhysicsTimer.CurrentTime && !creature.IsJumpAirborne)
+                if (LastPhysicsUpdate + UpdateRate_Creature > PhysicsTimer.CurrentTime && !creature.IsJumpAirborne && !creature.IsFlightAirborne)
                     return false;
 
                 LastPhysicsUpdate = PhysicsTimer.CurrentTime;
@@ -258,7 +258,7 @@ namespace ACE.Server.WorldObjects
                 isDying = creature.IsDead;
 
                 // determine if updates should be run for object
-                var runUpdate = PhysicsObj.IsAnimating || isDying || PhysicsObj.InitialUpdates <= 1 || PhysicsObj.MovementManager.MoveToManager.PendingActions.Count > 0 || PhysicsObj.IsSticky || creature.IsJumpAirborne;
+                var runUpdate = PhysicsObj.IsAnimating || isDying || PhysicsObj.InitialUpdates <= 1 || PhysicsObj.MovementManager.MoveToManager.PendingActions.Count > 0 || PhysicsObj.IsSticky || creature.IsJumpAirborne || creature.IsFlightAirborne;
 
                 if (!runUpdate)
                     return false;
@@ -341,7 +341,10 @@ namespace ACE.Server.WorldObjects
 
                 // a position goes out right after a step that changed it (spaced out during a move), so the clients get it as fresh as it can be
                 if (this is Creature movedCreature)
+                {
                     movedCreature.BroadcastPositionAfterPhysics(isMoved || PhysicsObj.Position.Frame.Orientation != prevRotation);
+                    movedCreature.UpdateFlight();
+                }
 
                 /*if (PhysicsObj.IsGrounded)
                     SendUpdatePosition();*/

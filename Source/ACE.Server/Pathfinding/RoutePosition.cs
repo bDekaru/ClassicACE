@@ -10,13 +10,14 @@ namespace ACE.Server.Pathfinding
     {
         None,
         LedgeDrop,
-        Jump
+        Jump,
+        Flight
     }
 
     /// <summary>
-    /// A waypoint of a route found by the Pathfinder. At the start of a ledge drop or jump, Link says which and the
-    /// next waypoint is where it lands: for a ledge drop the creature walks off the ledge towards it and falls. Where the route enters
-    /// the floor under doors, Doors holds their guids: the creature opens them there.
+    /// A waypoint of a route found by the Pathfinder. At the start of a ledge drop, jump or flight, Link says which and
+    /// the next waypoint is where it lands: for a ledge drop the creature walks off the ledge towards it and falls. Where
+    /// the route enters the floor under doors, Doors holds their guids: the creature opens them there.
     /// </summary>
     public class RoutePosition : Position
     {
@@ -25,7 +26,8 @@ namespace ACE.Server.Pathfinding
         public uint[] Doors { get; }
 
         /// <summary>
-        /// At a link's start, its off-mesh connection's userId (see JumpAbility).
+        /// At a link's start, its off-mesh connection's userId (see JumpAbility), or a flight's corner distance (see
+        /// LedgeDropFinder.GetFlightCorner).
         /// </summary>
         public int LinkData { get; }
 

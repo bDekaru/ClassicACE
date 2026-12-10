@@ -181,7 +181,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// False if running straight at the target would end at a wall, a ledge or a pit (see Pathfinder.HasWalkableLine).
         /// </summary>
-        private bool HasWalkableLineTo(WorldObject target) => !CanRoute || Pathfinder.HasWalkableLine(Location, target.Location, GetPathfindingAgentSize(), target is Player { IsJumping: true } or Creature { IsJumpInFlight: true });
+        private bool HasWalkableLineTo(WorldObject target) => !CanRoute || Pathfinder.HasWalkableLine(Location, target.Location, GetPathfindingAgentSize(), target is Player { IsJumping: true } or Creature { IsJumpInFlight: true } or Creature { IsRouteFlying: true });
 
         /// <summary>
         /// Routes to the attack target if it can't be reached in a straight line: a melee attacker that can't touch it,
@@ -406,7 +406,7 @@ namespace ACE.Server.WorldObjects
                 return false;
 
             // a ledge drop or jump has its own course; one in the air (knocked off a ledge too) plans from where it lands
-            if (IsLedgeDropping || IsRouteSteppingOut || IsRouteJumping || RoutePosition.GetLink(RoutePositionTarget) == RouteLink.Jump || !PhysicsObj.TransientState.HasFlag(Physics.TransientStateFlags.OnWalkable))
+            if (IsLedgeDropping || IsRouteSteppingOut || IsRouteJumping || IsRouteFlying || RoutePosition.GetLink(RoutePositionTarget) is RouteLink.Jump or RouteLink.Flight || !PhysicsObj.TransientState.HasFlag(Physics.TransientStateFlags.OnWalkable))
                 return false;
 
             if (PendingEndRoute || PendingRetryRoute || PendingContinueRoute || !CanPlanRouteThisTick)
@@ -608,7 +608,14 @@ namespace ACE.Server.WorldObjects
                 // At the start of a ledge drop, the next waypoint is where it lands: head straight for it, off the ledge.
                 var atLedgeDropStart = CurrentRouteIndex > 0 && RoutePosition.IsLedgeDrop(CurrentRoute[CurrentRouteIndex - 1]);
 
-                if (CurrentRouteIndex > 0 && RoutePosition.GetLink(CurrentRoute[CurrentRouteIndex - 1]) == RouteLink.Jump)
+                var link = CurrentRouteIndex > 0 ? RoutePosition.GetLink(CurrentRoute[CurrentRouteIndex - 1]) : RouteLink.None;
+                // a flyer flies jumps too; it only walks off a drop with no flight up beside it
+                if (link == RouteLink.Flight || link == RouteLink.Jump && IsFlyer)
+                {
+                    BeginFlight();
+                    return;
+                }
+                if (link == RouteLink.Jump)
                 {
                     BeginJump();
                     return;
@@ -655,7 +662,8 @@ namespace ACE.Server.WorldObjects
 
             // a jump's takeoff has its own approach (see ApproachTakeoff)
             var walkToTakeoff = false;
-            if (RoutePosition.GetLink(RoutePositionTarget) == RouteLink.Jump && !ApproachTakeoff(out radius, out walkToTakeoff))
+            var targetLink = RoutePosition.GetLink(RoutePositionTarget);
+            if ((targetLink == RouteLink.Jump || targetLink == RouteLink.Flight) && !ApproachTakeoff(out radius, out walkToTakeoff))
                 return;
 
             RouteLegStart = new Position(Location);

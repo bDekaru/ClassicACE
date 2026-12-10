@@ -13,6 +13,7 @@ namespace ACE.Entity.Enum
         None         = 0,
         CanOpenDoors = 1,
         NeverJumps   = 2,
+        Flies        = 4, // CustomDM: flies over ledges and pits instead of dropping and jumping
         Flees        = 8
     };
 }

@@ -140,7 +140,7 @@ namespace ACE.Server.Pathfinding
         public const int Jump = 0x40;
 
         /// <summary>
-        /// A flight up (FlightUp area). No route takes them yet.
+        /// A flight up (FlightUp area). Only a flyer's route takes them.
         /// </summary>
         public const int FlightUp = 0x80;
 

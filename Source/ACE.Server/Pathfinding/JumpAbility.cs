@@ -8,9 +8,9 @@ namespace ACE.Server.Pathfinding
     /// <summary>
     /// What a creature can jump: the apex height of a full jump and its run speed. A creature jumps from standing, but
     /// reaches as far as a running jump. Walker and Radius say whose it is and its size, so a route avoids the takeoffs
-    /// others have claimed (see JumpClaims).
+    /// others have claimed (see JumpClaims). A flyer (Flies) takes every jump, and flights.
     /// </summary>
-    public readonly record struct JumpAbility(float Apex, float RunSpeed, uint Walker = 0, float Radius = 0)
+    public readonly record struct JumpAbility(float Apex, float RunSpeed, uint Walker = 0, float Radius = 0, bool Flies = false)
     {
         /// <summary>
         /// A launch can be this much farther from the landing than the link's takeoff is.
@@ -23,6 +23,9 @@ namespace ACE.Server.Pathfinding
         /// </summary>
         public bool CanTake(DtMeshTile tile, DtPoly poly)
         {
+            if (Flies)
+                return true;
+
             var connection = tile.data.offMeshCons[poly.index - tile.data.header.offMeshBase];
             var (minApex, maxApex) = Unpack(connection.userId);
             if (Apex < minApex)
