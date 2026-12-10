@@ -580,7 +580,7 @@ namespace ACE.Server.WorldObjects
 
         public float GetSkillModifiedArmorLevel(float armorLevel)
         {
-            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM || IsClothArmor)
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                 return armorLevel;
 
             if (armorLevel == 0)
@@ -650,7 +650,7 @@ namespace ACE.Server.WorldObjects
             Console.WriteLine("Effective RL: " + effectiveRL);
             Console.WriteLine();*/
 
-            return GetSkillModifiedArmorLevel(effectiveAL) * effectiveRL;
+            return (armor.IsClothArmor ? effectiveAL : GetSkillModifiedArmorLevel(effectiveAL)) * effectiveRL;
         }
 
         /// <summary>
