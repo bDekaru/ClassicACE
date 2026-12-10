@@ -1812,7 +1812,7 @@ namespace ACE.Server.Managers
 
                         var numStrikes = target.GetWeaponMaxStrikes();
 
-                        if (numStrikes == 1)
+                        if (numStrikes == 1 || (target.IsTwoHanded && !target.W_AttackType.IsMultiStrike()))
                             target.Damage += 4;
                         else
                             target.Damage += 2;

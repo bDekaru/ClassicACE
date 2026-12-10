@@ -1942,9 +1942,7 @@ namespace ACE.Server.WorldObjects
                     return 2;
             }
             else if (CleaveTargets > 0)
-                return (CleaveTargets + 1) * 2;
-            else if (DefaultCombatStyle == CombatStyle.TwoHanded)
-                return 2;
+                return (CleaveTargets + 1) * (IsTwoHanded ? 1 : 2);    // a single two-handed attack swings once
 
             return 1;
         }

@@ -27,6 +27,15 @@ namespace ACE.DatLoader.FileTypes
                     hook.Remap(map);
         }
 
+        /// <summary>Gives the record another id and other part frames. For animations without position frames.</summary>
+        public void Replace(uint id, List<AnimationFrame> frames)
+        {
+            Id = id;
+            PartFrames.Clear();
+            PartFrames.AddRange(frames);
+            NumFrames = (uint)frames.Count;
+        }
+
         public override void Pack(BinaryWriter writer)
         {
             writer.Write(Id);
