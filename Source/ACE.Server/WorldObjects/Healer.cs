@@ -138,10 +138,18 @@ namespace ACE.Server.WorldObjects
 
             healer.IsBusy = true;
 
+            var isInfiltration = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.Infiltration;
+
             var motionCommand = healer.Equals(target) ? MotionCommand.SkillHealSelf : MotionCommand.SkillHealOther;
+            // Infiltration has no SkillHealOther, but its Woah emote is the same arms-out animation
+            if (isInfiltration && motionCommand == MotionCommand.SkillHealOther)
+                motionCommand = MotionCommand.Woah;
 
             var motion = new Motion(healer, motionCommand);
-            var currentStance = healer.CurrentMotionState.Stance;
+            var prevStance = healer.CurrentMotionState.Stance;
+            // Infiltration has no in-combat healing animations, so heal out of combat, as when drinking a potion
+            var leaveCombat = isInfiltration && prevStance != MotionStance.NonCombat;
+            var currentStance = leaveCombat ? MotionStance.NonCombat : prevStance;
             var animLength = MotionTable.GetAnimationLength(healer.MotionTableId, currentStance, motionCommand);
 
             var startPos = new Physics.Common.Position(healer.PhysicsObj.Position);
@@ -151,6 +159,10 @@ namespace ACE.Server.WorldObjects
             var missingVital = vital.Missing;
 
             var actionChain = new ActionChain();
+            var stanceTime = 0.0f;
+            if (leaveCombat)
+                stanceTime += healer.EnqueueMotion_Force(actionChain, MotionStance.NonCombat, MotionCommand.Ready, (MotionCommand)prevStance);
+
             //actionChain.AddAction(healer, () => healer.EnqueueBroadcastMotion(motion));
             actionChain.AddAction(healer, () => healer.SendMotionAsCommands(motionCommand, currentStance));
             actionChain.AddDelaySeconds(animLength);
@@ -168,16 +180,40 @@ namespace ACE.Server.WorldObjects
                 else
                     healer.Session.Network.EnqueueSend(new GameMessageSystemChat("Your movement disrupted healing!", ChatMessageType.Broadcast));
 
-                healer.IsBusy = false;
+                if (!leaveCombat)
+                {
+                    healer.IsBusy = false;
 
-                healer.SendUseDoneEvent();
+                    healer.SendUseDoneEvent();
+                }
             });
 
-            healer.EnqueueMotion(actionChain, MotionCommand.Ready);
+            if (leaveCombat)
+            {
+                stanceTime += healer.EnqueueMotion_Force(actionChain, MotionStance.NonCombat, MotionCommand.Ready, motionCommand);
+                stanceTime += Physics.Animation.MotionTable.GetAnimationLength(healer.MotionTableId, MotionStance.NonCombat, MotionCommand.Ready, (MotionCommand)prevStance);
+                actionChain.AddAction(healer, () =>
+                {
+                    var restoreChain = new ActionChain();
+                    // the player may have gone to peace mode during the heal
+                    if (healer.CombatMode != CombatMode.NonCombat)
+                        healer.EnqueueMotion_Force(restoreChain, prevStance, MotionCommand.Ready, MotionCommand.NonCombat);
+
+                    restoreChain.AddAction(healer, () =>
+                    {
+                        healer.IsBusy = false;
+
+                        healer.SendUseDoneEvent();
+                    });
+                    restoreChain.EnqueueChain();
+                });
+            }
+            else
+                healer.EnqueueMotion(actionChain, MotionCommand.Ready);
 
             actionChain.EnqueueChain();
 
-            healer.NextUseTime = DateTime.UtcNow.AddSeconds(animLength);
+            healer.NextUseTime = DateTime.UtcNow.AddSeconds(stanceTime + animLength);
         }
 
         private double NextAlchemyProcAttemptTime = 0;
