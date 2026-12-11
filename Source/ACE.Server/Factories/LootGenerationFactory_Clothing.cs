@@ -153,6 +153,9 @@ namespace ACE.Server.Factories
 
                 wo.WieldSkillType = (int)(armorCategory >= ArmorCategory.Medium ? PropertyAttribute.Strength : PropertyAttribute.Coordination);
 
+                // Per armor line minimum, to avoid a line being wieldable as early as the line before it through their shared loot tiers.
+                wo.WieldDifficulty = Math.Max(wo.WieldDifficulty ?? 0, GetMinArmorWieldDifficulty(roll.ArmorType));
+
                 if (armorCategory == ArmorCategory.Heavy) // heavy armor also requires Endurance
                 {
                     wo.WieldRequirements2 = WieldRequirement.Attrib;
@@ -162,6 +165,30 @@ namespace ACE.Server.Factories
             }
 
             return success;
+        }
+
+        private static int GetMinArmorWieldDifficulty(TreasureArmorType armorType)
+        {
+            switch (armorType)
+            {
+                case TreasureArmorType.Platemail:
+                case TreasureArmorType.Scalemail:
+                case TreasureArmorType.Yoroi:
+                case TreasureArmorType.Diforsa:
+                    return 230;
+                case TreasureArmorType.Celdon:
+                case TreasureArmorType.Amuli:
+                case TreasureArmorType.Koujia:
+                case TreasureArmorType.Tenassa:
+                    return 255;
+                case TreasureArmorType.Lorica:
+                case TreasureArmorType.Nariyid:
+                case TreasureArmorType.Chiran:
+                case TreasureArmorType.Alduressa:
+                    return 275;
+                default:
+                    return 0;
+            }
         }
 
         private static string GetMutationScript_ArmorLevel(WorldObject wo, TreasureRoll roll)
