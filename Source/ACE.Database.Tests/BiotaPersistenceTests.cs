@@ -132,6 +132,30 @@ namespace ACE.Database.Tests
             Assert.AreEqual("Round Trip", loaded.PropertiesString[PropertyString.Name]);
         }
 
+        [TestMethod]
+        public void Save_AnUpdateKeepsIsPartialCollectionInSync()
+        {
+            var biota = CreateBiota();
+            biota.PartialPersitanceFilter = [new ACE.Entity.PartialPersistanceEntry(PropertyInt.Value)];
+
+            Save(biota);
+
+            using (var context = new ShardDbContext(options))
+                Assert.IsTrue(database.GetBiota(context, BiotaId).IsPartialCollection);
+
+            biota.PartialPersitanceFilter = null;
+            Save(biota);
+
+            using (var context = new ShardDbContext(options))
+                Assert.IsFalse(database.GetBiota(context, BiotaId).IsPartialCollection);
+
+            biota.PartialPersitanceFilter = [new ACE.Entity.PartialPersistanceEntry(PropertyInt.Value)];
+            Save(biota);
+
+            using (var context = new ShardDbContext(options))
+                Assert.IsTrue(database.GetBiota(context, BiotaId).IsPartialCollection);
+        }
+
         // the same steps as ShardDatabase.SaveBiota, which can only open the real database
         private void Save(Biota biota)
         {

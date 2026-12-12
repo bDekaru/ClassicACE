@@ -283,11 +283,94 @@ namespace ACE.Server.Factories
         }
 
         /// <summary>
+        /// Identifies orphaned partial biotas in a landblock and pairs any unambiguous 1-to-1 WCID matches with unmatched instances.
+        /// </summary>
+        internal static (Dictionary<uint, Biota> RematchedByGuid, List<Biota> OrphanedPartialBiotas) ResolvePartialBiotas(List<LandblockInstance> sourceObjects, List<Biota> biotas)
+        {
+            var rematchedByGuid = new Dictionary<uint, Biota>();
+            var orphanedPartialBiotas = new List<Biota>();
+
+            var partialBiotas = biotas.Where(b => b.IsPartialCollection).ToList();
+            if (partialBiotas.Count == 0)
+                return (rematchedByGuid, orphanedPartialBiotas);
+
+            var instancesByGuid = new Dictionary<uint, LandblockInstance>(sourceObjects.Count);
+            foreach (var instance in sourceObjects)
+                instancesByGuid[instance.Guid] = instance;
+
+            var exactMatchedGuids = new HashSet<uint>();
+
+            foreach (var biota in partialBiotas)
+            {
+                if (instancesByGuid.TryGetValue(biota.Id, out var instance))
+                {
+                    // Link children are not spawned by CreateNewWorldObjects; leave their biotas alone.
+                    if (instance.IsLinkChild)
+                        continue;
+
+                    if (instance.WeenieClassId == biota.WeenieClassId)
+                    {
+                        exactMatchedGuids.Add(biota.Id);
+                        continue;
+                    }
+                }
+
+                orphanedPartialBiotas.Add(biota);
+            }
+
+            if (orphanedPartialBiotas.Count == 0)
+                return (rematchedByGuid, orphanedPartialBiotas);
+
+            var fullBiotaGuids = new HashSet<uint>(biotas.Where(b => !b.IsPartialCollection).Select(b => b.Id));
+            var unmatchedInstancesByWcid = new Dictionary<uint, List<LandblockInstance>>();
+            foreach (var instance in sourceObjects)
+            {
+                if (instance.IsLinkChild || fullBiotaGuids.Contains(instance.Guid) || exactMatchedGuids.Contains(instance.Guid))
+                    continue;
+
+                if (!unmatchedInstancesByWcid.TryGetValue(instance.WeenieClassId, out var list))
+                {
+                    list = new List<LandblockInstance>();
+                    unmatchedInstancesByWcid[instance.WeenieClassId] = list;
+                }
+                list.Add(instance);
+            }
+
+            foreach (var group in orphanedPartialBiotas.GroupBy(b => b.WeenieClassId))
+            {
+                if (group.Count() != 1)
+                    continue;
+
+                if (unmatchedInstancesByWcid.TryGetValue(group.Key, out var candidates) && candidates.Count == 1)
+                    rematchedByGuid[candidates[0].Guid] = group.First();
+            }
+
+            return (rematchedByGuid, orphanedPartialBiotas);
+        }
+
+        /// <summary>
         /// This will create a list of WorldObjects, all with new GUIDs and for every position provided.
         /// </summary>
         public static List<WorldObject> CreateNewWorldObjects(List<LandblockInstance> sourceObjects, List<Biota> biotas, uint? restrict_wcid = null, uint? restrict_guid = null)
         {
             var results = new List<WorldObject>();
+
+            Dictionary<uint, Biota> rematchedPartialBiotas = null;
+            if (restrict_wcid == null && restrict_guid == null)
+            {
+                List<Biota> orphanedPartialBiotas;
+                (rematchedPartialBiotas, orphanedPartialBiotas) = ResolvePartialBiotas(sourceObjects, biotas);
+
+                // Enqueue all orphan removals before any rematched saves so FIFO execution handles GUID swaps and shifts cleanly.
+                var rematchedOldIds = rematchedPartialBiotas.Count > 0 ? new HashSet<uint>(rematchedPartialBiotas.Values.Select(b => b.Id)) : null;
+                foreach (var orphan in orphanedPartialBiotas)
+                {
+                    if (rematchedOldIds == null || !rematchedOldIds.Contains(orphan.Id))
+                        log.LogWarning("CreateNewWorldObjects: Discarding orphaned partial biota 0x{Guid:X8} (WCID {WeenieClassId}) - no unambiguous matching instance in landblock.", orphan.Id, orphan.WeenieClassId);
+
+                    DatabaseManager.Shard?.RemoveBiota(orphan.Id, null);
+                }
+            }
 
             // spawn direct landblock objects
             foreach (var instance in sourceObjects.Where(x => x.IsLinkChild == false))
@@ -311,6 +394,19 @@ namespace ACE.Server.Factories
                 WorldObject worldObject;
 
                 var biota = biotas.FirstOrDefault(b => b.Id == instance.Guid);
+                var isRematchedPartial = false;
+
+                if (biota != null && biota.IsPartialCollection && biota.WeenieClassId != instance.WeenieClassId)
+                {
+                    if (rematchedPartialBiotas == null)
+                        log.LogWarning("CreateNewWorldObjects: Partial biota 0x{Guid:X8} has WCID {BiotaWcid}, expected {InstanceWcid}; ignoring partial properties.", biota.Id, biota.WeenieClassId, instance.WeenieClassId);
+
+                    biota = null;
+                }
+
+                if (biota == null && rematchedPartialBiotas != null && rematchedPartialBiotas.TryGetValue(instance.Guid, out biota))
+                    isRematchedPartial = true;
+
                 if (biota == null)
                 {
                     worldObject = CreateWorldObject(weenie, guid);
@@ -324,60 +420,75 @@ namespace ACE.Server.Factories
                         worldObject = CreateWorldObject(weenie, guid);
                         worldObject.Location = new Position(instance.ObjCellId, instance.OriginX, instance.OriginY, instance.OriginZ, instance.AnglesX, instance.AnglesY, instance.AnglesZ, instance.AnglesW);
 
-                        if (biota.BiotaPropertiesBool != null)
+                        if (worldObject.Biota.IsPartiallyPersistant)
                         {
-                            foreach (var value in biota.BiotaPropertiesBool)
-                                worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyBool)value.Type, value.Value);
+                            if (biota.BiotaPropertiesBool != null)
+                            {
+                                foreach (var value in biota.BiotaPropertiesBool)
+                                    worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyBool)value.Type, value.Value);
+                            }
+                            if (biota.BiotaPropertiesDID != null)
+                            {
+                                foreach (var value in biota.BiotaPropertiesDID)
+                                    worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyDataId)value.Type, value.Value);
+                            }
+                            if (biota.BiotaPropertiesFloat != null)
+                            {
+                                foreach (var value in biota.BiotaPropertiesFloat)
+                                    worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyFloat)value.Type, value.Value);
+                            }
+                            if (biota.BiotaPropertiesIID != null)
+                            {
+                                foreach (var value in biota.BiotaPropertiesIID)
+                                    worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyInstanceId)value.Type, value.Value);
+                            }
+                            if (biota.BiotaPropertiesInt != null)
+                            {
+                                foreach (var value in biota.BiotaPropertiesInt)
+                                    worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyInt)value.Type, value.Value);
+                            }
+                            if (biota.BiotaPropertiesInt64 != null)
+                            {
+                                foreach (var value in biota.BiotaPropertiesInt64)
+                                    worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyInt64)value.Type, value.Value);
+                            }
+                            if (biota.BiotaPropertiesString != null)
+                            {
+                                foreach (var value in biota.BiotaPropertiesString)
+                                    worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyString)value.Type, value.Value);
+                            }
+                            // Todo: Add partial collection support for the following properties if we ever need them:
+                            // PropertiesPosition
+                            // PropertiesSpellBook
+                            // PropertiesAnimPart
+                            // PropertiesPalette
+                            // PropertiesTextureMap
+                            // PropertiesCreateList
+                            // PropertiesEmote
+                            // PropertiesEventFilter
+                            // PropertiesGenerator
+                            // PropertiesAttribute
+                            // PropertiesAttribute2nd
+                            // PropertiesBodyPart
+                            // PropertiesSkill
+                            // PropertiesBook
+                            // PropertiesBookPageData
+                            // PropertiesAllegiance
+                            // PropertiesEnchantmentRegistry
+                            // HousePermissions
+
+                            if (isRematchedPartial)
+                            {
+                                log.LogInformation("CreateNewWorldObjects: Rematched partial biota 0x{OldGuid:X8} -> 0x{NewGuid:X8} for {Name} (WCID {WeenieClassId}).", biota.Id, instance.Guid, worldObject.Name, instance.WeenieClassId);
+                                worldObject.SaveBiotaToDatabase();
+                            }
                         }
-                        if (biota.BiotaPropertiesDID != null)
+                        else
                         {
-                            foreach (var value in biota.BiotaPropertiesDID)
-                                worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyDataId)value.Type, value.Value);
+                            log.LogWarning("CreateNewWorldObjects: Discarding partial biota 0x{Guid:X8} (WCID {WeenieClassId}) because {Name} is no longer partially persisted.", biota.Id, biota.WeenieClassId, worldObject.Name);
+                            if (!isRematchedPartial && rematchedPartialBiotas != null)
+                                DatabaseManager.Shard?.RemoveBiota(biota.Id, null);
                         }
-                        if (biota.BiotaPropertiesFloat != null)
-                        {
-                            foreach (var value in biota.BiotaPropertiesFloat)
-                                worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyFloat)value.Type, value.Value);
-                        }
-                        if (biota.BiotaPropertiesIID != null)
-                        {
-                            foreach (var value in biota.BiotaPropertiesIID)
-                                worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyInstanceId)value.Type, value.Value);
-                        }
-                        if (biota.BiotaPropertiesInt != null)
-                        {
-                            foreach (var value in biota.BiotaPropertiesInt)
-                                worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyInt)value.Type, value.Value);
-                        }
-                        if (biota.BiotaPropertiesInt64 != null)
-                        {
-                            foreach (var value in biota.BiotaPropertiesInt64)
-                                worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyInt64)value.Type, value.Value);
-                        }
-                        if (biota.BiotaPropertiesString != null)
-                        {
-                            foreach (var value in biota.BiotaPropertiesString)
-                                worldObject.SetProperty((ACE.Entity.Enum.Properties.PropertyString)value.Type, value.Value);
-                        }
-                        // Todo: Add partial collection support for the following properties if we ever need them:
-                        // PropertiesPosition
-                        // PropertiesSpellBook
-                        // PropertiesAnimPart
-                        // PropertiesPalette
-                        // PropertiesTextureMap
-                        // PropertiesCreateList
-                        // PropertiesEmote
-                        // PropertiesEventFilter
-                        // PropertiesGenerator
-                        // PropertiesAttribute
-                        // PropertiesAttribute2nd
-                        // PropertiesBodyPart
-                        // PropertiesSkill
-                        // PropertiesBook
-                        // PropertiesBookPageData
-                        // PropertiesAllegiance
-                        // PropertiesEnchantmentRegistry
-                        // HousePermissions
                     }
                     else
                     {

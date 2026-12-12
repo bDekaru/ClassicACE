@@ -14,6 +14,7 @@ namespace ACE.Database.Adapter
         {
             targetBiota.WeenieClassId = sourceBiota.WeenieClassId;
             targetBiota.WeenieType = (int)sourceBiota.WeenieType;
+            targetBiota.IsPartialCollection = sourceBiota.IsPartiallyPersistant;
 
 
             if (sourceBiota.PropertiesBool != null)
