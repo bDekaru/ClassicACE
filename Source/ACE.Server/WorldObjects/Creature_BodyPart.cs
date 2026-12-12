@@ -28,32 +28,56 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public float GetArmorMod(DamageType damageType, List<WorldObject> armorLayers, Creature attacker, WorldObject weapon, float armorRendingMod = 1.0f)
         {
-            var effectiveArmorVsType = GetEffectiveArmorVsType(damageType, armorLayers, attacker, weapon, armorRendingMod);
+            return GetArmorMod(damageType, armorLayers, attacker, weapon, out _, armorRendingMod);
+        }
+
+        public float GetArmorMod(DamageType damageType, List<WorldObject> armorLayers, Creature attacker, WorldObject weapon, out float flatEffectiveAL, float armorRendingMod = 1.0f)
+        {
+            var effectiveArmorVsType = GetEffectiveArmorVsType(damageType, armorLayers, attacker, weapon, out flatEffectiveAL, armorRendingMod);
 
             return SkillFormula.CalcArmorMod(effectiveArmorVsType);
         }
 
         public float GetEffectiveArmorVsType(DamageType damageType, List<WorldObject> armorLayers, Creature attacker, WorldObject weapon, float armorRendingMod = 1.0f)
         {
+            return GetEffectiveArmorVsType(damageType, armorLayers, attacker, weapon, out _, armorRendingMod);
+        }
+
+        public float GetEffectiveArmorVsType(DamageType damageType, List<WorldObject> armorLayers, Creature attacker, WorldObject weapon, out float flatEffectiveAL, float armorRendingMod = 1.0f)
+        {
             var ignoreMagicArmor = (weapon?.IgnoreMagicArmor ?? false) || (attacker?.IgnoreMagicArmor ?? false);
             var ignoreMagicResist = (weapon?.IgnoreMagicResist ?? false) || (attacker?.IgnoreMagicResist ?? false);
 
+            // Temporary CustomDM scaler: maps legacy creature base ALs to the C=40 curve until the creature balance pass.
+            var baseArmor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? Biota.Value.BaseArmor * 0.6f : Biota.Value.BaseArmor;
+            var resistVsType = (float)Creature.GetArmorVsType(damageType);
+
             // get base AL / RL
-            var armorVsType = Biota.Value.BaseArmor * (float)Creature.GetArmorVsType(damageType);
+            var armorVsType = baseArmor * resistVsType;
+            var flatArmorVsType = baseArmor * Math.Min(resistVsType, 1.0f);
 
             // additive enchantments:
             // imperil / armor
             var enchantmentMod = ignoreMagicResist ? 0 : EnchantmentManager.GetBodyArmorMod();
 
             var effectiveAL = armorVsType + enchantmentMod;
+            var flatAL = flatArmorVsType + enchantmentMod;
 
             // handle monsters w/ multiple layers of armor
             foreach (var armorLayer in armorLayers)
-                effectiveAL += GetArmorMod(armorLayer, damageType, ignoreMagicArmor);
+            {
+                effectiveAL += GetArmorMod(armorLayer, damageType, ignoreMagicArmor, out var layerFlatAL);
+                flatAL += layerFlatAL;
+            }
 
             // armor rending reduces base armor + all physical armor too?
             if (effectiveAL > 0)
                 effectiveAL *= armorRendingMod;
+
+            if (flatAL > 0)
+                flatAL *= armorRendingMod;
+
+            flatEffectiveAL = flatAL;
 
             return effectiveAL;
         }
@@ -63,6 +87,11 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         /// <param name="armor">A piece of armor or clothing</param>
         public float GetArmorMod(WorldObject armor, DamageType damageType, bool ignoreMagicArmor)
+        {
+            return GetArmorMod(armor, damageType, ignoreMagicArmor, out _);
+        }
+
+        public float GetArmorMod(WorldObject armor, DamageType damageType, bool ignoreMagicArmor, out float flatAL)
         {
             // get base armor/resistance level
             var baseArmor = armor.GetProperty(PropertyInt.ArmorLevel) ?? 0;
@@ -94,6 +123,8 @@ namespace ACE.Server.WorldObjects
             /*Console.WriteLine("Effective AL: " + effectiveAL);
             Console.WriteLine("Effective RL: " + effectiveRL);
             Console.WriteLine();*/
+
+            flatAL = effectiveAL * Math.Min(effectiveRL, 1.0f);
 
             return effectiveAL * effectiveRL;
         }

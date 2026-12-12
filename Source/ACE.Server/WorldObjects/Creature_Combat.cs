@@ -670,11 +670,7 @@ namespace ACE.Server.WorldObjects
                 defenseImbues = Math.Min(defenseImbues, skill.Base / 10);
             }
 
-            var pveMod = 1.0f;
-            if (ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !isPvP && this is Player)
-                pveMod = 1.1f;
-
-            var effectiveDefense = (uint)Math.Round(skill.Current * pveMod * defenseMod * burdenMod * stanceMod + defenseImbues);
+            var effectiveDefense = (uint)Math.Round(skill.Current * defenseMod * burdenMod * stanceMod + defenseImbues);
 
             if (IsExhausted) effectiveDefense = 0;
 
@@ -782,7 +778,7 @@ namespace ACE.Server.WorldObjects
 
             if (CombatMode != CombatMode.NonCombat)
             {
-                if (defenseSkill.AdvancementClass >= SkillAdvancementClass.Trained)
+                if (defenseSkill.AdvancementClass >= SkillAdvancementClass.Trained || Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                 {
                     var enduranceBase = (int)Endurance.Base;
 
@@ -1039,8 +1035,8 @@ namespace ACE.Server.WorldObjects
             if (isPvP)
                 effectiveLevel *= (float)PropertyManager.GetInterpolatedDouble(attacker.Level ?? 1, "pvp_dmg_mod_low_shield_level", "pvp_dmg_mod_high_shield_level", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
 
-            // SL is multiplied by existing AL
-            var shieldMod = SkillFormula.CalcArmorMod(effectiveLevel);
+            // SL is multiplied by existing AL (kept on ArmorMod until the shield balance pass)
+            var shieldMod = SkillFormula.CalcArmorMod(effectiveLevel, SkillFormula.ArmorMod);
             //Console.WriteLine("ShieldMod: " + shieldMod);
             return shieldMod;
         }

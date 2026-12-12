@@ -1,0 +1,264 @@
+Armor Mutation #1:
+
+Tier chances: 1, 0, 0, 0, 0, 0
+
+    - Chance: 10%:
+        ArmorLevel += 0
+
+    - Chance: 20%:
+        ArmorLevel += 10
+
+    - Chance: 30%:
+        ArmorLevel += 15
+
+    - Chance: 10%:
+        ArmorLevel += 25
+
+    - Chance: 30%:
+        ArmorLevel += 30
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 120
+
+    - Chance 100%:
+        ArmorLevel += Random(-5, 5)
+
+Armor Mutation #2:
+
+Tier chances: 0, 1, 0, 0, 0, 0
+
+    - Chance 40%:
+        ArmorLevel += 35
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 145
+
+    - Chance 30%:
+        ArmorLevel += 45
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 145
+
+    - Chance 20%:
+        ArmorLevel += 55
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 145
+
+    - Chance 10%:
+        ArmorLevel += 65
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 145
+
+    - Chance 100%:
+        ArmorLevel += Random(-5, 5)
+
+Armor Mutation #3:
+
+Tier chances: 0, 0, 1, 0, 0, 0
+
+    - Chance 5%:
+        ArmorLevel += 45
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 145
+
+    - Chance 10%:
+        ArmorLevel += 55
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 145
+
+    - Chance 20%:
+        ArmorLevel += 65
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 145
+
+    - Chance 30%:
+        ArmorLevel += 75
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 145
+
+    - Chance 20%:
+        ArmorLevel += 85
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 195
+
+    - Chance 10%:
+        ArmorLevel += 95
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 195
+
+    - Chance 5%:
+        ArmorLevel += 105
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 195
+
+    - Chance 100%:
+        ArmorLevel += Random(-5, 5)
+
+Armor Mutation #4:
+
+Tier chances: 0, 0, 0, 1, 0, 0
+
+    - Chance 5%:
+        ArmorLevel += 75
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 195
+
+    - Chance 10%:
+        ArmorLevel += 85
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 195
+
+    - Chance 20%:
+        ArmorLevel += 95
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 195
+
+    - Chance 30%:
+        ArmorLevel += 105
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 195
+
+    - Chance 20%:
+        ArmorLevel += 115
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 230
+
+    - Chance 10%:
+        ArmorLevel += 125
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 230
+
+    - Chance 5%:
+        ArmorLevel += 135
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 230
+
+    - Chance 100%:
+        ArmorLevel += Random(-5, 5)
+
+Armor Mutation #5:
+
+Tier chances: 0, 0, 0, 0, 1, 0
+
+    - Chance 5%:
+        ArmorLevel += 95
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 230
+
+    - Chance 10%:
+        ArmorLevel += 105
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 230
+
+    - Chance 20%:
+        ArmorLevel += 115
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 230
+
+    - Chance 30%:
+        ArmorLevel += 125
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 230
+
+    - Chance 20%:
+        ArmorLevel += 135
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 230
+
+    - Chance 10%:
+        ArmorLevel += 145
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 255
+
+    - Chance 5%:
+        ArmorLevel += 155
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 255
+
+    - Chance 100%:
+        ArmorLevel += Random(-5, 5)
+
+Armor Mutation #6:
+
+Tier chances: 0, 0, 0, 0, 0, 1
+
+    - Chance 5%:
+        ArmorLevel += 115
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 255
+
+    - Chance 10%:
+        ArmorLevel += 125
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 255
+
+    - Chance 20%:
+        ArmorLevel += 135
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 255
+
+    - Chance 30%:
+        ArmorLevel += 145
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 255
+
+    - Chance 20%:
+        ArmorLevel += 155
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 255
+
+    - Chance 10%:
+        ArmorLevel += 165
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 255
+
+    - Chance 5%:
+        ArmorLevel += 175
+        WieldRequirements = Attrib
+        WieldSkillType = 1
+        WieldDifficulty = 275
+
+    - Chance 100%:
+        ArmorLevel += Random(-5, 5)
+
+Armor Mutation #7:
+
+Tier chances: 0.5, 0.5, 0.5, 0.6, 0.8, 1
+
+    - Chance 25%:
+        EncumbranceVal *= Random(1.05, 1.15)
+
+    - Chance 50%:
+        EncumbranceVal *= Random(0.95, 1.05)
+
+    - Chance 25%:
+        EncumbranceVal *= Random(0.85, 0.95)

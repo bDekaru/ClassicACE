@@ -94,6 +94,7 @@ namespace ACE.Server.Entity
         public float DamageBeforeMitigation;
 
         public float ArmorMod;
+        public float ArmorFlatDR;
         public float ResistanceMod;
         public float ShieldMod;
         public float WeaponResistanceMod;
@@ -420,6 +421,7 @@ namespace ACE.Server.Entity
             }
 
             // get body part / armor pieces / armor modifier
+            var armorFlatAL = 0.0f;
             if (playerDefender != null)
             {
                 // select random body part @ current attack height
@@ -429,7 +431,7 @@ namespace ACE.Server.Entity
                 Armor = playerDefender.GetArmorLayers(BodyPart);
 
                 // get armor modifiers
-                ArmorMod = playerDefender.GetArmorMod(attacker, DamageType, Armor, Weapon, ignoreArmorMod, pkBattle);
+                ArmorMod = playerDefender.GetArmorMod(attacker, DamageType, Armor, Weapon, out armorFlatAL, ignoreArmorMod, pkBattle);
             }
             else
             {
@@ -444,11 +446,22 @@ namespace ACE.Server.Entity
                 Armor = CreaturePart.GetArmorLayers(PropertiesBodyPart.Key);
 
                 // get target armor
-                ArmorMod = CreaturePart.GetArmorMod(DamageType, Armor, Attacker, Weapon, ignoreArmorMod);
+                ArmorMod = CreaturePart.GetArmorMod(DamageType, Armor, Attacker, Weapon, out armorFlatAL, ignoreArmorMod);
+            }
+
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            {
+                ArmorFlatDR = SkillFormula.CalcArmorFlatDR(armorFlatAL);
+
+                if (ArmorFlatDR > 0.0f && CombatType == CombatType.Melee && AttackType.IsMultiStrike())
+                    ArmorFlatDR /= (AttackType & AttackType.TripleStrike) != 0 ? 3.0f : 2.0f;
             }
 
             if (Weapon != null && Weapon.HasImbuedEffect(ImbuedEffectType.IgnoreAllArmor))
+            {
                 ArmorMod = 1.0f;
+                ArmorFlatDR = 0.0f;
+            }
 
             // get resistance modifiers
             WeaponResistanceMod = WorldObject.GetWeaponResistanceModifier(Weapon, attacker, attackSkill, DamageType);
@@ -529,6 +542,9 @@ namespace ACE.Server.Entity
                 ShieldMod = defender.GetShieldMod(attacker, DamageType, Weapon, pkBattle);
 
             var damageBeforeShieldMod = DamageBeforeMitigation * ArmorMod * ResistanceMod * DamageResistanceRatingMod;
+
+            if (ArmorFlatDR > 0.0f && damageBeforeShieldMod > 0.0f)
+                damageBeforeShieldMod = Math.Max(damageBeforeShieldMod * SkillFormula.CustomDMFlatDRMinFloor, damageBeforeShieldMod - ArmorFlatDR);
 
             // calculate final output damage
             Damage = damageBeforeShieldMod * ShieldMod;
@@ -750,7 +766,9 @@ namespace ACE.Server.Entity
 
             EffectiveDefenseSkill = defender.GetEffectiveDefenseSkill(CombatType, isPvP);
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            var isCustomDM = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM;
+
+            if (isCustomDM)
             {
                 if (playerAttacker != null)
                 {
@@ -771,9 +789,6 @@ namespace ACE.Server.Entity
                     if (playerDefender != null && playerDefender.AttackHeight == AttackHeight.Low) // While using low height attacks players get an extra defence skill bonus.
                         evadeMod += 0.1f;
 
-                    if (playerDefender.GetEquippedOffHand() == null) // Having a free off-hand will grant players an extra defence skill bonus.
-                        evadeMod += 0.1f;
-
                     EffectiveDefenseSkill = (uint)Math.Round(EffectiveDefenseSkill * evadeMod);
                 }
 
@@ -782,10 +797,10 @@ namespace ACE.Server.Entity
                     EffectiveDefenseSkill = (uint)Math.Round(EffectiveDefenseSkill * (1.0f - Math.Min(1.0f, defender.attacksReceivedPerSecond / 20.0f)));
             }
 
-            var evadeChance = 1.0f - SkillCheck.GetSkillChance(EffectiveAttackSkill, EffectiveDefenseSkill);
+            var evadeChance = 1.0f - SkillCheck.GetSkillChance(EffectiveAttackSkill, EffectiveDefenseSkill, isCustomDM && playerDefender != null ? 0.015f : 0.03f);
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && playerDefender != null)
-                evadeChance = Math.Min(evadeChance, 0.90f);
+            if (isCustomDM && playerDefender != null)
+                evadeChance = Math.Min(evadeChance, playerDefender.CachedArmorEvasionCap);
 
             return (float)evadeChance;
         }

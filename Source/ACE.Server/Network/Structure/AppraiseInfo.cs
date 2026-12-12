@@ -641,13 +641,21 @@ namespace ACE.Server.Network.Structure
                     hasExtraPropertiesText = true;
                 }
 
+                if (wo.ArmorCategory.HasValue && wo.ArmorCategory.Value != ArmorCategory.None)
+                {
+                    if (hasExtraPropertiesText)
+                        extraPropertiesText += "\n";
+                    extraPropertiesText += $"{(wo.IsShield ? "Shield" : "Armor")} Type: {wo.ArmorCategory.Value}.";
+                    hasExtraPropertiesText = true;
+                }
+
                 if (wo.ArmorLevel != null && wo.ArmorLevel != 0)
                 {
                     if (wo.IsClothArmor)
                     {
                         if (hasExtraPropertiesText)
                             extraPropertiesText += "\n";
-                        extraPropertiesText += $"Cloth Armor is not affected by the Armor Skill.\n";
+                        extraPropertiesText += $"Cloth Armor is not affected by the Armor Skill.";
                         hasExtraPropertiesText = true;
                     }
 
@@ -658,6 +666,27 @@ namespace ACE.Server.Network.Structure
                         extraPropertiesText += $"Base Armor Level: {wo.ArmorLevel}.";
                         hasExtraPropertiesText = true;
                     }
+                }
+
+                if (!wo.IsShield && PropertiesInt.TryGetValue(PropertyInt.ArmorLevel, out var effectiveArmorLevel) && effectiveArmorLevel > 0)
+                {
+                    var flatDR = SkillFormula.CalcArmorFlatDR(effectiveArmorLevel);
+                    if (flatDR >= 0.05f)
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += $"Flat Damage Reduction: {flatDR:0.0}.";
+                        hasExtraPropertiesText = true;
+                    }
+                }
+
+                var evadeCapPenalty = SkillFormula.GetArmorItemEvadeCapPenalty(wo);
+                if (evadeCapPenalty > 0.0f)
+                {
+                    if (hasExtraPropertiesText)
+                        extraPropertiesText += "\n";
+                    extraPropertiesText += $"Max Evasion Chance: -{(evadeCapPenalty * 100):0.0}%.";
+                    hasExtraPropertiesText = true;
                 }
 
                 if (wo.IsShield)

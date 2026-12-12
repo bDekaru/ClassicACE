@@ -205,8 +205,21 @@ namespace ACE.Server.Factories
                 {
                     if (wo.IsShield)
                         return GetRulesetScript("ArmorLevel", "shield_level");
-                    else if (roll.IsClothArmor && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                        return GetRulesetScript("ArmorLevel", "cloth_armor_level");
+                    else if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                    {
+                        if (roll.IsClothArmor)
+                            return GetRulesetScript("ArmorLevel", "cloth_armor_level");
+
+                        switch (wo.ArmorCategory)
+                        {
+                            case ArmorCategory.Light:
+                                return GetRulesetScript("ArmorLevel", "light_armor_level");
+                            case ArmorCategory.Medium:
+                                return GetRulesetScript("ArmorLevel", "medium_armor_level");
+                            case ArmorCategory.Heavy:
+                                return GetRulesetScript("ArmorLevel", "heavy_armor_level");
+                        }
+                    }
                     return GetRulesetScript("ArmorLevel", "armor_level");
                 }
             }

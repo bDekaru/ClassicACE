@@ -637,7 +637,17 @@ namespace ACE.Server.WorldObjects
                 // reference: https://youtu.be/uFoQVgmSggo?t=145
                 // from the dm guide, page 147: "if you are not in Combat mode, you lose no Stamina when an attack is thrown at you"
 
-                UpdateVitalDelta(Stamina, -1);
+                if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
+                    UpdateVitalDelta(Stamina, -1);
+                else
+                {
+                    var enduranceBase = (int)Endurance.Base;
+                    var noStaminaUseChance = (enduranceBase * enduranceBase * 0.000005f) + (enduranceBase * 0.00124f) - 0.07f;
+                    noStaminaUseChance = Math.Clamp(noStaminaUseChance, 0.0f, 0.75f);
+
+                    if (noStaminaUseChance <= ThreadSafeRandom.Next(0.0f, 1.0f))
+                        UpdateVitalDelta(Stamina, -1);
+                }
             }
 
             //if (Fellowship != null)

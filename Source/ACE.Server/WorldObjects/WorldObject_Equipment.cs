@@ -195,8 +195,12 @@ namespace ACE.Server.WorldObjects
         {
             EmoteManager.OnWield(creature);
 
-            if(creature != null)
+            if (creature != null)
+            {
                 creature.UpdateComponentBurnRateMod();
+                if (creature is Player && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                    creature.UpdateArmorEvasionCap();
+            }
         }
 
         public virtual void OnUnWield(Creature creature)
@@ -204,7 +208,11 @@ namespace ACE.Server.WorldObjects
             EmoteManager.OnUnwield(creature);
 
             if (creature != null)
+            {
                 creature.UpdateComponentBurnRateMod();
+                if (creature is Player && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                    creature.UpdateArmorEvasionCap();
+            }
         }
     }
 }

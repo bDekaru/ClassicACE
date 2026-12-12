@@ -215,6 +215,8 @@ namespace ACE.Server.WorldObjects
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
                 UpdateComponentBurnRateMod();
+                if (this is Player)
+                    UpdateArmorEvasionCap(true);
 
                 // so the mesh is there when the creature wakes up (see ChooseMonsterAI)
                 if (UsesPathfinding && Location != null && (Location.Indoors || IsMonster))

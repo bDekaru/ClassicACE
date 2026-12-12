@@ -476,13 +476,22 @@ namespace ACE.Server.WorldObjects
         /// <param name="armors">The list of armor/clothing covering the targeted body part</param>
         public float GetArmorMod(Creature attacker, DamageType damageType, List<WorldObject> armors, WorldObject weapon, float armorRendingMod = 1.0f, bool isPvP = false)
         {
+            return GetArmorMod(attacker, damageType, armors, weapon, out _, armorRendingMod, isPvP);
+        }
+
+        public float GetArmorMod(Creature attacker, DamageType damageType, List<WorldObject> armors, WorldObject weapon, out float flatEffectiveAL, float armorRendingMod = 1.0f, bool isPvP = false)
+        {
             var ignoreMagicArmor =  (weapon?.IgnoreMagicArmor ?? false)  || attacker.IgnoreMagicArmor;
             var ignoreMagicResist = (weapon?.IgnoreMagicResist ?? false) || attacker.IgnoreMagicResist;
 
             var effectiveAL = 0.0f;
+            var flatAL = 0.0f;
 
             foreach (var armor in armors)
-                effectiveAL += GetArmorMod(attacker, armor, damageType, ignoreMagicArmor);
+            {
+                effectiveAL += GetArmorMod(attacker, armor, damageType, ignoreMagicArmor, out var pieceFlatAL);
+                flatAL += pieceFlatAL;
+            }
 
             // life spells
             // additive: armor/imperil
@@ -497,13 +506,23 @@ namespace ACE.Server.WorldObjects
             //Console.WriteLine("==");
             //Console.WriteLine("Armor Self: " + bodyArmorMod);
             effectiveAL += bodyArmorMod;
+            flatAL += bodyArmorMod;
 
             // Armor Rending reduces physical armor too?
             if (effectiveAL > 0)
                 effectiveAL *= armorRendingMod;
 
+            if (flatAL > 0)
+                flatAL *= armorRendingMod;
+
             if (isPvP)
-                effectiveAL *= (float)PropertyManager.GetInterpolatedDouble(Level ?? 1, "pvp_dmg_mod_low_armor_level", "pvp_dmg_mod_high_armor_level", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
+            {
+                var pvpArmorMod = (float)PropertyManager.GetInterpolatedDouble(Level ?? 1, "pvp_dmg_mod_low_armor_level", "pvp_dmg_mod_high_armor_level", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
+                effectiveAL *= pvpArmorMod;
+                flatAL *= pvpArmorMod;
+            }
+
+            flatEffectiveAL = flatAL;
 
             var armorMod = SkillFormula.CalcArmorMod(effectiveAL);
 
@@ -566,11 +585,6 @@ namespace ACE.Server.WorldObjects
                     if (shieldSkill.AdvancementClass != SkillAdvancementClass.Specialized)
                         shieldCap = (uint)Math.Round(shieldCap / 2.0f);
                 }
-                else
-                {
-                    if (shieldSkill.Current > shieldLevel)
-                        shieldLevel += (shieldSkill.Current - shieldLevel) / 5;
-                }
 
                 return Math.Min(shieldLevel, shieldCap);
             }
@@ -596,9 +610,6 @@ namespace ACE.Server.WorldObjects
                 var armorSkill = GetCreatureSkill(Skill.Armor);
                 var armorCap = armorSkill.Current;
 
-                if (armorSkill.Current > armorLevel)
-                    armorLevel += (armorSkill.Current - armorLevel) / 5;
-
                 return Math.Min(armorLevel, armorCap);
             }
             else
@@ -610,6 +621,11 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         /// <param name="armor">A piece of armor or clothing</param>
         public float GetArmorMod(Creature attacker, WorldObject armor, DamageType damageType, bool ignoreMagicArmor)
+        {
+            return GetArmorMod(attacker, armor, damageType, ignoreMagicArmor, out _);
+        }
+
+        public float GetArmorMod(Creature attacker, WorldObject armor, DamageType damageType, bool ignoreMagicArmor, out float flatAL)
         {
             // get base armor/resistance level
             var baseArmor = armor.GetProperty(PropertyInt.ArmorLevel) ?? 0;
@@ -650,7 +666,10 @@ namespace ACE.Server.WorldObjects
             Console.WriteLine("Effective RL: " + effectiveRL);
             Console.WriteLine();*/
 
-            return (armor.IsClothArmor ? effectiveAL : GetSkillModifiedArmorLevel(effectiveAL)) * effectiveRL;
+            var skillAL = armor.IsClothArmor ? effectiveAL : GetSkillModifiedArmorLevel(effectiveAL);
+            flatAL = skillAL * Math.Min(effectiveRL, 1.0f);
+
+            return skillAL * effectiveRL;
         }
 
         /// <summary>

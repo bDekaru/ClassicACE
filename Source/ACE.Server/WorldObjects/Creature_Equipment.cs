@@ -857,5 +857,35 @@ namespace ACE.Server.WorldObjects
 
             CachedComponentBurnRateMod = Math.Clamp(CachedComponentBurnRateMod, -1, 1);
         }
+
+        public float CachedArmorEvasionCap = SkillFormula.CustomDMBaseEvadeCap;
+        public void UpdateArmorEvasionCap(bool silent = false)
+        {
+            var previousCap = CachedArmorEvasionCap;
+            var totalPenalty = 0.0f;
+
+            foreach (var bodyPart in BodyParts.Indices.Keys)
+            {
+                var mask = BodyParts.GetCoverageMask(bodyPart);
+                var maxSlotPenalty = 0.0f;
+
+                foreach (var item in EquippedObjects.Values)
+                {
+                    if (item.IsShield || ((item.ClothingPriority ?? 0) & mask) == 0)
+                        continue;
+
+                    var penalty = SkillFormula.GetArmorCategoryEvadeCapPenaltyPerSlot(item.ArmorCategory);
+                    if (penalty > maxSlotPenalty)
+                        maxSlotPenalty = penalty;
+                }
+
+                totalPenalty += maxSlotPenalty;
+            }
+
+            CachedArmorEvasionCap = Math.Max(0.0f, SkillFormula.CustomDMBaseEvadeCap - totalPenalty);
+
+            if (!silent && this is Player player && player.Session != null && Math.Abs(previousCap - CachedArmorEvasionCap) > 0.0001f)
+                player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your max evasion chance is now {CachedArmorEvasionCap * 100:0.0}%.", ChatMessageType.Broadcast));
+        }
     }
 }
