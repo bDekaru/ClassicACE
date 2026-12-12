@@ -85,6 +85,11 @@ namespace ACE.Server.WorldObjects
             tickAmount = (int)Math.Round(tickAmount * dotResistRatingMod);
             totalAmount = (int)Math.Round(totalAmount * dotResistRatingMod);
 
+            if (totalAmount <= 0)
+                return;
+
+            tickAmount = Math.Max(1, tickAmount);
+
             lock(DoTHoTListLock)
             {
                 ActiveDamageOverTimeList.Add(new DoTInfo(tickAmount, totalAmount, combatType, damageType, source));
@@ -354,15 +359,18 @@ namespace ACE.Server.WorldObjects
 
                 if (hasMultistrikeDoT || chance > ThreadSafeRandom.Next(0.0f, 1.0f))
                 {
-                    var damageTotal = 5 + (int)Math.Round(baseDamage);
-                    var damageTick = damageTotal / 5;
-                    var hemorrhaged = false;
+                    var damageTotal = (int)Math.Round(baseDamage);
+                    if (damageTotal > 0)
+                    {
+                        var damageTick = Math.Max(1, (int)Math.Ceiling(damageTotal / 5.0f));
+                        var hemorrhaged = false;
 
-                    if (0.10 > ThreadSafeRandom.Next(0.0f, 1.0f))
-                        hemorrhaged = DoTHemorrhage(source, CombatType.Melee, damageType);
+                        if (0.10 > ThreadSafeRandom.Next(0.0f, 1.0f))
+                            hemorrhaged = DoTHemorrhage(source, CombatType.Melee, damageType);
 
-                    if (!hemorrhaged)
-                        ApplyDoT(damageTick, damageTotal, isCritical, CombatType.Melee, damageType, source, weapon, GetCreatureSkill(attackSkill));
+                        if (!hemorrhaged)
+                            ApplyDoT(damageTick, damageTotal, isCritical, CombatType.Melee, damageType, source, weapon, GetCreatureSkill(attackSkill));
+                    }
                 }
             }
         }

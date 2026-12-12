@@ -390,7 +390,7 @@ namespace ACE.Server.WorldObjects
 
                 var weapon = GetEquippedMeleeWeapon();
                 if (weapon != null && motionCommand.IsMultiStrike() && !TwoHandedCombat)
-                    animSpeedMod += 0.8f;
+                    animSpeedMod += 0.6f;
             }
 
             var animSpeed = baseSpeed * animSpeedMod;
