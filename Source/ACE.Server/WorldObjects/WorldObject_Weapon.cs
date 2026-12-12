@@ -1301,7 +1301,7 @@ namespace ACE.Server.WorldObjects
                 if (weapon != null && weapon.IsTwoHanded)
                     weaponMod *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_2h_shieldcleave", "pvp_dmg_mod_high_2h_shieldcleave", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
                 else
-                    weaponMod *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_shieldcleave", "pvp_dmg_mod_high_2h_shieldcleave", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
+                    weaponMod *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_shieldcleave", "pvp_dmg_mod_high_shieldcleave", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
             }
 
             return Math.Clamp(1.0f - (float)Math.Max(creatureMod, weaponMod), 0.0f, 1.0f);

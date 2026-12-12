@@ -6,234 +6,234 @@ Tier Chances: 1, 0, 0, 0, 0, 0
         ArmorLevel += 0
 
     - Chance: 40%:
-        ArmorLevel += 10
+        ArmorLevel += 6
 
     - Chance: 15%:
-        ArmorLevel += 20
+        ArmorLevel += 12
 
     - Chance: 30%:
-        ArmorLevel += 20
+        ArmorLevel += 12
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 75
 
     - Chance 100%:
-        ArmorLevel += Random(-5, 5)
+        ArmorLevel += Random(-3, 3)
 
 Shield Mutation #2:
 
 Tier chances: 0, 1, 0, 0, 0, 0
 
     - Chance 50%:
-        ArmorLevel += 30
+        ArmorLevel += 18
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 110
 
     - Chance 30%:
-        ArmorLevel += 40
+        ArmorLevel += 24
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 110
 
     - Chance 20%:
-        ArmorLevel += 50
+        ArmorLevel += 30
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 110
 
     - Chance 100%:
-        ArmorLevel += Random(-5, 5)
+        ArmorLevel += Random(-3, 3)
 
 Shield Mutation #3:
 
 Tier chances: 0, 0, 1, 0, 0, 0
 
     - Chance 15%:
+        ArmorLevel += 18
+        WieldRequirements = Skill
+        WieldSkillType = 48
+        WieldDifficulty = 110
+
+    - Chance 20%:
+        ArmorLevel += 24
+        WieldRequirements = Skill
+        WieldSkillType = 48
+        WieldDifficulty = 110
+
+    - Chance 30%:
         ArmorLevel += 30
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 110
 
     - Chance 20%:
-        ArmorLevel += 40
-        WieldRequirements = Skill
-        WieldSkillType = 48
-        WieldDifficulty = 110
-
-    - Chance 30%:
-        ArmorLevel += 50
-        WieldRequirements = Skill
-        WieldSkillType = 48
-        WieldDifficulty = 110
-
-    - Chance 20%:
-        ArmorLevel += 60
+        ArmorLevel += 36
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 10%:
-        ArmorLevel += 70
+        ArmorLevel += 42
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 5%:
-        ArmorLevel += 80
+        ArmorLevel += 48
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 100%:
-        ArmorLevel += Random(-5, 5)
+        ArmorLevel += Random(-3, 3)
 
 Shield Mutation #4:
 
 Tier chances: 0, 0, 0, 1, 0, 0
 
     - Chance 5%:
-        ArmorLevel += 40
+        ArmorLevel += 24
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 110
 
     - Chance 10%:
-        ArmorLevel += 50
+        ArmorLevel += 30
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 110
 
     - Chance 20%:
-        ArmorLevel += 60
+        ArmorLevel += 36
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 30%:
-        ArmorLevel += 70
+        ArmorLevel += 42
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 20%:
-        ArmorLevel += 80
+        ArmorLevel += 48
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 10%:
-        ArmorLevel += 90
+        ArmorLevel += 54
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 240
 
     - Chance 5%:
-        ArmorLevel += 100
+        ArmorLevel += 60
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 240
 
     - Chance 100%:
-        ArmorLevel += Random(-5, 5)
+        ArmorLevel += Random(-3, 3)
 
 Shield Mutation #5:
 
 Tier chances: 0, 0, 0, 0, 1, 0
 
     - Chance 5%:
-        ArmorLevel += 50
+        ArmorLevel += 30
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 110
 
     - Chance 10%:
-        ArmorLevel += 60
+        ArmorLevel += 36
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 20%:
-        ArmorLevel += 70
+        ArmorLevel += 42
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 30%:
-        ArmorLevel += 80
+        ArmorLevel += 48
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 20%:
-        ArmorLevel += 90
+        ArmorLevel += 54
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 240
 
     - Chance 10%:
-        ArmorLevel += 100
+        ArmorLevel += 60
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 240
 
     - Chance 5%:
-        ArmorLevel += 110
+        ArmorLevel += 66
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 275
 
     - Chance 100%:
-        ArmorLevel += Random(-5, 5)
+        ArmorLevel += Random(-3, 3)
 
 Shield Mutation #6:
 
 Tier chances: 0, 0, 0, 0, 0, 1
 
     - Chance 5%:
-        ArmorLevel += 60
+        ArmorLevel += 36
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 10%:
-        ArmorLevel += 70
+        ArmorLevel += 42
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 20%:
-        ArmorLevel += 80
+        ArmorLevel += 48
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 185
 
     - Chance 30%:
-        ArmorLevel += 90
+        ArmorLevel += 54
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 240
 
     - Chance 20%:
-        ArmorLevel += 100
+        ArmorLevel += 60
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 240
 
     - Chance 10%:
-        ArmorLevel += 110
+        ArmorLevel += 66
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 275
 
     - Chance 5%:
-        ArmorLevel += 120
+        ArmorLevel += 72
         WieldRequirements = Skill
         WieldSkillType = 48
         WieldDifficulty = 305
 
     - Chance 100%:
-        ArmorLevel += Random(-5, 5)
+        ArmorLevel += Random(-3, 3)
 
 Shield Mutation #7:
 

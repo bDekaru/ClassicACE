@@ -691,7 +691,7 @@ namespace ACE.Server.Network.Structure
 
                 if (wo.IsShield)
                 {
-                    var BlockModBase = (float)(wo.BlockMod ?? 1);
+                    var BlockModBase = (float)(wo.BlockMod ?? 0);
                     var BlockModEnchanted = BlockModBase + wo.EnchantmentManager.GetBlockMod();
                     var BlockModPercent = BlockModEnchanted * 100;
                     var buffOrDebuff = 0;
@@ -707,6 +707,28 @@ namespace ACE.Server.Network.Structure
                         extraPropertiesText += $"Bonus to Block Chance: {(BlockModPercent > 0 ? "+" : "")}{BlockModPercent.ToString("0.0")}%. {(buffOrDebuff > 0 ? "(Buffed)" : "")}{(buffOrDebuff < 0 ? "(Debuffed)" : "")}";
                         hasExtraPropertiesText = true;
                     }
+
+                    var perfectBlockBonus = SkillFormula.GetShieldPerfectBlockBonus(wo.ArmorCategory);
+                    if (perfectBlockBonus > 0.0f)
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += $"Bonus to Perfect Block Chance: +{(perfectBlockBonus * 100):0}%.";
+                        hasExtraPropertiesText = true;
+                    }
+
+                    var blockArc = SkillFormula.GetShieldBlockArc(wo.ArmorCategory);
+                    var spellBlockMod = SkillFormula.GetShieldSpellBlockMod(wo.ArmorCategory);
+                    var failedBlockMod = SkillFormula.GetShieldFailedBlockMod(wo.ArmorCategory, CombatType.Melee);
+                    var blockStamina = SkillFormula.GetShieldBlockStaminaCost(wo.ArmorCategory);
+
+                    if (hasExtraPropertiesText)
+                        extraPropertiesText += "\n";
+                    extraPropertiesText += $"Block Arc: {blockArc:0} degrees.\nSpell Block Effectiveness: {(spellBlockMod * 100):0}%.\nFailed Block Effectiveness: {(failedBlockMod * 100):0}%.\nBlock Stamina Cost: {blockStamina}.";
+                    hasExtraPropertiesText = true;
+
+                    if (SkillFormula.ShieldNegatesBlockedCrits(wo.ArmorCategory))
+                        extraPropertiesText += "\nNegates critical hits on blocked attacks.";
                 }
 
                 if (PropertiesFloat.TryGetValue(PropertyFloat.ComponentBurnRateMod, out var componentBurnRateMod) && componentBurnRateMod != 0)

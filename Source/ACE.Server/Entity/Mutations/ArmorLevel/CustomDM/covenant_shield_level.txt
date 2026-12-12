@@ -3,155 +3,155 @@ Covenant Shield Mutation #1:
 Tier chances: 1, 1, 1, 0, 0, 0
 
     - Chance 12%:
-        ArmorLevel = 100
+        ArmorLevel = 60
         WieldRequirements = RawSkill
         WieldSkillType = 6
         WieldDifficulty = 200
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 11%:
-        ArmorLevel = 100
+        ArmorLevel = 60
         WieldRequirements = RawSkill
         WieldSkillType = 7
         WieldDifficulty = 160
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 11%:
-        ArmorLevel = 100
+        ArmorLevel = 60
         WieldRequirements = RawSkill
         WieldSkillType = 15
         WieldDifficulty = 145
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 11%:
-        ArmorLevel = 200
+        ArmorLevel = 120
         WieldRequirements = RawSkill
         WieldSkillType = 6
         WieldDifficulty = 250
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 11%:
-        ArmorLevel = 200
+        ArmorLevel = 120
         WieldRequirements = RawSkill
         WieldSkillType = 7
         WieldDifficulty = 205
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 11%:
-        ArmorLevel = 200
+        ArmorLevel = 120
         WieldRequirements = RawSkill
         WieldSkillType = 15
         WieldDifficulty = 185
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 11%:
-        ArmorLevel = 300
+        ArmorLevel = 180
         WieldRequirements = RawSkill
         WieldSkillType = 6
         WieldDifficulty = 300
-        ArmorLevel += Random(0, 50)
+        ArmorLevel += Random(0, 30)
 
     - Chance 11%:
-        ArmorLevel = 300
+        ArmorLevel = 180
         WieldRequirements = RawSkill
         WieldSkillType = 7
         WieldDifficulty = 245
-        ArmorLevel += Random(0, 50)
+        ArmorLevel += Random(0, 30)
 
     - Chance 11%:
-        ArmorLevel = 300
+        ArmorLevel = 180
         WieldRequirements = RawSkill
         WieldSkillType = 15
         WieldDifficulty = 225
-        ArmorLevel += Random(0, 50)
+        ArmorLevel += Random(0, 30)
 
 Covenant Shield Mutation #2:
 
 Tier chances: 0, 0, 0, 1, 1, 1
 
     - Chance 9%:
-        ArmorLevel = 100
+        ArmorLevel = 60
         WieldRequirements = RawSkill
         WieldSkillType = 6
         WieldDifficulty = 200
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 8%:
-        ArmorLevel = 100
+        ArmorLevel = 60
         WieldRequirements = RawSkill
         WieldSkillType = 7
         WieldDifficulty = 160
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 8%:
-        ArmorLevel = 100
+        ArmorLevel = 60
         WieldRequirements = RawSkill
         WieldSkillType = 15
         WieldDifficulty = 145
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 9%:
-        ArmorLevel = 200
+        ArmorLevel = 120
         WieldRequirements = RawSkill
         WieldSkillType = 6
         WieldDifficulty = 250
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 8%:
-        ArmorLevel = 200
+        ArmorLevel = 120
         WieldRequirements = RawSkill
         WieldSkillType = 7
         WieldDifficulty = 205
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 8%:
-        ArmorLevel = 200
+        ArmorLevel = 120
         WieldRequirements = RawSkill
         WieldSkillType = 15
         WieldDifficulty = 185
-        ArmorLevel += Random(0, 100)
+        ArmorLevel += Random(0, 60)
 
     - Chance 9%:
-        ArmorLevel = 300
+        ArmorLevel = 180
         WieldRequirements = RawSkill
         WieldSkillType = 6
         WieldDifficulty = 300
-        ArmorLevel += Random(0, 50)
+        ArmorLevel += Random(0, 30)
 
     - Chance 8%:
-        ArmorLevel = 300
+        ArmorLevel = 180
         WieldRequirements = RawSkill
         WieldSkillType = 7
         WieldDifficulty = 245
-        ArmorLevel += Random(0, 50)
+        ArmorLevel += Random(0, 30)
 
     - Chance 8%:
-        ArmorLevel = 300
+        ArmorLevel = 180
         WieldRequirements = RawSkill
         WieldSkillType = 15
         WieldDifficulty = 225
-        ArmorLevel += Random(0, 50)
+        ArmorLevel += Random(0, 30)
 
     - Chance 9%:
-        ArmorLevel = 350
+        ArmorLevel = 210
         WieldRequirements = RawSkill
         WieldSkillType = 6
         WieldDifficulty = 325
-        ArmorLevel += Random(0, 50)
+        ArmorLevel += Random(0, 30)
 
     - Chance 8%:
-        ArmorLevel = 350
+        ArmorLevel = 210
         WieldRequirements = RawSkill
         WieldSkillType = 7
         WieldDifficulty = 270
-        ArmorLevel += Random(0, 50)
+        ArmorLevel += Random(0, 30)
 
     - Chance 8%:
-        ArmorLevel = 350
+        ArmorLevel = 210
         WieldRequirements = RawSkill
         WieldSkillType = 15
         WieldDifficulty = 245
-        ArmorLevel += Random(0, 50)
+        ArmorLevel += Random(0, 30)
 
 Covenant Shield Mutation #3:
 

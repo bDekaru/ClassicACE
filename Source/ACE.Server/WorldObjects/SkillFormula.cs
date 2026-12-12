@@ -25,6 +25,19 @@ namespace ACE.Server.WorldObjects
         public const float CustomDMMediumEvadeCapPenaltyPerSlot = 0.025f;
         public const float CustomDMHeavyEvadeCapPenaltyPerSlot = 0.045f;
 
+        public const float CustomDMLightShieldPerfectBlockBonus = 0.07f;
+        public const float DefaultShieldBlockArc = 180.0f;
+        public const float CustomDMHeavyShieldBlockArc = 240.0f;
+        public const float CustomDMLightShieldFailedBlockMod = 0.10f;
+        public const float CustomDMMediumShieldFailedBlockMod = 0.20f;
+        public const float CustomDMHeavyShieldFailedBlockMod = 0.35f;
+        public const float CustomDMLightShieldSpellBlockMod = 0.25f;
+        public const float CustomDMMediumShieldSpellBlockMod = 0.50f;
+        public const float CustomDMHeavyShieldSpellBlockMod = 0.35f;
+        public const int CustomDMLightShieldBlockStamina = 1;
+        public const int CustomDMMediumShieldBlockStamina = 2;
+        public const int CustomDMHeavyShieldBlockStamina = 3;
+
         public static float GetAttributeMod(int currentAttribute, ACE.Entity.Enum.Skill skill = ACE.Entity.Enum.Skill.None)
         {
             float factor = 0.0f;
@@ -107,6 +120,66 @@ namespace ACE.Server.WorldObjects
                     slots++;
 
             return slots * perSlot;
+        }
+
+        public static float GetShieldBlockArc(ArmorCategory? category)
+        {
+            return category == ArmorCategory.Heavy ? CustomDMHeavyShieldBlockArc : DefaultShieldBlockArc;
+        }
+
+        public static float GetShieldPerfectBlockBonus(ArmorCategory? category)
+        {
+            return category == ArmorCategory.Light ? CustomDMLightShieldPerfectBlockBonus : 0.0f;
+        }
+
+        public static float GetShieldSpellBlockMod(ArmorCategory? category)
+        {
+            switch (category)
+            {
+                case ArmorCategory.Medium:
+                    return CustomDMMediumShieldSpellBlockMod;
+                case ArmorCategory.Heavy:
+                    return CustomDMHeavyShieldSpellBlockMod;
+                default:
+                    return CustomDMLightShieldSpellBlockMod;
+            }
+        }
+
+        public static float GetShieldFailedBlockMod(ArmorCategory? category, CombatType combatType)
+        {
+            float baseMod;
+            switch (category)
+            {
+                case ArmorCategory.Medium:
+                    baseMod = CustomDMMediumShieldFailedBlockMod;
+                    break;
+                case ArmorCategory.Heavy:
+                    baseMod = CustomDMHeavyShieldFailedBlockMod;
+                    break;
+                default:
+                    baseMod = CustomDMLightShieldFailedBlockMod;
+                    break;
+            }
+
+            return combatType == CombatType.Magic ? baseMod * GetShieldSpellBlockMod(category) : baseMod;
+        }
+
+        public static int GetShieldBlockStaminaCost(ArmorCategory? category)
+        {
+            switch (category)
+            {
+                case ArmorCategory.Medium:
+                    return CustomDMMediumShieldBlockStamina;
+                case ArmorCategory.Heavy:
+                    return CustomDMHeavyShieldBlockStamina;
+                default:
+                    return CustomDMLightShieldBlockStamina;
+            }
+        }
+
+        public static bool ShieldNegatesBlockedCrits(ArmorCategory? category)
+        {
+            return category == ArmorCategory.Heavy;
         }
     }
 }

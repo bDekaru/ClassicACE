@@ -473,8 +473,6 @@ namespace ACE.Server.WorldObjects
 
                     if (refillWeapon != null && refillWeapon.WeaponSkill == Skill.Dagger && refillWeapon.W_AttackType.IsMultiStrike())
                         refillMod = 0.33f;
-                    else if (GetEquippedOffHand() == null && !TwoHandedCombat)
-                        refillMod = 0.8f;
                     else
                         refillMod = 1.0f;
                 }
@@ -527,10 +525,7 @@ namespace ACE.Server.WorldObjects
                 animSpeedMod = IsDualWieldAttack ? 1.2f : 1.0f;     // dual wield swing animation 20% faster
             else
             {
-                if (GetEquippedOffHand() == null && !TwoHandedCombat)
-                    animSpeedMod = 1.2f;
-                else
-                    animSpeedMod = 1.0f;
+                animSpeedMod = 1.0f;
 
                 var weapon = GetEquippedMeleeWeapon();
                 if (weapon != null && swingAnimation.IsMultiStrike() && !TwoHandedCombat)

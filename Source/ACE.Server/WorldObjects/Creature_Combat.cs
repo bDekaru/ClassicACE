@@ -726,7 +726,8 @@ namespace ACE.Server.WorldObjects
             if (shield.IsEnchantable)
                 shieldBlockMod += wielder.EnchantmentManager.GetBlockMod();
 
-            var blockChance = 1.0f - SkillCheck.GetSkillChance(effectiveAttackSkill, effectiveBlockSkill);
+            var factor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? 0.015f : 0.03f;
+            var blockChance = 1.0f - SkillCheck.GetSkillChance(effectiveAttackSkill, effectiveBlockSkill, factor);
             blockChance += shieldBlockMod;
 
             if (isPvP)
@@ -942,6 +943,23 @@ namespace ACE.Server.WorldObjects
             return 2.0f;
         }
 
+        public bool IsWithinShieldArc(WorldObject attacker, WorldObject weapon, WorldObject shield)
+        {
+            if (attacker == null || shield == null)
+                return false;
+
+            var isCustomDM = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM;
+            if (isCustomDM && (attacker.IgnoreShield ?? 0) == 0 && (weapon == null || ((weapon.IgnoreShield ?? 0) == 0 && !weapon.IsTwoHanded)))
+            {
+                var techniqueTrinket = GetEquippedTrinket();
+                if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Defensive)
+                    return true;
+            }
+
+            var effectiveAngle = isCustomDM ? SkillFormula.GetShieldBlockArc(shield.ArmorCategory) : SkillFormula.DefaultShieldBlockArc;
+            return Math.Abs(GetAngle(attacker)) <= effectiveAngle / 2.0f;
+        }
+
         /// <summary>
         /// Return the scalar damage absorbed by a shield
         /// </summary>
@@ -971,23 +989,8 @@ namespace ACE.Server.WorldObjects
             if (weapon != null && weapon.HasImbuedEffect(ImbuedEffectType.IgnoreAllArmor))
                 return 1.0f;
 
-            bool bypassShieldAngleCheck = false;
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && (attacker.IgnoreShield ?? 0) == 0 && (weapon == null || ((weapon.IgnoreShield ?? 0) == 0 && !weapon.IsTwoHanded)))
-            {
-                var techniqueTrinket = GetEquippedTrinket();
-                if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Defensive)
-                    bypassShieldAngleCheck = true; // Shields cover all angles while using the Defensive technique.
-            }
-
-            if (!bypassShieldAngleCheck)
-            {
-                // is monster in front of player,
-                // within shield effectiveness area?
-                var effectiveAngle = 180.0f;
-                var angle = GetAngle(attacker);
-                if (Math.Abs(angle) > effectiveAngle / 2.0f)
-                    return 1.0f;
-            }
+            if (!IsWithinShieldArc(attacker, weapon, shield))
+                return 1.0f;
 
             // get base shield AL
             var baseSL = shield.GetProperty(PropertyInt.ArmorLevel) ?? 0.0f;
@@ -1035,8 +1038,8 @@ namespace ACE.Server.WorldObjects
             if (isPvP)
                 effectiveLevel *= (float)PropertyManager.GetInterpolatedDouble(attacker.Level ?? 1, "pvp_dmg_mod_low_shield_level", "pvp_dmg_mod_high_shield_level", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
 
-            // SL is multiplied by existing AL (kept on ArmorMod until the shield balance pass)
-            var shieldMod = SkillFormula.CalcArmorMod(effectiveLevel, SkillFormula.ArmorMod);
+            // SL is multiplied by existing AL
+            var shieldMod = SkillFormula.CalcArmorMod(effectiveLevel);
             //Console.WriteLine("ShieldMod: " + shieldMod);
             return shieldMod;
         }
@@ -1902,7 +1905,7 @@ namespace ACE.Server.WorldObjects
                 mainhandBurden = (mainhand?.StackUnitEncumbrance ?? 0) * 30;
             else
                 mainhandBurden = mainhand?.EncumbranceVal ?? 0;
-            var offhandBurden = offhand?.EncumbranceVal ?? 0;
+            var offhandBurden = (offhand != null && !(Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && offhand.IsShield)) ? offhand.EncumbranceVal ?? 0 : 0;
 
             return mainhandBurden + offhandBurden;
         }

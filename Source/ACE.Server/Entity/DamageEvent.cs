@@ -356,12 +356,53 @@ namespace ACE.Server.Entity
                                 playerAttacker.DamageTarget(playerAttacker, damageSource);
                             }
                         }
+
+                        if (defender.HasPerfectBlockCrit(playerAttacker.Guid))
+                            CriticalChance = 1.0f;
                     }
 
                     if (playerDefender != null)
                     {
                         if (defenderTechniqueId == TacticAndTechniqueType.Riposte)
                             CriticalChance += 0.10f; // Extra chance of receiving critical hits while using the Riposte technique.
+                    }
+
+                    var shield = defender.GetEquippedShield();
+                    var ignoreAllArmor = Weapon != null && Weapon.HasImbuedEffect(ImbuedEffectType.IgnoreAllArmor);
+                    if (shield != null && !ignoreAllArmor && (playerDefender == null || defender.GetCreatureSkill(Skill.Shield).AdvancementClass >= SkillAdvancementClass.Trained) && defender.IsWithinShieldArc(attacker, Weapon, shield))
+                    {
+                        EffectiveBlockSkill = defender.GetEffectiveShieldSkill(CombatType);
+                        BlockChance = Creature.GetBlockChance(shield, defender, EffectiveAttackSkill, EffectiveBlockSkill, pkBattle);
+                        if (BlockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                        {
+                            Blocked = true;
+
+                            var shieldSkill = defender.GetShieldSkill();
+                            PerfectBlockChance = WorldObject.GetWeaponCriticalChance(shield, defender, shieldSkill, attacker, pkBattle) + SkillFormula.GetShieldPerfectBlockBonus(shield.ArmorCategory);
+                            if (PerfectBlockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                            {
+                                IsPerfectBlock = true;
+                                ShieldMod = 1.0f - attacker.GetIgnoreShieldMod(Attacker, Weapon, pkBattle);
+
+                                if (playerAttacker == null && playerDefender != null && CombatType == CombatType.Melee)
+                                    AttackerStunned = true;
+                            }
+                            else
+                                ShieldMod = defender.GetShieldMod(attacker, DamageType, Weapon, pkBattle);
+
+                            if (SkillFormula.ShieldNegatesBlockedCrits(shield.ArmorCategory))
+                                CriticalChance = 0.0f;
+                        }
+                        else
+                        {
+                            Blocked = false;
+                            ShieldMod = defender.GetShieldMod(attacker, DamageType, Weapon, pkBattle, SkillFormula.GetShieldFailedBlockMod(shield.ArmorCategory, CombatType));
+                        }
+                    }
+                    else
+                    {
+                        Blocked = false;
+                        ShieldMod = 1.0f;
                     }
                 }
             }
@@ -451,6 +492,9 @@ namespace ACE.Server.Entity
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
+                if (playerAttacker != null)
+                    defender.ClearPerfectBlockCrit(playerAttacker.Guid);
+
                 ArmorFlatDR = SkillFormula.CalcArmorFlatDR(armorFlatAL);
 
                 if (ArmorFlatDR > 0.0f && CombatType == CombatType.Melee && AttackType.IsMultiStrike())
@@ -493,52 +537,8 @@ namespace ACE.Server.Entity
                 DamageResistanceRatingMod = Creature.AdditiveCombine(DamageResistanceRatingMod, PkDamageResistanceMod);
             }
 
-            // get shield modifier
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                var shield = defender.GetEquippedShield();
-                if (shield != null && attacker != defender)
-                {
-                    EffectiveBlockSkill = defender.GetEffectiveShieldSkill(CombatType);
-                    BlockChance = Creature.GetBlockChance(shield, defender, EffectiveAttackSkill, EffectiveBlockSkill, pkBattle);
-                    if (BlockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
-                    {
-                        Blocked = true;
-
-                        var shieldSkill = defender.GetShieldSkill();
-                        PerfectBlockChance = WorldObject.GetWeaponCriticalChance(shield, defender, shieldSkill, attacker, pkBattle);
-                        if (PerfectBlockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
-                        {
-                            IsPerfectBlock = true;
-                            if (Weapon != null)
-                            {
-                                if(Weapon.HasImbuedEffect(ImbuedEffectType.IgnoreAllArmor))
-                                    ShieldMod = 1.0f;
-                                else
-                                    ShieldMod = attacker.GetIgnoreShieldMod(Attacker, Weapon, pkBattle);
-                            }
-                            else
-                                ShieldMod = 0.0f;
-
-                            if (playerAttacker == null && playerDefender != null && CombatType == CombatType.Melee)
-                                AttackerStunned = true;
-                        }
-                        else
-                            ShieldMod = defender.GetShieldMod(attacker, DamageType, Weapon, pkBattle);
-                    }
-                    else
-                    {
-                        Blocked = false;
-                        ShieldMod = defender.GetShieldMod(attacker, DamageType, Weapon, pkBattle, 0.1f);
-                    }
-                }
-                else
-                {
-                    Blocked = false;
-                    ShieldMod = 1.0f;
-                }
-            }
-            else
+            // get shield modifier (CustomDM resolves shield block before the critical check)
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                 ShieldMod = defender.GetShieldMod(attacker, DamageType, Weapon, pkBattle);
 
             var damageBeforeShieldMod = DamageBeforeMitigation * ArmorMod * ResistanceMod * DamageResistanceRatingMod;

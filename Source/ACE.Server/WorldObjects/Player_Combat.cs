@@ -586,6 +586,24 @@ namespace ACE.Server.WorldObjects
             return TakeDamage(source, damageEvent.DamageType, damageEvent.Damage, damageEvent.BodyPart, damageEvent.IsCritical, damageEvent.AttackConditions, damageEvent.Blocked, (int)Math.Floor(damageEvent.DamageBlocked), damageEvent.IsPerfectBlock, damageEvent.AttackerStunned);
         }
 
+        public void ConsumeCombatStamina(int points)
+        {
+            if (points <= 0)
+                return;
+
+            var enduranceBase = (int)Endurance.Base;
+            var noStaminaUseChance = (enduranceBase * enduranceBase * 0.000005f) + (enduranceBase * 0.00124f) - 0.07f;
+            noStaminaUseChance = Math.Clamp(noStaminaUseChance, 0.0f, 0.75f);
+
+            var spent = 0;
+            for (var i = 0; i < points; i++)
+                if (noStaminaUseChance <= ThreadSafeRandom.Next(0.0f, 1.0f))
+                    spent++;
+
+            if (spent > 0)
+                UpdateVitalDelta(Stamina, -spent);
+        }
+
         /// <summary>
         /// Applies damages to a player from a physical damage source
         /// </summary>
@@ -639,15 +657,8 @@ namespace ACE.Server.WorldObjects
 
                 if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                     UpdateVitalDelta(Stamina, -1);
-                else
-                {
-                    var enduranceBase = (int)Endurance.Base;
-                    var noStaminaUseChance = (enduranceBase * enduranceBase * 0.000005f) + (enduranceBase * 0.00124f) - 0.07f;
-                    noStaminaUseChance = Math.Clamp(noStaminaUseChance, 0.0f, 0.75f);
-
-                    if (noStaminaUseChance <= ThreadSafeRandom.Next(0.0f, 1.0f))
-                        UpdateVitalDelta(Stamina, -1);
-                }
+                else if (!perfectblock)
+                    ConsumeCombatStamina(blocked ? SkillFormula.GetShieldBlockStaminaCost(GetEquippedShield()?.ArmorCategory) : 1);
             }
 
             //if (Fellowship != null)
@@ -670,7 +681,7 @@ namespace ACE.Server.WorldObjects
             if (creatureAttacker != null)
             {
                 if (sourceStunned)
-                    creatureAttacker.StunFor(5);
+                    creatureAttacker.StunFor(5, Guid);
 
                 // send network messages
                 if (!SquelchManager.Squelches.Contains(source, ChatMessageType.CombatEnemy) && this != creatureAttacker)

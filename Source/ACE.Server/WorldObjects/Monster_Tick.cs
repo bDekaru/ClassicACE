@@ -289,7 +289,10 @@ namespace ACE.Server.WorldObjects
                     interruptTick = true;
                 }
                 else
+                {
                     StunnedUntilTimestamp = 0;
+                    PerfectBlockStunnedBy = ACE.Entity.ObjectGuid.Invalid;
+                }
             }
 
             if (IsMesmerized)
@@ -363,13 +366,28 @@ namespace ACE.Server.WorldObjects
         private double StunnedUntilTimestamp;
         private double NextStunEffectTimestamp;
         private static double StunEffectFrequency = 0.5;
+        private ACE.Entity.ObjectGuid PerfectBlockStunnedBy = ACE.Entity.ObjectGuid.Invalid;
 
-        public void StunFor(double seconds)
+        public void StunFor(double seconds, ACE.Entity.ObjectGuid? perfectBlockBy = null)
         {
             StopCurrentActivity(true);
 
             StunnedUntilTimestamp = Time.GetFutureUnixTime(seconds);
             NextStunEffectTimestamp = 0;
+
+            if (perfectBlockBy.HasValue)
+                PerfectBlockStunnedBy = perfectBlockBy.Value;
+        }
+
+        public bool HasPerfectBlockCrit(ACE.Entity.ObjectGuid attackerGuid)
+        {
+            return PerfectBlockStunnedBy == attackerGuid && StunnedUntilTimestamp >= Time.GetUnixTime();
+        }
+
+        public void ClearPerfectBlockCrit(ACE.Entity.ObjectGuid attackerGuid)
+        {
+            if (PerfectBlockStunnedBy == attackerGuid)
+                PerfectBlockStunnedBy = ACE.Entity.ObjectGuid.Invalid;
         }
 
         private double NextSnareEffectTimestamp;

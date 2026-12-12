@@ -64,11 +64,44 @@ namespace ACE.Server.Tests
         [DataRow("ArmorLevel.CustomDM.light_armor_level.txt")]
         [DataRow("ArmorLevel.CustomDM.medium_armor_level.txt")]
         [DataRow("ArmorLevel.CustomDM.heavy_armor_level.txt")]
+        [DataRow("ArmorLevel.CustomDM.shield_level.txt")]
+        [DataRow("ArmorLevel.CustomDM.covenant_shield_level.txt")]
         public void CustomDMArmorMutationScriptsLoad(string scriptName)
         {
             var filter = MutationCache.GetMutation(scriptName);
             Assert.IsNotNull(filter, $"Failed to load mutation script {scriptName}");
             Assert.IsTrue(filter.Mutations.Count >= 7, $"Expected at least 7 mutation blocks in {scriptName}");
+        }
+
+        [TestMethod]
+        public void ShieldCategoryTraitsMatchSpec()
+        {
+            Assert.AreEqual(180.0f, SkillFormula.GetShieldBlockArc(ArmorCategory.Light));
+            Assert.AreEqual(180.0f, SkillFormula.GetShieldBlockArc(ArmorCategory.Medium));
+            Assert.AreEqual(240.0f, SkillFormula.GetShieldBlockArc(ArmorCategory.Heavy));
+
+            Assert.AreEqual(0.07f, SkillFormula.GetShieldPerfectBlockBonus(ArmorCategory.Light), 0.0001f);
+            Assert.AreEqual(0.0f, SkillFormula.GetShieldPerfectBlockBonus(ArmorCategory.Medium));
+            Assert.AreEqual(0.0f, SkillFormula.GetShieldPerfectBlockBonus(ArmorCategory.Heavy));
+
+            Assert.AreEqual(0.25f, SkillFormula.GetShieldSpellBlockMod(ArmorCategory.Light), 0.0001f);
+            Assert.AreEqual(0.50f, SkillFormula.GetShieldSpellBlockMod(ArmorCategory.Medium), 0.0001f);
+            Assert.AreEqual(0.35f, SkillFormula.GetShieldSpellBlockMod(ArmorCategory.Heavy), 0.0001f);
+
+            Assert.AreEqual(0.10f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Light, CombatType.Melee), 0.0001f);
+            Assert.AreEqual(0.20f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Medium, CombatType.Melee), 0.0001f);
+            Assert.AreEqual(0.35f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Heavy, CombatType.Melee), 0.0001f);
+            Assert.AreEqual(0.025f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Light, CombatType.Magic), 0.0001f);
+            Assert.AreEqual(0.10f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Medium, CombatType.Magic), 0.0001f);
+            Assert.AreEqual(0.1225f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Heavy, CombatType.Magic), 0.0001f);
+
+            Assert.AreEqual(1, SkillFormula.GetShieldBlockStaminaCost(ArmorCategory.Light));
+            Assert.AreEqual(2, SkillFormula.GetShieldBlockStaminaCost(ArmorCategory.Medium));
+            Assert.AreEqual(3, SkillFormula.GetShieldBlockStaminaCost(ArmorCategory.Heavy));
+
+            Assert.IsFalse(SkillFormula.ShieldNegatesBlockedCrits(ArmorCategory.Light));
+            Assert.IsFalse(SkillFormula.ShieldNegatesBlockedCrits(ArmorCategory.Medium));
+            Assert.IsTrue(SkillFormula.ShieldNegatesBlockedCrits(ArmorCategory.Heavy));
         }
     }
 }

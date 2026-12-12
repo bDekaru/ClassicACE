@@ -365,7 +365,7 @@ namespace ACE.Server.WorldObjects
                                         if (Spell.IsExtendedSpell)
                                             creatureTarget.ApplyDoT((int)(damage2.Value / 4), (int)(damage2.Value * 2), criticalSelf, CombatType.Magic, Spell.DamageType, ProjectileSource, ProjectileLauncher, sourceCreature?.GetCreatureSkill(Spell.School), Spell.NameWithMetaspellAdjectives);
                                         else
-                                            DamageTarget(player, damage2.Value, criticalSelf, critDefendedSelf, overpowerSelf, blocked, isPerfectBlock, damageBlocked);
+                                            DamageTarget(player, damage2.Value, criticalSelf, critDefendedSelf, overpowerSelf, blockedSelf, isPerfectBlockSelf, damageBlockedSelf);
 
                                         player.NextTechniqueNegativeActivationTime = currentTime + Player.TechniqueNegativeActivationInterval;
                                     }
@@ -484,10 +484,12 @@ namespace ACE.Server.WorldObjects
                 return null;
 
             var shieldMod = 1.0f;
+            WorldObject equippedShield = null;
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !Spell.IsExtendedSpell)
             {
-                var shield = target.GetEquippedShield();
-                if (shield != null && target != source)
+                equippedShield = target.GetEquippedShield();
+                var ignoreAllArmor = weapon != null && weapon.HasImbuedEffect(ImbuedEffectType.IgnoreAllArmor);
+                if (equippedShield != null && target != source && !ignoreAllArmor && (targetPlayer == null || target.GetCreatureSkill(Skill.Shield).AdvancementClass >= SkillAdvancementClass.Trained) && target.IsWithinShieldArc(source, weapon, equippedShield))
                 {
                     uint magicSkill;
                     if (sourceCreature != null)
@@ -496,33 +498,25 @@ namespace ACE.Server.WorldObjects
                         magicSkill = (uint)(source.ItemSpellcraft ?? 100);
 
                     var effectiveBlockSkill = target.GetEffectiveShieldSkill(CombatType.Magic);
-                    var blockChance = Creature.GetBlockChance(shield, target, magicSkill, effectiveBlockSkill, isPvP);
+                    var blockChance = Creature.GetBlockChance(equippedShield, target, magicSkill, effectiveBlockSkill, isPvP);
                     if (blockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
                     {
                         blocked = true;
 
                         var shieldSkill = target.GetShieldSkill();
-                        var perfectBlockChance = GetWeaponCriticalChance(shield, target, shieldSkill, sourceCreature, isPvP);
+                        var perfectBlockChance = GetWeaponCriticalChance(equippedShield, target, shieldSkill, sourceCreature, isPvP) + SkillFormula.GetShieldPerfectBlockBonus(equippedShield.ArmorCategory);
                         if (perfectBlockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
                         {
                             isPerfectBlock = true;
-                            if (weapon != null)
-                            {
-                                if (weapon.HasImbuedEffect(ImbuedEffectType.IgnoreAllArmor))
-                                    shieldMod = 1.0f;
-                                else
-                                    shieldMod = sourceCreature.GetIgnoreShieldMod(sourceCreature, weapon, isPvP);
-                            }
-                            else
-                                shieldMod = 0.0f;
+                            shieldMod = 1.0f - source.GetIgnoreShieldMod(source, weapon, isPvP);
                         }
                         else
-                            shieldMod = target.GetShieldMod(source, Spell.DamageType, weapon, isPvP, 0.25f);
+                            shieldMod = target.GetShieldMod(source, Spell.DamageType, weapon, isPvP, SkillFormula.GetShieldSpellBlockMod(equippedShield.ArmorCategory));
                     }
                     else
                     {
                         blocked = false;
-                        shieldMod = target.GetShieldMod(source, Spell.DamageType, weapon, isPvP, 0.025f);
+                        shieldMod = target.GetShieldMod(source, Spell.DamageType, weapon, isPvP, SkillFormula.GetShieldFailedBlockMod(equippedShield.ArmorCategory, CombatType.Magic));
                     }
                 }
                 else
@@ -557,6 +551,17 @@ namespace ACE.Server.WorldObjects
 
             if (source == target)
                 criticalChance = 0.0f; // Self-damage never crits.
+            else if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            {
+                if (sourcePlayer != null && Spell.MetaSpellType != ACE.Entity.Enum.SpellType.EnchantmentProjectile && target.HasPerfectBlockCrit(sourcePlayer.Guid))
+                {
+                    criticalChance = 1.0f;
+                    target.ClearPerfectBlockCrit(sourcePlayer.Guid);
+                }
+
+                if (blocked && SkillFormula.ShieldNegatesBlockedCrits(equippedShield?.ArmorCategory))
+                    criticalChance = 0.0f;
+            }
 
             if (ThreadSafeRandom.Next(0.0f, 1.0f) < criticalChance)
             {
@@ -825,23 +830,8 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public static float GetShieldMod(WorldObject source, Creature target, WorldObject shield)
         {
-            bool bypassShieldAngleCheck = false;
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                var techniqueTrinket = target.GetEquippedTrinket();
-                if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Defensive)
-                    bypassShieldAngleCheck = true; // Shields cover all angles while using the Defensive technique.
-            }
-
-            if (!bypassShieldAngleCheck)
-            {
-                // is spell projectile in front of creature target,
-                // within shield effectiveness area?
-                var effectiveAngle = 180.0f;
-                var angle = target.GetAngle(source);
-                if (Math.Abs(angle) > effectiveAngle / 2.0f)
-                    return 1.0f;
-            }
+            if (!target.IsWithinShieldArc(source, null, shield))
+                return 1.0f;
 
             if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
             {
@@ -1017,6 +1007,9 @@ namespace ACE.Server.WorldObjects
                 //if (targetPlayer != null && targetPlayer.Fellowship != null)
                     //targetPlayer.Fellowship.OnVitalUpdate(targetPlayer);
             }
+
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && targetPlayer != null && targetPlayer.CombatMode != CombatMode.NonCombat && blocked && !isPerfectBlock)
+                targetPlayer.ConsumeCombatStamina(SkillFormula.GetShieldBlockStaminaCost(targetPlayer.GetEquippedShield()?.ArmorCategory));
 
             amount = (uint)Math.Round(damage);    // full amount for debugging
 
