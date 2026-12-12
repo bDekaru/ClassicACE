@@ -663,6 +663,12 @@ namespace ACE.Server.WorldObjects
                 if (sourcePlayer != null)
                 {
                     var magicSkill = sourcePlayer.GetCreatureSkill(Spell.School).Current;
+                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && FromProc && weapon?.WeaponSkill == Skill.UnarmedCombat)
+                    {
+                        var unarmedSkill = (uint)(sourcePlayer.GetCreatureSkill(Skill.UnarmedCombat).Current * 0.85f);
+                        var schoolSkill = sourcePlayer.GetCreatureSkill(Spell.School);
+                        magicSkill = schoolSkill.AdvancementClass >= SkillAdvancementClass.Trained ? Math.Max(schoolSkill.Current, unarmedSkill) : unarmedSkill;
+                    }
 
                     if (magicSkill > Spell.Power)
                     {
@@ -710,7 +716,8 @@ namespace ACE.Server.WorldObjects
                     baseDamage = (int)(baseDamage * dmgScale);
                     critDamageBonus = critDamageBonus * dmgScale;
 
-                    skillBonus *= 2;
+                    if (weapon?.WeaponSkill != Skill.UnarmedCombat || sourcePlayer.GetCreatureSkill(Spell.School).AdvancementClass >= SkillAdvancementClass.Trained)
+                        skillBonus *= 2;
                 }
 
                 finalDamage = baseDamage + critDamageBonus + skillBonus;

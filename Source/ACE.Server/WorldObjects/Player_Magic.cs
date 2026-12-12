@@ -509,9 +509,6 @@ namespace ACE.Server.WorldObjects
                     difficulty += 25;
             }
 
-            if (MagicState.IsCombatCasting)
-                difficulty += 10; // Combat casting is a bit more difficult than regular casting.
-
             var castingPreCheckStatus = CastingPreCheckStatus.CastFailed;
 
             if (magicSkill > 0 && magicSkill >= (int)difficulty - 50)
@@ -1089,6 +1086,8 @@ namespace ACE.Server.WorldObjects
             LastSuccessCast_Time = Time.GetUnixTime();
 
             var caster = GetEquippedWand();
+            if (caster == null && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && MagicState.IsCombatCasting)
+                caster = GetEquippedMeleeWeapon();
 
             var itemCaster = isWeaponSpell ? caster : null;
 

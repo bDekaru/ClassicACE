@@ -550,7 +550,8 @@ namespace ACE.Server.WorldObjects
 
             Entity.CreatureAttribute attribute;
             if (ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                attribute = isBow || weapon?.WeaponSkill == Skill.Dagger || weapon?.WeaponSkill == Skill.Spear || weapon?.WeaponSkill == Skill.Staff ? Coordination : Strength;
+                attribute = isBow || weapon?.WeaponSkill == Skill.Dagger || weapon?.WeaponSkill == Skill.Spear || weapon?.WeaponSkill == Skill.Staff ? Coordination
+                    : IsHumanoid && GetCurrentWeaponSkill() == Skill.UnarmedCombat ? Focus : Strength;
             else if (ConfigManager.Config.Server.WorldRuleset <= Common.Ruleset.Infiltration)
                 attribute = isBow || weapon?.WeaponSkill == Skill.Dagger ? Coordination : Strength;
             else
@@ -570,10 +571,7 @@ namespace ACE.Server.WorldObjects
             {
                 var skill = GetCreatureSkill(Skill.UnarmedCombat).Current;
 
-                if (ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                    return (int)skill / 10;
-                else
-                    return (int)skill / 20;
+                return (int)skill / 20;
             }
             else
                 return 0;

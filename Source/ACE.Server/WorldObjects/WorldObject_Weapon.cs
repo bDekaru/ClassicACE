@@ -1587,15 +1587,26 @@ namespace ACE.Server.WorldObjects
                 var skill = creatureAttacker.GetCreatureSkill(Skill.UnarmedCombat);
                 if (skill.AdvancementClass >= SkillAdvancementClass.Trained)
                 {
+                    var effectiveSkill = skill.Current;
+                    var warMagic = creatureAttacker.GetCreatureSkill(Skill.WarMagic);
+                    if (warMagic.AdvancementClass == SkillAdvancementClass.Specialized)
+                        effectiveSkill += 50;
+                    else if (warMagic.AdvancementClass == SkillAdvancementClass.Trained)
+                        effectiveSkill += 30;
+
                     int spellLevel;
-                    if (skill.Current < 200)
+                    if (effectiveSkill < 150)
                         spellLevel = 1;
-                    else if (skill.Current < 300)
+                    else if (effectiveSkill < 225)
                         spellLevel = 2;
-                    else if (skill.Current < 400)
+                    else if (effectiveSkill < 300)
                         spellLevel = 3;
-                    else
+                    else if (effectiveSkill < 360)
                         spellLevel = 4;
+                    else if (effectiveSkill < 420)
+                        spellLevel = 5;
+                    else
+                        spellLevel = 6;
 
                     switch (creatureAttacker.GetDamageType(false, CombatType.Melee))
                     {
@@ -1640,7 +1651,9 @@ namespace ACE.Server.WorldObjects
 
             if (creatureAttacker != null)
             {
-                NextInnateProcAttemptTime = currentTime + InnateProcAttemptInterval;
+                var procInterval = WeaponSkill == Skill.UnarmedCombat && creatureAttacker.GetCreatureSkill(Skill.WarMagic).AdvancementClass >= SkillAdvancementClass.Trained
+                    ? 5 : InnateProcAttemptInterval;
+                NextInnateProcAttemptTime = currentTime + procInterval;
 
                 if (WeaponSkill == Skill.UnarmedCombat)
                 {

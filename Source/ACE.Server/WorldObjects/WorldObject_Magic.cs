@@ -156,9 +156,10 @@ namespace ACE.Server.WorldObjects
 
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && caster.Wielder is Creature wielder)
                 {
-                    var weaponSkill = caster.WeaponSkill == Skill.None ? 0 : wielder.GetCreatureSkill(ConvertToMoASkill(caster.WeaponSkill)).Current;
-                    if (caster.WeaponSkill == Skill.Axe || caster.WeaponSkill == Skill.Staff || caster.WeaponSkill == Skill.Dagger || caster.WeaponSkill == Skill.Sword || caster.WeaponSkill == Skill.UnarmedCombat)
-                        weaponSkill = (uint)(weaponSkill * 0.75f); // Convert skill value to match lower value from magic school formulas.
+                    var skill = ConvertToMoASkill(caster.WeaponSkill);
+                    var weaponSkill = skill == Skill.None ? 0 : wielder.GetCreatureSkill(skill).Current;
+                    if (skill == Skill.Axe || skill == Skill.Spear || skill == Skill.Dagger || skill == Skill.Sword || skill == Skill.UnarmedCombat)
+                        weaponSkill = (uint)(weaponSkill * 0.85f); // Convert skill value to match lower value from magic school formulas.
 
                     var schoolSkill = wielder.GetCreatureSkill(spell.School).Current;
 

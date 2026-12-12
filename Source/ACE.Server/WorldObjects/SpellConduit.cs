@@ -27,6 +27,41 @@ namespace ACE.Server.WorldObjects
 
         private void SetEphemeralValues()
         {
+            if (SpellDID.HasValue)
+            {
+                var spell = new Spell(SpellDID.Value);
+                if (!spell.NotFound)
+                    ApplyCooldown(spell);
+            }
+        }
+
+        private void ApplyCooldown(Spell spell)
+        {
+            if (spell.IsMetaspell)
+            {
+                CooldownId = null;
+                CooldownDuration = null;
+                return;
+            }
+
+            CooldownId = spell.School switch
+            {
+                MagicSchool.LifeMagic => 223,
+                MagicSchool.VoidMagic => 224,
+                _ => 222,
+            };
+
+            CooldownDuration = spell.Level switch
+            {
+                1 => 4.0f,
+                2 => 5.0f,
+                3 => 6.0f,
+                4 => 7.0f,
+                5 => 8.0f,
+                6 => 9.0f,
+                7 => 11.0f,
+                _ => 13.0f,
+            };
         }
 
         public override void ActOnUse(WorldObject activator)
@@ -84,7 +119,7 @@ namespace ACE.Server.WorldObjects
             LongDesc = null;
             SpellDID = spell.Id;
             IconId = spell.IconID;
-            CooldownId = 222;
+            ApplyCooldown(spell);
             if (spell.IsSelfTargeted)
                 IconOverlayId = 0x060013F3;
             switch(spellLevel)
@@ -92,31 +127,24 @@ namespace ACE.Server.WorldObjects
                 default:
                 case 1:
                     IconUnderlayId = 0x060013F4;
-                    CooldownDuration = 5.0f;
                     break;
                 case 2:
                     IconUnderlayId = 0x060013F5;
-                    CooldownDuration = 6.25f;
                     break;
                 case 3:
                     IconUnderlayId = 0x060013F6;
-                    CooldownDuration = 7.81f;
                     break;
                 case 4:
                     IconUnderlayId = 0x060013F7;
-                    CooldownDuration = 9.76f;
                     break;
                 case 5:
                     IconUnderlayId = 0x060013F8;
-                    CooldownDuration = 12.20f;
                     break;
                 case 6:
                     IconUnderlayId = 0x060013F9;
-                    CooldownDuration = 15.25f;
                     break;
                 case 7:
                     IconUnderlayId = 0x06001F63;
-                    CooldownDuration = 19.07f;
                     break;
             }
             player.Session.Network.EnqueueSend(new GameMessageUpdateObject(this));

@@ -16,6 +16,7 @@ namespace ACE.Server.WorldObjects
         public const float BowMod = 0.008f;
 
         public const float UnarmedMod = 0.004f; // Infiltration Ruleset: Unarmed combat gets str scaling but with the lower factor as a test to see if this is closer to retail values.
+        public const float CustomDMUnarmedMod = 0.0045f;
 
         public const float ArmorMod = 200.0f / 3.0f;
         public const float CustomDMArmorMod = 40.0f;
@@ -48,7 +49,9 @@ namespace ACE.Server.WorldObjects
                     factor = BowMod;
                     break;
                 case ACE.Entity.Enum.Skill.UnarmedCombat:
-                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.Infiltration)
+                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                        factor = CustomDMUnarmedMod;
+                    else if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.Infiltration)
                         factor = UnarmedMod;
                     break;
                 default:
