@@ -294,6 +294,9 @@ namespace ACE.Server.Entity
                     }
                 }
 
+                if (attackerTechniqueId == TacticAndTechniqueType.Cleave && CombatType == CombatType.Melee)
+                    extraDamageMod -= 0.15f;
+
                 if (playerAttacker.AttackHeight == AttackHeight.High) // High height attacks give players an extra 10% damage bonus.
                     extraDamageMod += 0.10f;
             }
@@ -349,10 +352,7 @@ namespace ACE.Server.Entity
                             if (attacker != defender && playerAttacker.NextTechniqueNegativeActivationTime <= currentTime && chance > ThreadSafeRandom.Next(0.0f, 1.0f))
                             {
                                 // Chance of inflicting self damage while using the Opportunist technique.
-                                var modifiedInterval = Player.TechniqueNegativeActivationInterval;
-                                if (Weapon != null && Weapon.IsTwoHanded)
-                                    modifiedInterval /= 2;
-                                playerAttacker.NextTechniqueNegativeActivationTime = currentTime + modifiedInterval;
+                                playerAttacker.NextTechniqueNegativeActivationTime = currentTime + Player.TechniqueNegativeActivationInterval;
                                 playerAttacker.DamageTarget(playerAttacker, damageSource);
                             }
                         }

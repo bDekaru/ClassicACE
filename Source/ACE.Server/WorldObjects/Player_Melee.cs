@@ -429,7 +429,7 @@ namespace ACE.Server.WorldObjects
                         targetProc = true;
                     }
 
-                    if (weapon != null && weapon.IsCleaving)
+                    if (GetCleaveTargets(weapon) > 0)
                     {
                         var cleave = GetCleaveTarget(creature, weapon);
 

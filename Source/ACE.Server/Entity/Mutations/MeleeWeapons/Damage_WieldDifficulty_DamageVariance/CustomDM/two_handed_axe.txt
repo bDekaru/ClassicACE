@@ -2,14 +2,29 @@ two_handed_axe Mutation #1:
 
 Tier Chances: 1, 0, 0, 0, 0, 0
 
-    - Chance: 61%:
+    - Chance: 37.1%:
         Damage += 0
 
-    - Chance: 19%:
+    - Chance: 22%:
         Damage += 2
 
-    - Chance: 20%:
-        Damage += 2
+    - Chance: 11%:
+        Damage += 4
+
+    - Chance: 6.4%:
+        Damage += 6
+
+    - Chance: 4.5%:
+        Damage += 8
+
+    - Chance: 14%:
+        Damage += 6
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 140
+
+    - Chance: 5%:
+        Damage += 8
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 140
@@ -18,20 +33,38 @@ two_handed_axe Mutation #2:
 
 Tier Chances: 0, 1, 0, 0, 0, 0
 
-    - Chance: 75%:
-        Damage += 2
+    - Chance: 57%:
+        Damage += 6
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 140
 
-    - Chance: 19%:
-        Damage += 4
+    - Chance: 18%:
+        Damage += 8
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 140
+
+    - Chance: 13%:
+        Damage += 10
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
 
-    - Chance: 6%:
-        Damage += 6
+    - Chance: 6.7%:
+        Damage += 16
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 195
+
+    - Chance: 3.3%:
+        Damage += 14
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 195
+
+    - Chance: 2%:
+        Damage += 16
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
@@ -40,20 +73,38 @@ two_handed_axe Mutation #3:
 
 Tier Chances: 0, 0, 1, 0, 0, 0
 
+    - Chance: 4.2%:
+        Damage += 10
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 195
+
+    - Chance: 6.8%:
+        Damage += 12
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 195
+
     - Chance: 13%:
-        Damage += 4
+        Damage += 14
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
 
-    - Chance: 37%:
-        Damage += 6
+    - Chance: 26%:
+        Damage += 16
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
 
-    - Chance: 50%:
-        Damage += 8
+    - Chance: 38%:
+        Damage += 18
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 275
+
+    - Chance: 12%:
+        Damage += 20
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 275
@@ -62,14 +113,26 @@ two_handed_axe Mutation #4:
 
 Tier Chances: 0, 0, 0, 1, 0, 0
 
-    - Chance: 50%:
-        Damage += 8
+    - Chance: 37%:
+        Damage += 18
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 275
 
-    - Chance: 50%:
-        Damage += 10
+    - Chance: 12%:
+        Damage += 20
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 275
+
+    - Chance: 38%:
+        Damage += 22
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 345
+
+    - Chance: 13%:
+        Damage += 24
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
@@ -78,14 +141,26 @@ two_handed_axe Mutation #5:
 
 Tier Chances: 0, 0, 0, 0, 1, 0
 
-    - Chance: 50%:
-        Damage += 10
+    - Chance: 38%:
+        Damage += 22
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
 
-    - Chance: 50%:
-        Damage += 12
+    - Chance: 12%:
+        Damage += 24
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 345
+
+    - Chance: 37%:
+        Damage += 26
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 390
+
+    - Chance: 13%:
+        Damage += 28
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 390
@@ -94,20 +169,38 @@ two_handed_axe Mutation #6:
 
 Tier Chances: 0, 0, 0, 0, 0, 1
 
-    - Chance: 34%:
-        Damage += 12
+    - Chance: 25%:
+        Damage += 26
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 390
 
-    - Chance: 33%:
-        Damage += 14
+    - Chance: 8.5%:
+        Damage += 28
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 390
+
+    - Chance: 24.1%:
+        Damage += 30
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 420
 
-    - Chance: 33%:
-        Damage += 16
+    - Chance: 8.2%:
+        Damage += 32
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 420
+
+    - Chance: 25%:
+        Damage += 34
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 430
+
+    - Chance: 9.2%:
+        Damage += 36
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 430

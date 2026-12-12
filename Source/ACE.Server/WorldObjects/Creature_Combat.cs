@@ -1960,6 +1960,13 @@ namespace ACE.Server.WorldObjects
 
             var staminaCost = Math.Max(baseCost * staminaMod, 1);
 
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && CombatMode == CombatMode.Melee)
+            {
+                var techniqueTrinket = GetEquippedTrinket();
+                if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Cleave)
+                    staminaCost *= 1.5f;
+            }
+
             //Console.WriteLine($"GetAttackStamina({powerAccuracy}) - burden: {burden}, baseCost: {baseCost}, staminaMod: {staminaMod}, staminaCost: {staminaCost}");
 
             return (int)Math.Round(staminaCost);

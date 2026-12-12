@@ -106,6 +106,20 @@ namespace ACE.Server.WorldObjects
 
         public const float CleaveCylRange = 2.0f;
 
+        public int GetCleaveTargets(WorldObject weapon)
+        {
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            {
+                var techniqueTrinket = GetEquippedTrinket();
+                if (techniqueTrinket == null || techniqueTrinket.TacticAndTechniqueId != (int)TacticAndTechniqueType.Cleave)
+                    return 0;
+
+                return weapon != null && weapon.IsTwoHanded ? 2 : 1;
+            }
+
+            return weapon != null && weapon.IsCleaving ? weapon.CleaveTargets : 0;
+        }
+
         /// <summary>
         /// Performs a cleaving attack for two-handed weapons
         /// </summary>
@@ -114,14 +128,15 @@ namespace ACE.Server.WorldObjects
         {
             var player = this as Player;
 
-            if (!weapon.IsCleaving) return null;
+            var totalCleaves = GetCleaveTargets(weapon);
+            if (totalCleaves <= 0)
+                return null;
 
             // sort visible objects by ascending distance
             var visible = PhysicsObj.ObjMaint.GetVisibleObjectsValuesWhere(o => o.WeenieObj.WorldObject != null);
             visible.Sort(DistanceComparator);
 
             var cleaveTargets = new List<Creature>();
-            var totalCleaves = weapon.CleaveTargets;
 
             foreach (var obj in visible)
             {
