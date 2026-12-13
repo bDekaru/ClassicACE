@@ -1575,7 +1575,7 @@ namespace ACE.Server.WorldObjects
                 return false;
 
             if (itemToEquip.IsTwoHanded || // Two-handed weapons always require removing offhand
-               (offhand.IsShield && offhand.Mass > 140 && (itemToEquip.IsCaster || itemToEquip.IsAmmoLauncher)) || // For missile/caster weapons, only remove heavy shields (mass > 140)
+               (offhand.IsShield && offhand.ArmorCategory != ACE.Entity.Enum.ArmorCategory.Light && (itemToEquip.IsCaster || itemToEquip.IsAmmoLauncher)) || // For missile/caster weapons, only keep light shields
                (!offhand.IsShield && (itemToEquip.IsCaster || itemToEquip.IsAmmoLauncher)) || // For non-shield offhands, remove if equipping missile/caster
                (itemToEquip.IsThrownWeapon && !offhand.IsShield)) // For thrown weapons, remove anything but shields
                 return true;
@@ -2139,7 +2139,7 @@ namespace ACE.Server.WorldObjects
                             {
                                 if (mainhand.IsCaster || mainhand.IsAmmoLauncher)
                                 {
-                                    if (item.Mass > 140)
+                                    if (!item.IsShield || item.ArmorCategory != ACE.Entity.Enum.ArmorCategory.Light)
                                         return false;
                                 }
                                 else if (mainhand.IsTwoHanded)
@@ -2163,7 +2163,7 @@ namespace ACE.Server.WorldObjects
                         {
                             // Only light shields allowed in the offhand for ammo launchers (bows, atlatls)
                             // Thrown weapons (ie. phials) can have a shield
-                            if (offhand != null && item.IsAmmoLauncher && (offhand.CombatUse != ACE.Entity.Enum.CombatUse.Shield || offhand.Mass > 140))
+                            if (offhand != null && item.IsAmmoLauncher && (offhand.CombatUse != ACE.Entity.Enum.CombatUse.Shield || offhand.ArmorCategory != ACE.Entity.Enum.ArmorCategory.Light))
                                 return false;
                         }
                         else
@@ -2244,7 +2244,7 @@ namespace ACE.Server.WorldObjects
                             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                             {
                                 // Only light shields allowed in the offhand
-                                if (offhand != null && (offhand.CombatUse != ACE.Entity.Enum.CombatUse.Shield || offhand.Mass > 140))
+                                if (offhand != null && (offhand.CombatUse != ACE.Entity.Enum.CombatUse.Shield || offhand.ArmorCategory != ACE.Entity.Enum.ArmorCategory.Light))
                                     return false;
                             }
                             else
@@ -2295,7 +2295,7 @@ namespace ACE.Server.WorldObjects
                             {
                                 if (mainhand.IsCaster || mainhand.IsAmmoLauncher)
                                 {
-                                    if (offhand.Mass > 140)
+                                    if (!offhand.IsShield || offhand.ArmorCategory != ACE.Entity.Enum.ArmorCategory.Light)
                                     {
                                         log.LogWarning($"'{Name}' is illegally wielding '{mainhand.Name}' ({mainhand.Guid}) and {offhand.Name}' ({offhand.Guid})");
                                         return false;
