@@ -363,7 +363,7 @@ namespace ACE.Server.WorldObjects
                                     if (damage2 != null)
                                     {
                                         if (Spell.IsExtendedSpell)
-                                            creatureTarget.ApplyDoT((int)(damage2.Value / 4), (int)(damage2.Value * 2), criticalSelf, CombatType.Magic, Spell.DamageType, ProjectileSource, ProjectileLauncher, sourceCreature?.GetCreatureSkill(Spell.School), Spell.NameWithMetaspellAdjectives);
+                                            player.ApplyDoT((int)(damage2.Value / 4), (int)(damage2.Value * 2), criticalSelf, CombatType.Magic, Spell.DamageType, ProjectileSource, ProjectileLauncher, sourceCreature?.GetCreatureSkill(Spell.School), Spell.NameWithMetaspellAdjectives);
                                         else
                                             DamageTarget(player, damage2.Value, criticalSelf, critDefendedSelf, overpowerSelf, blockedSelf, isPerfectBlockSelf, damageBlockedSelf);
 
