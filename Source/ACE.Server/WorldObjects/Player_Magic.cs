@@ -515,6 +515,13 @@ namespace ACE.Server.WorldObjects
             {
                 var chance = SkillCheck.GetMagicSkillChance((int)magicSkill, (int)difficulty);
 
+                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !isWeaponSpell)
+                {
+                    var wand = GetEquippedWand();
+                    if (wand != null && wand.ActiveCasterEffect == CasterEffect.LowerFizzleChance && wand.MatchesCasterEffectSpell(spell))
+                        chance = Math.Min(1.0, chance * WorldObject.CasterEffectLowerFizzleMod);
+                }
+
                 var rng = ThreadSafeRandom.Next(0.0f, 1.0f);
                 if (chance > rng)
                     castingPreCheckStatus = CastingPreCheckStatus.Success;
@@ -888,7 +895,42 @@ namespace ACE.Server.WorldObjects
                 case CastingPreCheckStatus.Success:
 
                     if (!spell.IsFellowshipSpell)
+                    {
+                        if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !isWeaponSpell && caster != null)
+                        {
+                            var casterEffect = caster.ActiveCasterEffect;
+                            if (casterEffect == CasterEffect.ExtraSpellIntensity && caster.MatchesCasterEffectSpell(spell))
+                                spell.IntensityMod = WorldObject.CasterEffectIntensityMod;
+                            else if (caster.NextCasterEffectTriggerTime <= Time.GetUnixTime() && caster.CanTriggerCasterEffectProc(spell, target, out var procLevel1SpellId, out var procOnSelf))
+                            {
+                                var now = Time.GetUnixTime();
+                                if (ThreadSafeRandom.Next(0.0f, 1.0f) < (caster.CasterEffectTriggerChance ?? WorldObject.CasterEffectExtraSpellChance))
+                                {
+                                    caster.NextCasterEffectTriggerTime = now + WorldObject.CasterEffectTriggerInterval;
+                                    var procLevel = Math.Max(1, (int)spell.Level - 1);
+                                    var procSpellId = SpellLevelProgression.GetSpellAtLevel(procLevel1SpellId, procLevel, true);
+                                    if (procSpellId != SpellId.Undef)
+                                    {
+                                        var procSpell = new Spell(procSpellId) { IsCasterEffectProc = true };
+                                        var procTarget = procOnSelf ? this : target;
+                                        var extraSpellChain = new ActionChain();
+                                        extraSpellChain.AddDelaySeconds(0.3);
+                                        extraSpellChain.AddAction(this, () =>
+                                        {
+                                            if (IsDead || IsDestroyed || procTarget == null || procTarget.IsDestroyed || (procTarget is Creature procCreature && procCreature.IsDead))
+                                                return;
+                                            if (procTarget != this && CheckPKStatusVsTarget(procTarget, procSpell) != null)
+                                                return;
+                                            CreatePlayerSpell(procTarget, procSpell, false);
+                                        });
+                                        extraSpellChain.EnqueueChain();
+                                    }
+                                }
+                            }
+                        }
+
                         CreatePlayerSpell(target, spell, isWeaponSpell);
+                    }
                     else
                     {
                         var fellows = GetFellowshipTargets();
@@ -1095,7 +1137,7 @@ namespace ACE.Server.WorldObjects
             if (spell.MetaSpellType == SpellType.Dispel && !VerifyDispelPKStatus(this, target))
                 return;
 
-            if (SpellConduitToAttune != null && !isWeaponSpell)
+            if (SpellConduitToAttune != null && !isWeaponSpell && !spell.IsCasterEffectProc)
                 SpellConduitToAttune.AttuneSpell(this, spell);
 
             switch (spell.School)
@@ -1165,7 +1207,7 @@ namespace ACE.Server.WorldObjects
                                 Proficiency.OnSuccessUse(this, GetCreatureSkill(spell.School), targetCreature.GetCreatureSkill(Skill.MagicDefense).Current);
 
                             // handle target procs
-                            if (targetCreature != null && targetCreature != this)
+                            if (targetCreature != null && targetCreature != this && !spell.IsCasterEffectProc)
                                 TryProcEquippedItems(this, targetCreature, false, caster);
 
                             if (targetPlayer != null)

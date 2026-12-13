@@ -126,5 +126,10 @@ namespace ACE.Server.Factories.Tables
                     return 0.02f;
             }
         }
+
+        public static float GetCasterEffectChanceForTier(int tier)
+        {
+            return 0.06f;
+        }
     }
 }

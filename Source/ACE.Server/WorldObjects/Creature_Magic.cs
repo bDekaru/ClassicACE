@@ -40,26 +40,33 @@ namespace ACE.Server.WorldObjects
 
             var manaConversion = caster.GetCreatureSkill(Skill.ManaConversion);
 
+            uint manaCost;
             if (manaConversion.AdvancementClass < SkillAdvancementClass.Trained || spell.Flags.HasFlag(SpellFlags.IgnoresManaConversion))
-                return baseCost;
-
-            uint difficulty;
-            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
-                difficulty = spell.PowerMod;   // modified power difficulty
+                manaCost = baseCost;
             else
-                difficulty = spell.Level * 25;
-
-            var robeManaConversionMod = 0.0;
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                var robe = EquippedObjects.Values.FirstOrDefault(e => e.CurrentWieldedLocation == EquipMask.Armor);
-                if (robe != null)
-                    robeManaConversionMod = robe.ManaConversionMod ?? 0;
+                uint difficulty;
+                if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
+                    difficulty = spell.PowerMod;   // modified power difficulty
+                else
+                    difficulty = spell.Level * 25;
+
+                var robeManaConversionMod = 0.0;
+                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                {
+                    var robe = EquippedObjects.Values.FirstOrDefault(e => e.CurrentWieldedLocation == EquipMask.Armor);
+                    if (robe != null)
+                        robeManaConversionMod = robe.ManaConversionMod ?? 0;
+                }
+
+                var mana_conversion_skill = (uint)Math.Round(manaConversion.Current * (GetWeaponManaConversionModifier(caster) + robeManaConversionMod));
+
+                manaCost = GetManaCost(difficulty, baseCost, mana_conversion_skill, manaConversion.AdvancementClass);
             }
 
-            var mana_conversion_skill = (uint)Math.Round(manaConversion.Current * (GetWeaponManaConversionModifier(caster) + robeManaConversionMod));
-
-            var manaCost = GetManaCost(difficulty, baseCost, mana_conversion_skill, manaConversion.AdvancementClass);
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && castItem != null &&
+                castItem.ActiveCasterEffect == CasterEffect.LessManaUsage && castItem.MatchesCasterEffectSpell(spell))
+                manaCost = Math.Max(1u, (uint)Math.Round(manaCost * WorldObject.CasterEffectLessManaMod));
 
             return manaCost;
         }

@@ -653,8 +653,8 @@ namespace ACE.Entity.Enum.Properties
 
         // CustomDM
         TacticAndTechniqueId                     = 10000,
-        LeyLineSchool                            = 10001,
-        LeyLineEffectId                          = 10002,
+        CasterEffectSchool                       = 10001,
+        CasterEffectId                           = 10002,
         LeyLineSeed                              = 10003,
         LeyLineLastDecayTime                     = 10004,
         RecentMoneyIncome                        = 10005,

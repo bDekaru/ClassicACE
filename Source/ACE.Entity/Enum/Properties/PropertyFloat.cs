@@ -223,7 +223,7 @@ namespace ACE.Entity.Enum.Properties
         PCAPRecordeOmegaZ              = 8018,
 
         // CustomDM
-        LeyLineTriggerChance           = 10001,
+        CasterEffectTriggerChance      = 10001,
         HotspotImmunityTimestamp       = 10002,
         VendorRestockInterval          = 10006,
         VendorStockTimeToRot           = 10007,

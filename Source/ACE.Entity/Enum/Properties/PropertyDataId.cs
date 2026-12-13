@@ -102,7 +102,7 @@ namespace ACE.Entity.Enum.Properties
 
         // CustomDM
         LeyLineTriggerSpellId            = 10000,
-        LeyLineCastSpellId               = 10001
+        CasterEffectCastSpellId          = 10001
     }
 
     public static class PropertyDataIdExtensions

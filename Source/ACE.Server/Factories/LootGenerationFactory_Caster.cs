@@ -60,6 +60,8 @@ namespace ACE.Server.Factories
             if (profile.LootQualityMod >= 0 && allowSpecialProperties)
             {
                 var counter = 0;
+                if (counter < 2 && RollCasterEffect(profile, wo))
+                    counter++;
                 if (counter < 2 && RollShieldCleaving(profile, wo))
                     counter++;
                 if (counter < 2 && RollResistanceCleaving(profile, wo))

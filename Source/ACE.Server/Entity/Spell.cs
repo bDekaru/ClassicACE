@@ -177,6 +177,10 @@ namespace ACE.Server.Entity
 
                     skillMod *= alchemySkillMod;
                 }
+
+                var wand = player.GetEquippedWand();
+                if (wand != null && wand.ActiveCasterEffect == WorldObjects.CasterEffect.LowerCompBurnChanceAllSpells && wand.MatchesCasterEffectSpell(this))
+                    componentBurnChanceMod *= WorldObject.CasterEffectLowerCompBurnMod;
             }
 
             //Console.WriteLine($"TryBurnComponents.SkillMod: {skillMod}");

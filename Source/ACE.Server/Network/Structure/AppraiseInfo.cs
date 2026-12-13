@@ -758,6 +758,15 @@ namespace ACE.Server.Network.Structure
                         extraPropertiesText += $"Bonus to Spell Attack Skill: {(casterOffensePercent > 0 ? "+" : "")}{casterOffensePercent:0.#}%.";
                         hasExtraPropertiesText = true;
                     }
+
+                    var casterEffectText = wo.GetCasterEffectAppraiseText();
+                    if (!string.IsNullOrEmpty(casterEffectText))
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += casterEffectText;
+                        hasExtraPropertiesText = true;
+                    }
                 }
 
                 if (PropertiesFloat.TryGetValue(PropertyFloat.ComponentBurnRateMod, out var componentBurnRateMod) && componentBurnRateMod != 0)
