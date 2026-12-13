@@ -761,22 +761,22 @@ namespace ACE.Server.Managers
                                         swTrySplitEach.Stop();
 
                                         if (swTrySplitEach.Elapsed.TotalMilliseconds > 3)
-                                            log.LogWarning("[LANDBLOCK GROUP] TrySplit for {LandblockGroups} took: {TotalMilliseconds:N2} ms", landblockGroups[i], swTrySplitEach.Elapsed.TotalMilliseconds);
+                                            log.LogWarning("[LANDBLOCK GROUP] TrySplit for {LandblockGroups} took: {TotalMilliseconds:N2} ms", landblockGroups[i].ToString(), swTrySplitEach.Elapsed.TotalMilliseconds);
                                         else if (swTrySplitEach.Elapsed.TotalMilliseconds > 1)
-                                            log.LogDebug("[LANDBLOCK GROUP] TrySplit for {LandblockGroups} took: {TotalMilliseconds:N2} ms", landblockGroups[i], swTrySplitEach.Elapsed.TotalMilliseconds);
+                                            log.LogDebug("[LANDBLOCK GROUP] TrySplit for {LandblockGroups} took: {TotalMilliseconds:N2} ms", landblockGroups[i].ToString(), swTrySplitEach.Elapsed.TotalMilliseconds);
 
                                         if (splits != null)
                                         {
                                             if (splits.Count > 0)
                                             {
                                                 log.LogDebug("[LANDBLOCK GROUP] TrySplit resulted in {Count} split(s) and took: {TotalMilliseconds:N2} ms", splits.Count, swTrySplitEach.Elapsed.TotalMilliseconds);
-                                                log.LogDebug("[LANDBLOCK GROUP] split for old: {LandblockGroups}", landblockGroups[i]);
+                                                log.LogDebug("[LANDBLOCK GROUP] split for old: {LandblockGroups}", landblockGroups[i].ToString());
                                             }
 
                                             foreach (var split in splits)
                                             {
                                                 landblockGroups.Add(split);
-                                                log.LogDebug("[LANDBLOCK GROUP] split and new: {Split}", split);
+                                                log.LogDebug("[LANDBLOCK GROUP] split and new: {Split}", split.ToString());
                                             }
                                         }
                                     }

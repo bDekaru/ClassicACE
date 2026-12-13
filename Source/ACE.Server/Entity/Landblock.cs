@@ -1307,8 +1307,8 @@ namespace ACE.Server.Entity
                     }
 
                     log.LogError("Landblock 0x{Id} entered AddWorldObjectInternal in a cross-thread operation.", Id);
-                    log.LogError("Landblock 0x{Id} CurrentLandblockGroup: {CurrentLandblockGroup}", Id, CurrentLandblockGroup);
-                    log.LogError("LandblockManager.CurrentMultiThreadedTickingLandblockGroup.Value: {CurrentMultiThreadedTickingLandblockGroup}", LandblockManager.CurrentMultiThreadedTickingLandblockGroup.Value);
+                    log.LogError("Landblock 0x{Id} CurrentLandblockGroup: {CurrentLandblockGroup}", Id, CurrentLandblockGroup?.ToString());
+                    log.LogError("LandblockManager.CurrentMultiThreadedTickingLandblockGroup.Value: {CurrentMultiThreadedTickingLandblockGroup}", LandblockManager.CurrentMultiThreadedTickingLandblockGroup.Value?.ToString());
 
                     log.LogError("wo: 0x{Guid}:{Name} [{WeenieClassId} - {WeenieType}], previous landblock 0x{Id}", wo.Guid, wo.Name, wo.WeenieClassId, wo.WeenieType, wo.CurrentLandblock?.Id);
 
@@ -1420,8 +1420,8 @@ namespace ACE.Server.Entity
                 if (CurrentLandblockGroup != null && CurrentLandblockGroup != LandblockManager.CurrentMultiThreadedTickingLandblockGroup.Value)
                 {
                     log.LogError("Landblock 0x{Id} entered RemoveWorldObjectInternal in a cross-thread operation.", Id);
-                    log.LogError("Landblock 0x{Id} CurrentLandblockGroup: {CurrentLandblockGroup}", Id, CurrentLandblockGroup);
-                    log.LogError("LandblockManager.CurrentMultiThreadedTickingLandblockGroup.Value: {CurrentMultiThreadedTickingLandblockGroup}", LandblockManager.CurrentMultiThreadedTickingLandblockGroup.Value);
+                    log.LogError("Landblock 0x{Id} CurrentLandblockGroup: {CurrentLandblockGroup}", Id, CurrentLandblockGroup?.ToString());
+                    log.LogError("LandblockManager.CurrentMultiThreadedTickingLandblockGroup.Value: {CurrentMultiThreadedTickingLandblockGroup}", LandblockManager.CurrentMultiThreadedTickingLandblockGroup.Value?.ToString());
 
                     log.LogError("objectId: 0x{ObjectId}", objectId);
 
