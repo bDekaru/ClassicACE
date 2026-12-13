@@ -35,7 +35,7 @@ namespace ACE.Server.Factories.Tables.Wcids
 
             ( WeenieClassName.materialiron,             1.00f ), // Weapon Damage + 4 for regular weapons and + 2 for multi-strike weapons
             ( WeenieClassName.materialmahogany,         1.00f ), // Missile Weapon Mod + 16%
-            ( WeenieClassName.materialgreengarnet,      1.00f ), // Wand Damage + 4%
+            ( WeenieClassName.materialgreengarnet,      1.00f ), // Wand Damage + 8%
 
             ( WeenieClassName.materialsunstone,         1.00f ), // Armor Rending
             ( WeenieClassName.materialblackopal,        1.00f ), // Critical Strike

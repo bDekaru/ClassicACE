@@ -131,7 +131,7 @@ namespace ACE.Server.Factories.Tables.Wcids
 
             { WeenieClassName.materialiron,             2.00f }, // Weapon Damage + 4 for regular weapons and + 2 for multi-strike weapons
             { WeenieClassName.materialmahogany,         2.00f }, // Missile Weapon Mod + 16%
-            { WeenieClassName.materialgreengarnet,      2.00f }, // Wand Damage + 4%
+            { WeenieClassName.materialgreengarnet,      2.00f }, // Wand Damage + 8%
 
             { WeenieClassName.materialgranite,          1.25f }, // Weapon Variance - 50%
             { WeenieClassName.materialoak,              1.25f }, // Weapon Speed - 50
