@@ -331,7 +331,7 @@ namespace ACE.Server.Entity
                             CriticalChance += playerAttacker.ScaleWithPowerAccuracyBar(CriticalChance);
                         }
 
-                        if (Weapon != null && Weapon.IsTwoHanded)
+                        if (Weapon != null && (Weapon.IsTwoHanded || Weapon.DefaultCombatStyle == CombatStyle.Crossbow))
                             CriticalChance += 0.05f + playerAttacker.ScaleWithPowerAccuracyBar(0.05f);
 
                         if (IsAttackFromSneaking)

@@ -22,7 +22,7 @@ namespace ACE.Server.WorldObjects
 {
     partial class Creature
     {
-        public float ReloadMissileAmmo(ActionChain actionChain = null)
+        public float ReloadMissileAmmo(ActionChain actionChain = null, bool playAnim = true)
         {
             var weapon = GetEquippedMissileWeapon();
             var ammo = GetEquippedAmmo();
@@ -34,7 +34,7 @@ namespace ACE.Server.WorldObjects
                 actionChain = new ActionChain();
 
             var animLength = 0.0f;
-            if (weapon.IsAmmoLauncher)
+            if (playAnim && weapon.IsAmmoLauncher)
             {
                 var animSpeed = GetAnimSpeed();
                 //Console.WriteLine($"AnimSpeed: {animSpeed}");
@@ -63,7 +63,9 @@ namespace ACE.Server.WorldObjects
             if (newChain)
                 actionChain.EnqueueChain();
 
-            var animLength2 = Physics.Animation.MotionTable.GetAnimationLength(MotionTableId, CurrentMotionState.Stance, MotionCommand.Reload, MotionCommand.Ready);
+            var animLength2 = playAnim
+                ? Physics.Animation.MotionTable.GetAnimationLength(MotionTableId, CurrentMotionState.Stance, MotionCommand.Reload, MotionCommand.Ready)
+                : 0.0f;
             //Console.WriteLine($"AnimLength: {animLength} + {animLength2}");
 
             return animLength + animLength2;

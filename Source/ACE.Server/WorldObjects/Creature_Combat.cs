@@ -241,8 +241,12 @@ namespace ACE.Server.WorldObjects
                 if (currentTime < LastWeaponSwap)
                     queueTime += (float)(LastWeaponSwap - currentTime);
 
-                actionChain.AddDelaySeconds(queueTime + swapTime + stanceTime);
-                reloadTime = ReloadMissileAmmo(actionChain);
+                // NonCombat -> AtlatlCombat already plays the full draw-to-ready animation (0x030004A0),
+                // so attach the dart as the stance transition begins instead of raising empty and reloading again.
+                var skipAtlatlReload = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && combatStance == MotionStance.AtlatlCombat;
+
+                actionChain.AddDelaySeconds(skipAtlatlReload ? queueTime + swapTime : queueTime + swapTime + stanceTime);
+                reloadTime = ReloadMissileAmmo(actionChain, !skipAtlatlReload);
                 actionChain.EnqueueChain();
             }
 

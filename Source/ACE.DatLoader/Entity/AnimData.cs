@@ -28,6 +28,12 @@ namespace ACE.DatLoader.Entity
             writer.Write(Framerate);
         }
 
+        /// <summary>The same animation id with different frame bounds and framerate.</summary>
+        public AnimData With(int lowFrame, int highFrame, float framerate)
+        {
+            return new AnimData { AnimId = AnimId, LowFrame = lowFrame, HighFrame = highFrame, Framerate = framerate };
+        }
+
         /// <summary>Replaces the animation id by map(id).</summary>
         public void Remap(System.Func<uint, uint> map)
         {
