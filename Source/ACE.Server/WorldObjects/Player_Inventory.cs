@@ -2446,6 +2446,13 @@ namespace ACE.Server.WorldObjects
                         return WeenieError.SkillTooLow;
                     break;
 
+                case WieldRequirement.AnyMagicSkill:
+
+                    skill = GetCreatureSkill(GetHighestMagicSkill(), false);
+                    if (skill.Current < difficulty)
+                        return WeenieError.SkillTooLow;
+                    break;
+
                 case WieldRequirement.RawSkill:
 
                     // verify skill level - base

@@ -713,7 +713,7 @@ namespace ACE.Server.Network.Structure
                     {
                         if (hasExtraPropertiesText)
                             extraPropertiesText += "\n";
-                        extraPropertiesText += $"Bonus to Perfect Block Chance: +{(perfectBlockBonus * 100):0}%.";
+                        extraPropertiesText += $"Bonus to Perfect Block Chance (Melee / Thrown): +{(perfectBlockBonus * 100):0}%.";
                         hasExtraPropertiesText = true;
                     }
 
@@ -729,6 +729,35 @@ namespace ACE.Server.Network.Structure
 
                     if (SkillFormula.ShieldNegatesBlockedCrits(wo.ArmorCategory))
                         extraPropertiesText += "\nNegates critical hits on blocked attacks.";
+                }
+
+                if (wo.WieldRequirements == WieldRequirement.AnyMagicSkill)
+                {
+                    PropertiesInt.Remove(PropertyInt.WieldRequirements);
+                    PropertiesInt.Remove(PropertyInt.WieldSkillType);
+                    PropertiesInt.Remove(PropertyInt.WieldDifficulty);
+
+                    if ((wo.WieldDifficulty ?? 0) > 0)
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += $"Wield requires any Magic skill of {wo.WieldDifficulty}.";
+                        hasExtraPropertiesText = true;
+                    }
+                }
+
+                if (wo is Caster)
+                {
+                    var casterOffenseBase = (float)(wo.WeaponOffense ?? 1.0);
+                    var casterOffense = casterOffenseBase + wo.EnchantmentManager.GetAttackMod();
+                    var casterOffensePercent = (casterOffense - 1.0f) * 100.0f;
+                    if (Math.Abs(casterOffensePercent) >= 0.05f)
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += $"Bonus to Spell Attack Skill: {(casterOffensePercent > 0 ? "+" : "")}{casterOffensePercent:0.#}%.";
+                        hasExtraPropertiesText = true;
+                    }
                 }
 
                 if (PropertiesFloat.TryGetValue(PropertyFloat.ComponentBurnRateMod, out var componentBurnRateMod) && componentBurnRateMod != 0)

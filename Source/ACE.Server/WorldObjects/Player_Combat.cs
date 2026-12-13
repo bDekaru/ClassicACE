@@ -499,6 +499,9 @@ namespace ACE.Server.WorldObjects
 
         public float GetPowerAccuracyBar()
         {
+            if (CombatMode == CombatMode.Magic)
+                return 1.0f;
+
             return GetCombatType() == CombatType.Missile ? AccuracyLevel : PowerLevel;
         }
 

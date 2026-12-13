@@ -3,5 +3,5 @@
 Tier chances: 1
 
     - Chance: 100%:
-        ElementalDamageMod (>= 0.04 ? add : set) 0.04
+        ElementalDamageMod (>= 0.08 ? add : set) 0.08
         NumTimesTinkered (>= 1 ? add : set) 1

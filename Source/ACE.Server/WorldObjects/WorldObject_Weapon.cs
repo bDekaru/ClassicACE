@@ -225,7 +225,7 @@ namespace ACE.Server.WorldObjects
             }
         }
 
-        private static float GetWeaponOffenseModifier(Creature wielder, WorldObject weapon)
+        public static float GetWeaponOffenseModifier(Creature wielder, WorldObject weapon)
         {
             /* Excerpt from http://acpedia.org/wiki/Announcements_-_2002/07_-_Repercussions#Letter_to_the_Players
              The second issue will, in some ways, be both more troubling and more inconsequential for players. HeartSeeker does not affect missile launchers.

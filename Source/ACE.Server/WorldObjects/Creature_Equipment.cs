@@ -206,6 +206,11 @@ namespace ACE.Server.WorldObjects
             return EquippedObjects.Values.FirstOrDefault(e => e.IsShield && e.CurrentWieldedLocation == EquipMask.Shield);
         }
 
+        public bool CanPerfectBlock()
+        {
+            return CombatMode == CombatMode.Melee || (CombatMode == CombatMode.Missile && (GetEquippedMissileWeapon()?.IsThrownWeapon ?? false));
+        }
+
         /// <summary>
         /// Returns the currently equipped missile ammo
         /// </summary>

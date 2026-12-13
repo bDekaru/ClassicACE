@@ -1788,6 +1788,10 @@ namespace ACE.Server.Managers
             var result = false;
             switch (dataId)
             {
+                case 0x38000021: // Velvet
+                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && target is Caster && target.WeaponOffense == null)
+                        target.WeaponOffense = 1.0;
+                    break;
                 case 0x38000011: // Steel
                     if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                     {
@@ -1886,17 +1890,6 @@ namespace ACE.Server.Managers
                             target.ResistanceModifierType = target.W_DamageType;
                     }
                     break;
-                case 0x3800004B: // Green Garnet
-                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                    {
-                        if (!target.ElementalDamageMod.HasValue || target.ElementalDamageMod == 0)
-                        {
-                            target.W_DamageType = DamageType.Elemental;
-                            target.ElementalDamageMod = 1.0;
-                        }
-                    }
-                    break;
-
                 case 0x38000034:    // Silver
                     if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                     {

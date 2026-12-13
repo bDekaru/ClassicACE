@@ -279,7 +279,7 @@ namespace ACE.Server.Factories.Tables.Wcids
                 casterTiers = new List<ChanceTable<WeenieClassName>>()
                 {
                     T1_T2_Chances,
-                    T1_T2_Chances,
+                    T3_Chances,
                     T3_Chances,
                     T3_Chances,
                     T5_T6_Chances,

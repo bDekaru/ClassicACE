@@ -65,6 +65,15 @@ namespace ACE.Server.Managers
 
                         recipe = DatabaseManager.World.GetCachedRecipe(SourceToRecipe[(WeenieClassName)source.WeenieClassId]);
                         break;
+
+                    case WeenieClassName.W_MATERIALVELVET_CLASS:
+                    case WeenieClassName.W_MATERIALVELVET100_CLASS:
+
+                        if (target.TinkerWorkmanship == null || target.WeenieType != WeenieType.Caster)
+                            break;
+
+                        recipe = DatabaseManager.World.GetCachedRecipe(SourceToRecipe[(WeenieClassName)source.WeenieClassId]);
+                        break;
                 }
 
                 if (recipe != null)
@@ -248,7 +257,8 @@ namespace ACE.Server.Managers
                 case WeenieClassName.W_MATERIALGREENGARNET_CLASS:
 
                     // ensure item is caster and has workmanship
-                    if (target.WeenieType != WeenieType.Caster || target.TinkerWorkmanship == null)
+                    if (target.WeenieType != WeenieType.Caster || target.TinkerWorkmanship == null ||
+                        (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && (target.W_DamageType == DamageType.Undef || target.W_DamageType == DamageType.Elemental)))
                         return null;
 
                     // use green garnet recipe as base

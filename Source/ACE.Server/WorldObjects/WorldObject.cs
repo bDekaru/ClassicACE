@@ -1640,7 +1640,7 @@ namespace ACE.Server.WorldObjects
                     else
                         requirementEstimatedTier = 6;
                 }
-                else if (wieldRequirements == WieldRequirement.Attrib || wieldRequirements == WieldRequirement.Skill)
+                else if (wieldRequirements == WieldRequirement.Attrib || wieldRequirements == WieldRequirement.Skill || wieldRequirements == WieldRequirement.AnyMagicSkill)
                 {
                     // CustomDM's gates at levels 15, 30, 50, 70 and 90.
                     int[] tierGates;
@@ -1648,7 +1648,7 @@ namespace ACE.Server.WorldObjects
                         tierGates = new[] { 145, 195, 230, 255, 275 };
                     else if (wieldSkillType == (int)Skill.Shield)
                         tierGates = new[] { 110, 185, 240, 275, 305 };
-                    else if (wieldSkillType == (int)Skill.Bow || wieldSkillType == (int)Skill.ThrownWeapon || wieldSkillType == (int)Skill.WarMagic || wieldSkillType == (int)Skill.LifeMagic || wieldSkillType == (int)Skill.VoidMagic)
+                    else if (wieldRequirements == WieldRequirement.AnyMagicSkill || wieldSkillType == (int)Skill.Bow || wieldSkillType == (int)Skill.ThrownWeapon || wieldSkillType == (int)Skill.WarMagic || wieldSkillType == (int)Skill.LifeMagic || wieldSkillType == (int)Skill.VoidMagic)
                         tierGates = new[] { 175, 245, 310, 345, 375 };
                     else
                         tierGates = new[] { 195, 275, 345, 390, 420 };

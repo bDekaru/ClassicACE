@@ -1,0 +1,53 @@
+Non-Elemental Caster Mutation #1:
+
+Tier chances: 1, 0, 0, 0, 0, 0
+
+    - Chance 100%:
+        WeaponOffense += 0.01
+        WeaponDefense += 0.01
+        ManaConversionMod (>= 0.01 ? add : set) 0.01
+
+Non-Elemental Caster Mutation #2:
+
+Tier chances: 0, 1, 0, 0, 0, 0
+
+    - Chance 100%:
+        WeaponOffense += 0.02
+        WeaponDefense += 0.02
+        ManaConversionMod (>= 0.01 ? add : set) 0.01
+
+Non-Elemental Caster Mutation #3:
+
+Tier chances: 0, 0, 1, 0, 0, 0
+
+    - Chance 100%:
+        WeaponOffense += 0.02
+        WeaponDefense += 0.02
+        ManaConversionMod (>= 0.02 ? add : set) 0.02
+
+Non-Elemental Caster Mutation #4:
+
+Tier chances: 0, 0, 0, 1, 0, 0
+
+    - Chance 100%:
+        WeaponOffense += 0.03
+        WeaponDefense += 0.03
+        ManaConversionMod (>= 0.02 ? add : set) 0.02
+
+Non-Elemental Caster Mutation #5:
+
+Tier chances: 0, 0, 0, 0, 1, 0
+
+    - Chance 100%:
+        WeaponOffense += 0.03
+        WeaponDefense += 0.03
+        ManaConversionMod (>= 0.03 ? add : set) 0.03
+
+Non-Elemental Caster Mutation #6:
+
+Tier chances: 0, 0, 0, 0, 0, 1
+
+    - Chance 100%:
+        WeaponOffense += 0.04
+        WeaponDefense += 0.04
+        ManaConversionMod (>= 0.03 ? add : set) 0.03

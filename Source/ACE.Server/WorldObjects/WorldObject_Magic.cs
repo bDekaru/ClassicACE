@@ -143,11 +143,15 @@ namespace ACE.Server.WorldObjects
             var caster = itemCaster ?? this;
 
             var casterCreature = caster as Creature;
+            var equippedWand = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? casterCreature?.GetEquippedWand() : null;
 
             if (casterCreature != null)
             {
                 // Retrieve caster's skill level in the Magic School
                 magicSkill = casterCreature.GetCreatureSkill(spell.School).Current;
+
+                if (equippedWand != null)
+                    magicSkill = (uint)Math.Round(magicSkill * WorldObject.GetWeaponOffenseModifier(casterCreature, equippedWand));
             }
             else if (caster.ItemSpellcraft != null || Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {

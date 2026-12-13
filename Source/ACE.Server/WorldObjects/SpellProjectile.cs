@@ -503,14 +503,18 @@ namespace ACE.Server.WorldObjects
                     {
                         blocked = true;
 
-                        var shieldSkill = target.GetShieldSkill();
-                        var perfectBlockChance = GetWeaponCriticalChance(equippedShield, target, shieldSkill, sourceCreature, isPvP) + SkillFormula.GetShieldPerfectBlockBonus(equippedShield.ArmorCategory);
-                        if (perfectBlockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                        if (target.CanPerfectBlock())
                         {
-                            isPerfectBlock = true;
-                            shieldMod = 1.0f - source.GetIgnoreShieldMod(source, weapon, isPvP);
+                            var shieldSkill = target.GetShieldSkill();
+                            var perfectBlockChance = GetWeaponCriticalChance(equippedShield, target, shieldSkill, sourceCreature, isPvP) + SkillFormula.GetShieldPerfectBlockBonus(equippedShield.ArmorCategory);
+                            if (perfectBlockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                            {
+                                isPerfectBlock = true;
+                                shieldMod = 1.0f - source.GetIgnoreShieldMod(source, weapon, isPvP);
+                            }
                         }
-                        else
+
+                        if (!isPerfectBlock)
                             shieldMod = target.GetShieldMod(source, Spell.DamageType, weapon, isPvP, SkillFormula.GetShieldSpellBlockMod(equippedShield.ArmorCategory));
                     }
                     else
@@ -553,12 +557,6 @@ namespace ACE.Server.WorldObjects
                 criticalChance = 0.0f; // Self-damage never crits.
             else if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                if (sourcePlayer != null && Spell.MetaSpellType != ACE.Entity.Enum.SpellType.EnchantmentProjectile && target.HasPerfectBlockCrit(sourcePlayer.Guid))
-                {
-                    criticalChance = 1.0f;
-                    target.ClearPerfectBlockCrit(sourcePlayer.Guid);
-                }
-
                 if (blocked && SkillFormula.ShieldNegatesBlockedCrits(equippedShield?.ArmorCategory))
                     criticalChance = 0.0f;
             }

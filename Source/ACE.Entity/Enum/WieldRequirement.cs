@@ -15,6 +15,7 @@ namespace ACE.Entity.Enum
         IntStat,
         BoolStat,
         CreatureType,
-        HeritageType
+        HeritageType,
+        AnyMagicSkill
     }
 }

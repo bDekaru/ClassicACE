@@ -357,7 +357,7 @@ namespace ACE.Server.Entity
                             }
                         }
 
-                        if (defender.HasPerfectBlockCrit(playerAttacker.Guid))
+                        if ((CombatType == CombatType.Melee || (Weapon != null && Weapon.IsThrownWeapon)) && defender.HasPerfectBlockCrit(playerAttacker.Guid))
                             CriticalChance = 1.0f;
                     }
 
@@ -377,17 +377,21 @@ namespace ACE.Server.Entity
                         {
                             Blocked = true;
 
-                            var shieldSkill = defender.GetShieldSkill();
-                            PerfectBlockChance = WorldObject.GetWeaponCriticalChance(shield, defender, shieldSkill, attacker, pkBattle) + SkillFormula.GetShieldPerfectBlockBonus(shield.ArmorCategory);
-                            if (PerfectBlockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                            if (defender.CanPerfectBlock())
                             {
-                                IsPerfectBlock = true;
-                                ShieldMod = 1.0f - attacker.GetIgnoreShieldMod(Attacker, Weapon, pkBattle);
+                                var shieldSkill = defender.GetShieldSkill();
+                                PerfectBlockChance = WorldObject.GetWeaponCriticalChance(shield, defender, shieldSkill, attacker, pkBattle) + SkillFormula.GetShieldPerfectBlockBonus(shield.ArmorCategory);
+                                if (PerfectBlockChance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                                {
+                                    IsPerfectBlock = true;
+                                    ShieldMod = 1.0f - attacker.GetIgnoreShieldMod(Attacker, Weapon, pkBattle);
 
-                                if (playerAttacker == null && playerDefender != null && CombatType == CombatType.Melee)
-                                    AttackerStunned = true;
+                                    if (playerAttacker == null && playerDefender != null && CombatType == CombatType.Melee)
+                                        AttackerStunned = true;
+                                }
                             }
-                            else
+
+                            if (!IsPerfectBlock)
                                 ShieldMod = defender.GetShieldMod(attacker, DamageType, Weapon, pkBattle);
 
                             if (SkillFormula.ShieldNegatesBlockedCrits(shield.ArmorCategory))
@@ -492,7 +496,7 @@ namespace ACE.Server.Entity
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                if (playerAttacker != null)
+                if (playerAttacker != null && (CombatType == CombatType.Melee || (Weapon != null && Weapon.IsThrownWeapon)))
                     defender.ClearPerfectBlockCrit(playerAttacker.Guid);
 
                 ArmorFlatDR = SkillFormula.CalcArmorFlatDR(armorFlatAL);
@@ -701,20 +705,11 @@ namespace ACE.Server.Entity
             var ablativeArmor = defender.EnchantmentManager.GetAblativeArmor();
             if (ablativeArmor != null)
             {
-                if (ablativeArmor.StatModKey > 0)
+                if (ablativeArmor.StatModValue > 0)
                 {
-                    float reducedAmount;
-                    ablativeArmor.StatModKey--;
-                    if (ablativeArmor.StatModValue >= Damage)
-                    {
-                        reducedAmount = Damage;
-                        ablativeArmor.StatModValue -= Damage;
-                    }
-                    else
-                    {
-                        reducedAmount = ablativeArmor.StatModValue;
-                        ablativeArmor.StatModValue = 0;
-                    }
+                    var minDrain = (ACE.Database.DatabaseManager.World.GetCachedSpell((uint)ablativeArmor.SpellId)?.StatModVal ?? ablativeArmor.StatModValue) * 0.20f;
+                    var reducedAmount = Math.Min(Damage, ablativeArmor.StatModValue);
+                    ablativeArmor.StatModValue = Math.Max(0, ablativeArmor.StatModValue - Math.Max(Damage, minDrain));
 
                     if (reducedAmount > 0)
                     {
@@ -731,7 +726,7 @@ namespace ACE.Server.Entity
                     }
                 }
 
-                if (ablativeArmor.StatModKey == 0 || ablativeArmor.StatModValue < 1)
+                if (ablativeArmor.StatModValue < 1)
                     defender.EnchantmentManager.Remove(ablativeArmor);
             }
 
@@ -786,7 +781,7 @@ namespace ACE.Server.Entity
                         return 0.0f; // No evasion while using Reckless technique.
 
                     var evadeMod = 1.0f;
-                    if (playerDefender != null && playerDefender.AttackHeight == AttackHeight.Low) // While using low height attacks players get an extra defence skill bonus.
+                    if ((playerDefender.CombatMode == CombatMode.Melee || playerDefender.CombatMode == CombatMode.Missile) && playerDefender.AttackHeight == AttackHeight.Low) // While using low height attacks players get an extra defence skill bonus.
                         evadeMod += 0.1f;
 
                     EffectiveDefenseSkill = (uint)Math.Round(EffectiveDefenseSkill * evadeMod);
