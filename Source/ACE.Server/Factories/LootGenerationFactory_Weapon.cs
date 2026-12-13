@@ -238,6 +238,7 @@ namespace ACE.Server.Factories
             wo.CasterEffectId = (int)effect;
             wo.CasterEffectCastSpellId = null;
             wo.CasterEffectTriggerChance = null;
+            wo.IconOverlayId = 0x06005EC2;
 
             switch (effect)
             {

@@ -645,27 +645,12 @@ namespace ACE.Server.Network.Structure
                 {
                     if (hasExtraPropertiesText)
                         extraPropertiesText += "\n";
-                    extraPropertiesText += $"{(wo.IsShield ? "Shield" : "Armor")} Type: {wo.ArmorCategory.Value}.";
+                    extraPropertiesText += $"{(wo.IsShield ? "Shield" : "Armor")} Type: {wo.ArmorCategory.Value}";
                     hasExtraPropertiesText = true;
-                }
 
-                if (wo.ArmorLevel != null && wo.ArmorLevel != 0)
-                {
-                    if (wo.IsClothArmor)
-                    {
-                        if (hasExtraPropertiesText)
-                            extraPropertiesText += "\n";
-                        extraPropertiesText += $"Cloth Armor is not affected by the Armor Skill.";
-                        hasExtraPropertiesText = true;
-                    }
-
-                    if (wo.CurrentWieldedLocation != null)
-                    {
-                        if (hasExtraPropertiesText)
-                            extraPropertiesText += "\n";
-                        extraPropertiesText += $"Base Armor Level: {wo.ArmorLevel}.";
-                        hasExtraPropertiesText = true;
-                    }
+                    if (wo.ArmorCategory == ArmorCategory.Cloth)
+                        extraPropertiesText += $" - Not affected by the Armor Skill";
+                    extraPropertiesText += ".\n";
                 }
 
                 if (!wo.IsShield && PropertiesInt.TryGetValue(PropertyInt.ArmorLevel, out var effectiveArmorLevel) && effectiveArmorLevel > 0)
@@ -731,6 +716,29 @@ namespace ACE.Server.Network.Structure
                         extraPropertiesText += "\nNegates critical hits on blocked attacks.";
                 }
 
+                if (wo is Caster)
+                {
+                    var casterEffectText = wo.GetCasterEffectAppraiseText();
+                    if (!string.IsNullOrEmpty(casterEffectText))
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += casterEffectText + "\n";
+                        hasExtraPropertiesText = true;
+                    }
+
+                    var casterOffenseBase = (float)(wo.WeaponOffense ?? 1.0);
+                    var casterOffense = casterOffenseBase + wo.EnchantmentManager.GetAttackMod();
+                    var casterOffensePercent = (casterOffense - 1.0f) * 100.0f;
+                    if (Math.Abs(casterOffensePercent) >= 0.05f)
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += $"Bonus to Spell Attack Skill: {(casterOffensePercent > 0 ? "+" : "")}{casterOffensePercent:0.#}%.";
+                        hasExtraPropertiesText = true;
+                    }
+                }
+
                 if (wo.WieldRequirements == WieldRequirement.AnyMagicSkill)
                 {
                     PropertiesInt.Remove(PropertyInt.WieldRequirements);
@@ -742,29 +750,6 @@ namespace ACE.Server.Network.Structure
                         if (hasExtraPropertiesText)
                             extraPropertiesText += "\n";
                         extraPropertiesText += $"Wield requires any Magic skill of {wo.WieldDifficulty}.";
-                        hasExtraPropertiesText = true;
-                    }
-                }
-
-                if (wo is Caster)
-                {
-                    var casterOffenseBase = (float)(wo.WeaponOffense ?? 1.0);
-                    var casterOffense = casterOffenseBase + wo.EnchantmentManager.GetAttackMod();
-                    var casterOffensePercent = (casterOffense - 1.0f) * 100.0f;
-                    if (Math.Abs(casterOffensePercent) >= 0.05f)
-                    {
-                        if (hasExtraPropertiesText)
-                            extraPropertiesText += "\n";
-                        extraPropertiesText += $"Bonus to Spell Attack Skill: {(casterOffensePercent > 0 ? "+" : "")}{casterOffensePercent:0.#}%.";
-                        hasExtraPropertiesText = true;
-                    }
-
-                    var casterEffectText = wo.GetCasterEffectAppraiseText();
-                    if (!string.IsNullOrEmpty(casterEffectText))
-                    {
-                        if (hasExtraPropertiesText)
-                            extraPropertiesText += "\n";
-                        extraPropertiesText += casterEffectText;
                         hasExtraPropertiesText = true;
                     }
                 }
