@@ -68,7 +68,7 @@ namespace ACE.Server.Factories.Tables.Wcids
             ( WeenieClassName.materialsunstone,         0.50f ), // Armor Rending
             ( WeenieClassName.materialblackopal,        0.50f ), // Critical Strike
             ( WeenieClassName.materialfireopal,         0.50f ), // Crippling Blow
-            ( WeenieClassName.materialtigereye,         0.50f ), // Elemental Rending
+            ( WeenieClassName.materialtigereye,         0.50f ), // Resistance Rending
 
             ( WeenieClassName.materialblackgarnet,      0.75f ), // Pierce Element
             ( WeenieClassName.materialimperialtopaz,    0.75f ), // Slashing Element
@@ -168,7 +168,7 @@ namespace ACE.Server.Factories.Tables.Wcids
             { WeenieClassName.materialsunstone,         2.00f }, // Armor Rending
             { WeenieClassName.materialblackopal,        2.00f }, // Critical Strike
             { WeenieClassName.materialfireopal,         2.00f }, // Crippling Blow
-            { WeenieClassName.materialtigereye,         2.00f }, // Elemental Rending
+            { WeenieClassName.materialtigereye,         2.00f }, // Resistance Rending
 
             //{ WeenieClassName.materialonyx              1.00f }, // Unused
             //{ WeenieClassName.materialgromniehide,      1.00f }, // Unused            

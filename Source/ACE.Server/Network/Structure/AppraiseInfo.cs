@@ -895,8 +895,8 @@ namespace ACE.Server.Network.Structure
                 if (wo is Corpse corpse && !corpse.IsMonster)
                     PropertiesString[PropertyString.LongDesc] += $"\n\nContains {corpse.VitaeCpPool} Vitae.\n";
 
-                if (wo.ImbuedEffect == ImbuedEffectType.ElementalRending)
-                    PropertiesInt[PropertyInt.ImbuedEffect] = (int)ImbuedEffectType.NetherRending; // The client has been modified to read "Elem. Rending" instead.
+                if (wo.ImbuedEffect == ImbuedEffectType.ResistanceRending)
+                    PropertiesInt[PropertyInt.ImbuedEffect] = (int)ImbuedEffectType.NetherRending; // The client has been modified to read "Resistance Rending" instead.
 
                 if (wo.IsTwoHanded && !PropertiesFloat.ContainsKey(PropertyFloat.IgnoreShield))
                     PropertiesFloat[PropertyFloat.IgnoreShield] = 0.5;

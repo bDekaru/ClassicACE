@@ -1886,7 +1886,7 @@ namespace ACE.Server.Managers
                     if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                     {
                         // If weapon is resistance cleaving update cleaving element to match new weapon element.
-                        if (target.ResistanceModifierType.HasValue && target.ResistanceModifierType != DamageType.Undef)
+                        if (target.ResistanceModifierType.HasValue && target.ResistanceModifierType != DamageType.Undef && target.ResistanceModifierType != DamageType.All)
                             target.ResistanceModifierType = target.W_DamageType;
                     }
                     break;

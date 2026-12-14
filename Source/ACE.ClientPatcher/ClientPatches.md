@@ -44,8 +44,9 @@ Appraisal and message wording changed to match the server.
   - `0x7b1369`, 1 bytes: "+1 Missile Defense" -> "+3 ..."
   - `0x7b137d`, 1 bytes: "+1 Melee Defense" -> "+3 ..."
 
-- **Change "Nether Rending" text to "Elem. Rending"** (CustomDM)
-  - `0x7b13c4`, 14 bytes: "Nether Rending" -> "Elem. Rending"
+- **Change "Nether Rending" text to "Resistance Rending" (needs the code-space entry)** (CustomDM)
+  - `0x4b0ed6`, 4 bytes: ItemExamineUI::Appraisal_ShowSpecialProperties: point push of "Nether Rending" (0x7B13C4) to "Resistance Rending" at 0x80AF70
+  - `0x80af70`, 19 bytes: "Resistance Rending" string in .rdata slack
 
 - **Change weapon damage range to not show any decimal places and rounded to the nearest whole integer (changed in 2 places)** (CustomDM)
   - `0x7b1778`, 2 bytes: number format ".4g" -> ".0f"
@@ -310,3 +311,11 @@ ItemExamineUI::Appraisal_ShowSpecialProperties (0x4B07E0) displays Crushing Blow
 - **Show "Shield Cleaving" in item appraisal special properties when PropertyFloat.IgnoreShield (151) is present** (CustomDM)
   - `0x4b1171`, 5 bytes: ItemExamineUI::Appraisal_ShowSpecialProperties: after Armor Cleaving, jump to the cave
   - `0x80af20`, 73 bytes: cave: checks AppraisalProfile::InqFloat(151), appends "Shield Cleaving" (0x80AF59) via AppendHelper, runs the two replaced instructions and returns to 0x4B1176
+
+## Short Resistance Cleaving label when all damage types are covered (`resistance-cleaving-all`)
+
+ItemExamineUI::Appraisal_ShowSpecialProperties (0x4B07E0) formats every Resistance Cleaving item as "Resistance Cleaving: <damage types>", which lists all seven types when DamageType.All (0x7F) is set. The cave appends plain "Resistance Cleaving" when all seven physical and elemental bits (0x7F) are set, and falls through to the normal per-element format otherwise. Needs the code-space entry.
+
+- **Display "Resistance Cleaving" without listing elements when ResistanceModifierType covers all physical and elemental damage types (0x7F)** (CustomDM)
+  - `0x4b11c1`, 5 bytes: ItemExamineUI::Appraisal_ShowSpecialProperties: after loading ResistanceModifierType into edx, jump to the cave
+  - `0x80af90`, 67 bytes: cave: if (edx & 0x7F) == 0x7F appends "Resistance Cleaving" (0x80AFBF) via AppendHelper and jumps to 0x4B122F; otherwise pushes 0x7E8 and returns to 0x4B11C6

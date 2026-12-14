@@ -155,7 +155,7 @@ namespace ACE.Server.Factories
             chance = ApplyQualityModToExtraMutationChance(chance, treasureDeath.LootQualityMod);
             if (chance > ThreadSafeRandom.Next(0.0f, 1.0f))
             {
-                wo.ResistanceModifierType = DamageType.Elemental;
+                wo.ResistanceModifierType = DamageType.All;
                 wo.ResistanceModifier = 0.6f; // This is used as the multiplier in the rending formula.
                 wo.IconOverlayId = 0x06005EC1;
                 return true;

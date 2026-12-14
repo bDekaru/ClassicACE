@@ -59,16 +59,22 @@
       ]
     },
     {
-      "change": "Change \"Nether Rending\" text to \"Elem. Rending\"",
+      "change": "Change \"Nether Rending\" text to \"Resistance Rending\" (needs the code-space entry)",
       "variants": [
         "CustomDM"
       ],
       "edits": [
         {
-          "address": "0x7b13c4",
-          "was": "4e65746865722052656e64696e67",
-          "now": "456c656d2e2052656e64696e6700",
-          "note": "\"Nether Rending\" -> \"Elem. Rending\""
+          "address": "0x4b0ed6",
+          "was": "c4137b00",
+          "now": "70af8000",
+          "note": "ItemExamineUI::Appraisal_ShowSpecialProperties: point push of \"Nether Rending\" (0x7B13C4) to \"Resistance Rending\" at 0x80AF70"
+        },
+        {
+          "address": "0x80af70",
+          "was": "00000000000000000000000000000000000000",
+          "now": "526573697374616e63652052656e64696e6700",
+          "note": "\"Resistance Rending\" string in .rdata slack"
         }
       ]
     },

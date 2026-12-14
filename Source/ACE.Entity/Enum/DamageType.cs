@@ -25,6 +25,7 @@ namespace ACE.Entity.Enum
         // helpers
         Physical    = Slash | Pierce | Bludgeon,
         Elemental   = Cold | Fire | Acid | Electric,
+        All         = Physical | Elemental,
     };
 
     public static class DamageTypeExtensions

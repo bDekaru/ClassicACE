@@ -1,0 +1,27 @@
+{
+  "id": "resistance-cleaving-all",
+  "title": "Short Resistance Cleaving label when all damage types are covered",
+  "description": "ItemExamineUI::Appraisal_ShowSpecialProperties (0x4B07E0) formats every Resistance Cleaving item as \"Resistance Cleaving: <damage types>\", which lists all seven types when DamageType.All (0x7F) is set. The cave appends plain \"Resistance Cleaving\" when all seven physical and elemental bits (0x7F) are set, and falls through to the normal per-element format otherwise. Needs the code-space entry.",
+  "items": [
+    {
+      "change": "Display \"Resistance Cleaving\" without listing elements when ResistanceModifierType covers all physical and elemental damage types (0x7F)",
+      "variants": [
+        "CustomDM"
+      ],
+      "edits": [
+        {
+          "address": "0x4b11c1",
+          "was": "68e8070000",
+          "now": "e9ca9d3500",
+          "note": "ItemExamineUI::Appraisal_ShowSpecialProperties: after loading ResistanceModifierType into edx, jump to the cave"
+        },
+        {
+          "address": "0x80af90",
+          "was": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "now": "8bc283e07f83f87f751a8d44241068bfaf800050b810d04a00ffd083c408682f124b00c368e807000068c6114b00c3526573697374616e636520436c656176696e6700",
+          "note": "cave: if (edx & 0x7F) == 0x7F appends \"Resistance Cleaving\" (0x80AFBF) via AppendHelper and jumps to 0x4B122F; otherwise pushes 0x7E8 and returns to 0x4B11C6"
+        }
+      ]
+    }
+  ]
+}

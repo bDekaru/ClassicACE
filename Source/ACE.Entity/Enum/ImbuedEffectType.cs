@@ -30,5 +30,6 @@ namespace ACE.Entity.Enum
         // helpers
         PhysicalRending = SlashRending | PierceRending | BludgeonRending,
         ElementalRending = ColdRending | FireRending | AcidRending | ElectricRending,
+        ResistanceRending = PhysicalRending | ElementalRending,
     }
 }
