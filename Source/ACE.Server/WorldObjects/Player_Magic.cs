@@ -577,8 +577,8 @@ namespace ACE.Server.WorldObjects
 
             if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                 Proficiency.OnSuccessUse(this, GetCreatureSkill(Skill.ManaConversion), spell.PowerMod);
-            else
-                Proficiency.OnSuccessUse(this, GetCreatureSkill(Skill.ManaConversion), spell.Level * 25);
+            else if (castingPreCheckStatus == CastingPreCheckStatus.Success)
+                Proficiency.OnSuccessUse(this, GetCreatureSkill(Skill.ManaConversion), spell.PowerMod);
 
             return true;
         }
@@ -1149,6 +1149,9 @@ namespace ACE.Server.WorldObjects
                     // use target resistance?
                     Proficiency.OnSuccessUse(this, GetCreatureSkill(spell.School), spell.PowerMod);
 
+                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                        Proficiency.TryPassiveArcaneLore(this);
+
                     if (spell.IsHarmful)
                     {
                         var playerRedirect = targetPlayer;
@@ -1216,6 +1219,9 @@ namespace ACE.Server.WorldObjects
                         else
                             Proficiency.OnSuccessUse(this, GetCreatureSkill(spell.School), spell.PowerMod);
                     }
+
+                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                        Proficiency.TryPassiveArcaneLore(this);
 
                     break;
             }

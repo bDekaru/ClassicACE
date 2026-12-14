@@ -139,6 +139,8 @@ namespace ACE.Server.WorldObjects
                 return false;
 
             uint magicSkill = 0;
+            Player arcaneWielder = null;
+            uint arcaneDiff = 0;
 
             var caster = itemCaster ?? this;
 
@@ -173,6 +175,12 @@ namespace ACE.Server.WorldObjects
 
                     magicSkill = Math.Max(weaponSkill, schoolSkill);
                     magicSkill = Math.Max(magicSkill, ArcaneLoreModifiedSpellcraft);
+
+                    if (wielder is Player wielderPlayer)
+                    {
+                        arcaneWielder = wielderPlayer;
+                        arcaneDiff = caster.ItemDifficulty > 0 ? (uint)caster.ItemDifficulty.Value : (uint)(caster.ItemSpellcraft ?? 0);
+                    }
                 }
             }
             else if (caster.Wielder is Creature wielder)
@@ -242,6 +250,8 @@ namespace ACE.Server.WorldObjects
                 if (this is Creature creature)
                     targetCreature.EmoteManager.OnResistSpell(creature);
             }
+            else if (arcaneWielder != null && arcaneDiff > 0)
+                Proficiency.OnSuccessUse(arcaneWielder, arcaneWielder.GetCreatureSkill(Skill.ArcaneLore), arcaneDiff);
 
             if (player != null && player.DebugDamage.HasFlag(Creature.DebugDamageType.Attacker))
             {

@@ -45,6 +45,7 @@ namespace ACE.Server.WorldObjects
 
         private double RunRateChangeTimestamp;
         private const double RunRateChangeGrace = 2.0;
+        private ACE.Entity.Position runProficiencyAnchor;
         private double RoadCheckTimestamp;
         private const double RoadCheckInterval = 2.5;
         private int OnRoadStatus;
@@ -842,6 +843,23 @@ namespace ACE.Server.WorldObjects
                 var landblockUpdate = Location.Cell >> 16 != newPosition.Cell >> 16;
 
                 Location = newPosition;
+
+                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !Teleporting && !forceUpdate)
+                {
+                    if (runProficiencyAnchor == null || runProficiencyAnchor.Indoors != Location.Indoors)
+                        runProficiencyAnchor = new ACE.Entity.Position(Location);
+                    else if (CheckIsRunning())
+                    {
+                        var runDist = Location.DistanceTo(runProficiencyAnchor);
+                        if (runDist > 1000.0f)
+                            runProficiencyAnchor = new ACE.Entity.Position(Location);
+                        else if (runDist >= Proficiency.RunDistanceThreshold)
+                        {
+                            runProficiencyAnchor = new ACE.Entity.Position(Location);
+                            Proficiency.OnSuccessUseWithWeight(this, GetCreatureSkill(Skill.Run), Proficiency.RunChallengeMod);
+                        }
+                    }
+                }
 
                 if (RecordCast.Enabled)
                     RecordCast.Log($"CurPos: {Location.ToLOCString()}");

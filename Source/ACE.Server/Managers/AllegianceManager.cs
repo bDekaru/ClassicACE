@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 using ACE.Database;
 using ACE.Entity;
+using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Server.Entity;
 using ACE.Server.Entity.Actions;
@@ -303,6 +304,20 @@ namespace ACE.Server.Managers
 
                 vassal.AllegianceXPGenerated += generatedAmount;
 
+                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                {
+                    var onlineVassal = PlayerManager.GetOnlinePlayer(vassal.Guid);
+                    if (onlineVassal != null)
+                    {
+                        onlineVassal.EnqueueAction(new ActionEventDelegate(() =>
+                        {
+                            var loyaltyChallenge = Proficiency.GetXpShareChallengeMod((long)amount, onlineVassal.Level ?? 1);
+                            if (loyaltyChallenge > 0.0)
+                                Proficiency.OnSuccessUseWithWeight(onlineVassal, onlineVassal.GetCreatureSkill(Skill.Loyalty), loyaltyChallenge);
+                        }));
+                    }
+                }
+
                 if (!patron.IsHardcore && !patron.IsSoloSelfFound && !patron.IsInLimboMode) // Hardcore and Self-Found characters do not receive any xp from vassals.
                 {
                     if (PropertyManager.GetBool("offline_xp_passup_limit").Item)
@@ -312,7 +327,19 @@ namespace ACE.Server.Managers
 
                     var onlinePatron = PlayerManager.GetOnlinePlayer(patron.Guid);
                     if (onlinePatron != null)
+                    {
                         onlinePatron.AddAllegianceXP();
+
+                        if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                        {
+                            onlinePatron.EnqueueAction(new ActionEventDelegate(() =>
+                            {
+                                var leadershipChallenge = Proficiency.GetXpShareChallengeMod((long)passupAmount, onlinePatron.Level ?? 1);
+                                if (leadershipChallenge > 0.0)
+                                    Proficiency.OnSuccessUseWithWeight(onlinePatron, onlinePatron.GetCreatureSkill(Skill.Leadership), leadershipChallenge);
+                            }));
+                        }
+                    }
                 }
 
                 // call recursively

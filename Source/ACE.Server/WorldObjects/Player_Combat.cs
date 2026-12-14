@@ -290,6 +290,9 @@ namespace ACE.Server.WorldObjects
             var difficulty = GetTargetEffectiveDefenseSkill(target);
 
             Proficiency.OnSuccessUse(this, attackSkill, difficulty);
+
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                Proficiency.TryPassiveArcaneLore(this);
         }
 
         public override uint GetEffectiveAttackSkill()
@@ -385,6 +388,9 @@ namespace ACE.Server.WorldObjects
             var difficulty = creatureAttacker.GetCreatureSkill(creatureAttacker.GetCurrentWeaponSkill()).Current;
             // attackMod?
             Proficiency.OnSuccessUse(this, defenseSkill, difficulty);
+
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                Proficiency.TryPassiveArcaneLore(this);
 
             base.OnEvade(attacker, attackType);
         }

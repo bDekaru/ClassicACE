@@ -134,14 +134,15 @@ namespace ACE.Server.WorldObjects
         	}
         }
 
-        public float GetCookingMod(Player player)
+        public float GetCookingMod(Player player, int? difficultyOverride = null)
         {
             var skillMod = 1.0f;
             var playerSkill = player.GetCreatureSkill(Skill.Cooking);
             if (playerSkill.AdvancementClass >= SkillAdvancementClass.Trained)
             {
                 skillMod = Math.Max(1f + ((playerSkill.Current - 50) * 0.003f), 1.0f);
-                Proficiency.OnSuccessUse(player, playerSkill, BoostValue);
+                var difficulty = difficultyOverride ?? BoostValue;
+                Proficiency.OnSuccessUse(player, playerSkill, difficulty);
             }
 
             return skillMod;
@@ -169,7 +170,8 @@ namespace ACE.Server.WorldObjects
 
             if (amount > 0)
             {
-                var cookingMod = GetCookingMod(player);
+                var difficulty = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && BoostValue <= 0 ? (int)Math.Round(amount) : (int?)null;
+                var cookingMod = GetCookingMod(player, difficulty);
                 amount *= cookingMod;
             }
 

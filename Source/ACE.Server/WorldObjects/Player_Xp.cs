@@ -351,16 +351,28 @@ namespace ACE.Server.WorldObjects
 
             // Applied after the fellowship split and kept out of the allegiance passup and item XP: it belongs to this player alone.
             long reliveBonus = 0;
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && IsHardcore && Level < (MaxReachedLevel ?? 1)
+            bool addToProficiencyPool = false;
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM
                 && (xpType == XpType.Kill || xpType == XpType.Quest || xpType == XpType.Exploration || xpType == XpType.Fellowship))
             {
-                reliveBonus = (long)Math.Round(amount * PropertyManager.GetDouble("relive_bonus_xp").Item);
-                if (reliveBonus > 0)
-                    xpMessage = $"Relive Bonus: +{reliveBonus:N0}xp {xpMessage}";
+                addToProficiencyPool = true;
+
+                if (IsHardcore && Level < (MaxReachedLevel ?? 1))
+                {
+                    reliveBonus = (long)Math.Round(amount * PropertyManager.GetDouble("relive_bonus_xp").Item);
+                    if (reliveBonus > 0)
+                        xpMessage = $"Relive Bonus: +{reliveBonus:N0}xp {xpMessage}";
+                }
             }
 
             // Make sure UpdateXpAndLevel is done on this players thread
-            EnqueueAction(new ActionEventDelegate(() => UpdateXpAndLevel(amount + reliveBonus, xpType, xpMessage, sourceString)));
+            EnqueueAction(new ActionEventDelegate(() =>
+            {
+                if (addToProficiencyPool)
+                    Proficiency.AddToPool(this, amount);
+
+                UpdateXpAndLevel(amount + reliveBonus, xpType, xpMessage, sourceString);
+            }));
 
             //Update XP tracking info
             try
@@ -410,7 +422,7 @@ namespace ACE.Server.WorldObjects
                 long xpLeft = amount;
                 if (HasVitae && IsHardcore && (xpType == XpType.Kill || xpType == XpType.Fellowship))
                     xpLeft = UpdateXpVitae(amount); // Only kill xp, own or shared by the fellowship, reduces hardcore vitae penalty.
-                else if (HasVitae && !IsHardcore && xpType != XpType.Allegiance)
+                else if (HasVitae && !IsHardcore && xpType != XpType.Allegiance && xpType != XpType.Proficiency)
                     xpLeft = UpdateXpVitae(amount);
 
                 vitaeRedirectedAmount = amount - xpLeft;

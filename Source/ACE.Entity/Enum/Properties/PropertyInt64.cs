@@ -35,5 +35,6 @@ namespace ACE.Entity.Enum.Properties
         XpTrackerStartTimestamp     = 10001,
         GameplayModeExtraIdentifier = 10002,
         TradeNoteValue              = 10003,
+        ProficiencyPoolXp           = 10004,
     }
 }

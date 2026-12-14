@@ -734,6 +734,7 @@ namespace ACE.Server.WorldObjects
 
             EndSneaking();
             RemoveRoadSpeedBuff();
+            runProficiencyAnchor = null;
 
             if (fromPortal)
                 LastPortalTeleportTimestamp = LastTeleportStartTimestamp;
@@ -984,6 +985,7 @@ namespace ACE.Server.WorldObjects
 
             EndSneaking();
             RemoveRoadSpeedBuff();
+            runProficiencyAnchor = null;
 
             if (fromPortal)
                 LastPortalTeleportTimestamp = LastTeleportStartTimestamp;

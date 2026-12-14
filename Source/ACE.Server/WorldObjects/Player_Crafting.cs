@@ -148,6 +148,7 @@ namespace ACE.Server.WorldObjects
 
             var salvageBags = new List<WorldObject>();
             var salvageResults = new SalvageResults();
+            float maxWorkmanship = 0f;
 
             foreach (var itemGuid in salvageItems)
             {
@@ -191,11 +192,17 @@ namespace ACE.Server.WorldObjects
                     }
                 }
 
+                if (item.ItemType != ItemType.TinkeringMaterial && item.Workmanship.Value > maxWorkmanship)
+                    maxWorkmanship = item.Workmanship.Value;
+
                 AddSalvage(salvageBags, item, salvageResults);
 
                 // can any salvagable items be stacked?
                 TryConsumeFromInventoryWithNetworking(item);
             }
+
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && maxWorkmanship > 0f)
+                Proficiency.OnSuccessUse(this, GetCreatureSkill(Skill.Salvaging), (uint)Math.Round(maxWorkmanship * 40.0f));
 
             // add salvage bags
             foreach (var salvageBag in salvageBags)

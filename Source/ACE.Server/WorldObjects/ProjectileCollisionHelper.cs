@@ -83,7 +83,19 @@ namespace ACE.Server.WorldObjects
                             if (damageEvent.ShieldMod != 1.0f)
                             {
                                 var shieldSkill = targetPlayer.GetCreatureSkill(Skill.Shield);
-                                Proficiency.OnSuccessUse(targetPlayer, shieldSkill, shieldSkill.Current);   // ??
+                                var shieldDiff = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? damageEvent.EffectiveAttackSkill : shieldSkill.Current;
+                                Proficiency.OnSuccessUse(targetPlayer, shieldSkill, shieldDiff);
+                            }
+
+                            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                            {
+                                if (damageEvent.Armor != null && damageEvent.Armor.Count > 0)
+                                {
+                                    var armorSkill = targetPlayer.GetCreatureSkill(Skill.Armor);
+                                    Proficiency.OnSuccessUse(targetPlayer, armorSkill, damageEvent.EffectiveAttackSkill);
+                                }
+
+                                Proficiency.TryPassiveArcaneLore(targetPlayer);
                             }
 
                             // handle Dirty Fighting

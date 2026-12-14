@@ -96,6 +96,9 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
+            if (player != null && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && ItemDifficulty > 0)
+                Proficiency.OnSuccessUse(player, player.GetCreatureSkill(Skill.ArcaneLore), (uint)ItemDifficulty.Value);
+
             if (player != null && WeenieType != WeenieType.SpellConduit && WeenieType != WeenieType.Food && WeenieType != WeenieType.Gem)
                 player.EnchantmentManager.StartCooldown(this);
 

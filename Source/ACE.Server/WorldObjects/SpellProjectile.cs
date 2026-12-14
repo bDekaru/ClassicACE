@@ -379,7 +379,20 @@ namespace ACE.Server.WorldObjects
                 DoSpellEffects(Spell, ProjectileSource, creatureTarget, true);
 
                 if (player != null)
+                {
                     Proficiency.OnSuccessUse(player, player.GetCreatureSkill(Spell.School), Spell.PowerMod);
+
+                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                        Proficiency.TryPassiveArcaneLore(player);
+                }
+
+                if (targetPlayer != null && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                {
+                    if (blocked)
+                        Proficiency.OnSuccessUse(targetPlayer, targetPlayer.GetCreatureSkill(Skill.Shield), Spell.PowerMod);
+
+                    Proficiency.TryPassiveArcaneLore(targetPlayer);
+                }
 
                 // handle target procs
                 // note that for untargeted multi-projectile spells,

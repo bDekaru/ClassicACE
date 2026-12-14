@@ -479,6 +479,12 @@ namespace ACE.Server.WorldObjects
             set { if (!value.HasValue) RemoveProperty(PropertyInt64.XpTrackerTotalXp); else SetProperty(PropertyInt64.XpTrackerTotalXp, value.Value); }
         }
 
+        public long? ProficiencyPoolXp
+        {
+            get => GetProperty(PropertyInt64.ProficiencyPoolXp);
+            set { if (!value.HasValue) RemoveProperty(PropertyInt64.ProficiencyPoolXp); else SetProperty(PropertyInt64.ProficiencyPoolXp, value.Value); }
+        }
+
         // ========================================
         // ===== Player Properties - Titles========
         // ========================================

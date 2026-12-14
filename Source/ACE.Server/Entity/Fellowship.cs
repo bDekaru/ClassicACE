@@ -9,6 +9,7 @@ using ACE.Common;
 using ACE.Common.Logging;
 using ACE.Entity;
 using ACE.Entity.Enum;
+using ACE.Server.Entity.Actions;
 using ACE.Server.Managers;
 using ACE.Server.Network.GameEvent.Events;
 using ACE.Server.Network.GameMessages.Messages;
@@ -519,19 +520,21 @@ namespace ACE.Server.Entity
             }
         }
 
-        public void CalculateLeadershipLoyaltyFellowshipExtraXP(ulong baseAmount, float leadershipXpMod, Player member, out string xpMessage, out ulong moddedAmount)
+        public void CalculateLeadershipLoyaltyFellowshipExtraXP(ulong baseAmount, float leadershipXpMod, Player member, out string xpMessage, out ulong moddedAmount, out ulong leadershipExtraXp, out ulong loyaltyExtraXp)
         {
             xpMessage = "";
             moddedAmount = baseAmount;
+            leadershipExtraXp = 0;
+            loyaltyExtraXp = 0;
 
             if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                 return;
 
             var loyaltyXpMod = Math.Min(member.GetCurrentLoyalty(), AllegianceManager.SkillCap) / AllegianceManager.SkillCap * 0.25f;
-            var leadershipExtraXp = (ulong)Math.Round(baseAmount * leadershipXpMod);
+            leadershipExtraXp = (ulong)Math.Round(baseAmount * leadershipXpMod);
             moddedAmount += leadershipExtraXp;
 
-            var loyaltyExtraXp = (ulong)Math.Round(baseAmount * loyaltyXpMod);
+            loyaltyExtraXp = (ulong)Math.Round(baseAmount * loyaltyXpMod);
             moddedAmount += loyaltyExtraXp;
 
             if (loyaltyExtraXp > 0)
@@ -539,6 +542,29 @@ namespace ACE.Server.Entity
 
             if (leadershipExtraXp > 0)
                 xpMessage = $"Leadership Bonus: +{leadershipExtraXp:N0}xp {xpMessage}";
+        }
+
+        private static void AwardFellowshipSocialProficiency(Player originator, Player member, ulong baseAmount, ulong leadershipExtraXp, ulong loyaltyExtraXp)
+        {
+            if (leadershipExtraXp > 0)
+            {
+                originator.EnqueueAction(new ActionEventDelegate(() =>
+                {
+                    var challenge = Proficiency.GetXpShareChallengeMod((long)baseAmount, originator.Level ?? 1);
+                    if (challenge > 0.0)
+                        Proficiency.OnSuccessUseWithWeight(originator, originator.GetCreatureSkill(Skill.Leadership), challenge);
+                }));
+            }
+
+            if (loyaltyExtraXp > 0)
+            {
+                member.EnqueueAction(new ActionEventDelegate(() =>
+                {
+                    var challenge = Proficiency.GetXpShareChallengeMod((long)baseAmount, member.Level ?? 1);
+                    if (challenge > 0.0)
+                        Proficiency.OnSuccessUseWithWeight(member, member.GetCreatureSkill(Skill.Loyalty), challenge);
+                }));
+            }
         }
 
         /// <summary>
@@ -568,10 +594,14 @@ namespace ACE.Server.Entity
 
                     var moddedAmount = (ulong)perAmount;
                     var fellowXpMessage = "";
+                    ulong leadershipExtraXp = 0;
+                    ulong loyaltyExtraXp = 0;
                     if (player != member)
-                        CalculateLeadershipLoyaltyFellowshipExtraXP((ulong)perAmount, leadershipXpMod, member, out fellowXpMessage, out moddedAmount);
+                        CalculateLeadershipLoyaltyFellowshipExtraXP((ulong)perAmount, leadershipXpMod, member, out fellowXpMessage, out moddedAmount, out leadershipExtraXp, out loyaltyExtraXp);
 
                     member.GrantXP((long)moddedAmount, fellowXpType, shareType, player == member ? xpMessage : fellowXpMessage, player == member ? "" : player.Name);
+                    if (player != member)
+                        AwardFellowshipSocialProficiency(player, member, (ulong)perAmount, leadershipExtraXp, loyaltyExtraXp);
                 }
             }
 
@@ -589,10 +619,14 @@ namespace ACE.Server.Entity
 
                     var moddedAmount = shareAmount;
                     var fellowXpMessage = "";
+                    ulong leadershipExtraXp = 0;
+                    ulong loyaltyExtraXp = 0;
                     if (player != member)
-                        CalculateLeadershipLoyaltyFellowshipExtraXP(shareAmount, leadershipXpMod, member, out fellowXpMessage, out moddedAmount);
+                        CalculateLeadershipLoyaltyFellowshipExtraXP(shareAmount, leadershipXpMod, member, out fellowXpMessage, out moddedAmount, out leadershipExtraXp, out loyaltyExtraXp);
 
                     member.GrantXP((long)moddedAmount, fellowXpType, shareType, player == member ? xpMessage : fellowXpMessage, player == member ? "" : player.Name);
+                    if (player != member)
+                        AwardFellowshipSocialProficiency(player, member, shareAmount, leadershipExtraXp, loyaltyExtraXp);
                 }
 
                 return;
@@ -614,10 +648,14 @@ namespace ACE.Server.Entity
 
                     var moddedAmount = playerTotal;
                     var fellowXpMessage = "";
+                    ulong leadershipExtraXp = 0;
+                    ulong loyaltyExtraXp = 0;
                     if (player != member)
-                        CalculateLeadershipLoyaltyFellowshipExtraXP(playerTotal, leadershipXpMod, member, out fellowXpMessage, out moddedAmount);
+                        CalculateLeadershipLoyaltyFellowshipExtraXP(playerTotal, leadershipXpMod, member, out fellowXpMessage, out moddedAmount, out leadershipExtraXp, out loyaltyExtraXp);
 
                     member.GrantXP((long)moddedAmount, fellowXpType, shareType, player == member ? xpMessage : fellowXpMessage, player == member ? "" : player.Name);
+                    if (player != member)
+                        AwardFellowshipSocialProficiency(player, member, playerTotal, leadershipExtraXp, loyaltyExtraXp);
                 }
             }
         }

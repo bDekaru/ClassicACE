@@ -143,6 +143,8 @@ namespace ACE.Server.WorldObjects
                                     var armorSkill = targetPlayer.GetCreatureSkill(Skill.Armor);
                                     Proficiency.OnSuccessUse(targetPlayer, armorSkill, damageEvent.EffectiveAttackSkill);
                                 }
+
+                                Proficiency.TryPassiveArcaneLore(targetPlayer);
                             }
 
                             // handle Dirty Fighting

@@ -1149,6 +1149,9 @@ namespace ACE.Server.WorldObjects
 
             UpdateVitalDelta(Stamina, -staminaCost);
 
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && extent >= Proficiency.MinJumpExtent && staminaCost > 0)
+                Proficiency.OnSuccessUseWithWeight(this, GetCreatureSkill(Skill.Jump), extent);
+
             //Console.WriteLine($"Jump velocity: {jump.Velocity}");
 
             // TODO: have server verify / scale magnitude
