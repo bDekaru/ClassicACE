@@ -888,11 +888,10 @@ namespace ACE.Server.Factories
             if (coverageMask == CoverageMask.Hands && isArmor)
                 return 9;
 
-            if (coverageMask == CoverageMask.Head && roll.BaseArmorLevel >= 20)
+            if (coverageMask == CoverageMask.Head && isArmor)
                 return 10;
 
-            // base weenie armorLevel >= 20
-            if ((coverageMask & CoverageMask.Feet) != 0 && roll.BaseArmorLevel >= 20)
+            if ((coverageMask & CoverageMask.Feet) != 0 && isArmor)
                 return 11;
 
             if ((coverageMask & clothing) != 0)
