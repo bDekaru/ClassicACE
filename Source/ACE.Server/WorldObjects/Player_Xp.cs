@@ -493,24 +493,57 @@ namespace ACE.Server.WorldObjects
             AllegianceManager.PassXP(AllegianceNode, (ulong)amount, true);
         }
 
+        public void ResetVitaeDecay(double currentUnixTime)
+        {
+            VitaeDecayTimestamp = currentUnixTime;
+            VitaeStartTimestamp = currentUnixTime;
+            vitaeTickTimestamp = currentUnixTime + vitaeTickInterval;
+        }
+
+        public bool IsCorpseVitaeEligible(double? corpseDeathTimestamp)
+        {
+            if (!HasVitae)
+                return false;
+
+            if (VitaeStartTimestamp.HasValue && corpseDeathTimestamp.HasValue && corpseDeathTimestamp.Value < VitaeStartTimestamp.Value)
+                return false;
+
+            return true;
+        }
+
         private void HandleVitaeOnLogin(double currentUnixTime)
         {
-            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM || IsHardcore)
                 return;
-
-            vitaeTickTimestamp = currentUnixTime + vitaeTickInterval + 10;
 
             var vitae = EnchantmentManager.GetVitae();
 
             if (vitae == null || !VitaeDecayTimestamp.HasValue)
+            {
+                vitaeTickTimestamp = currentUnixTime + vitaeTickInterval + 10;
+                return;
+            }
+
+            var initialTimes = Math.Max(0, (int)Math.Floor((currentUnixTime - VitaeDecayTimestamp.Value) / vitaeTickInterval));
+            vitaeTickTimestamp = Math.Max(VitaeDecayTimestamp.Value + (initialTimes + 1) * vitaeTickInterval, currentUnixTime + 10);
+
+            if (initialTimes <= 0)
                 return;
 
             var actionChain = new ActionChain();
             actionChain.AddDelaySeconds(10.0f);
             actionChain.AddAction(this, () =>
             {
-                var times = (int)Math.Floor((currentUnixTime - VitaeDecayTimestamp).Value / vitaeTickInterval);
+                if (IsHardcore || !HasVitae || !VitaeDecayTimestamp.HasValue)
+                    return;
 
+                var now = Common.Time.GetUnixTime();
+                var times = (int)Math.Floor((now - VitaeDecayTimestamp.Value) / vitaeTickInterval);
+                if (times <= 0)
+                    return;
+
+                VitaeDecayTimestamp = VitaeDecayTimestamp.Value + times * vitaeTickInterval;
+                vitaeTickTimestamp = Math.Max(vitaeTickTimestamp, VitaeDecayTimestamp.Value + vitaeTickInterval);
                 ReduceVitae(times);
             });
             actionChain.EnqueueChain();
@@ -531,6 +564,9 @@ namespace ACE.Server.WorldObjects
                 return;
 
             var vitaePenalty = vitae.StatModValue;
+            if (vitaePenalty.EpsilonEquals(1.0f) || vitaePenalty > 1.0f)
+                return;
+
             var startPenalty = vitaePenalty;
 
             for(int i = 0; i < amount; i++)
@@ -543,7 +579,7 @@ namespace ACE.Server.WorldObjects
                 }
             }
 
-            Session.Network.EnqueueSend(new GameMessagePrivateUpdatePropertyInt(this, PropertyInt.VitaeCpPool, VitaeCpPool.Value));
+            Session.Network.EnqueueSend(new GameMessagePrivateUpdatePropertyInt(this, PropertyInt.VitaeCpPool, VitaeCpPool ?? 0));
 
             if (vitaePenalty != startPenalty)
             {
@@ -594,17 +630,22 @@ namespace ACE.Server.WorldObjects
             var vitaePenalty = vitae.StatModValue;
             var startPenalty = vitaePenalty;
 
-            var maxPool = (int)VitaeCPPoolThreshold(vitaePenalty, DeathLevel.Value);
-            var curPool = VitaeCpPool + amount;
+            var deathLevel = DeathLevel ?? Level ?? 1;
+            var initialPool = VitaeCpPool ?? 0;
+            var maxPool = (int)VitaeCPPoolThreshold(vitaePenalty, deathLevel);
+            var curPool = initialPool + amount;
 
-            xpLeft -= maxPool - (int)VitaeCpPool;
+            xpLeft -= maxPool - initialPool;
             while (curPool >= maxPool)
             {
                 curPool -= maxPool;
                 vitaePenalty = EnchantmentManager.ReduceVitae();
                 if (vitaePenalty.EpsilonEquals(1.0f) || vitaePenalty > 1.0f)
+                {
+                    curPool = 0;
                     break;
-                maxPool = (int)VitaeCPPoolThreshold(vitaePenalty, DeathLevel.Value);
+                }
+                maxPool = (int)VitaeCPPoolThreshold(vitaePenalty, deathLevel);
 
                 xpLeft -= maxPool;
             }
@@ -920,7 +961,7 @@ namespace ACE.Server.WorldObjects
         /// <param name="level">The player DeathLevel, their level on last death</param>
         private double VitaeCPPoolThreshold(float vitae, int level)
         {
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.EoR)
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.Infiltration)
                 return (Math.Pow(level, 2.5) * 2.5 + 20.0) * Math.Pow(vitae, 5.0) + 0.5;
             else
             {

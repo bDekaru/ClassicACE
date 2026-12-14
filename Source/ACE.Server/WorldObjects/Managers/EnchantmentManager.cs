@@ -522,10 +522,10 @@ namespace ACE.Server.WorldObjects.Managers
 
             var floatAmount = amount > 0 ? Math.Clamp(amount / 100f, 0f, 1f) : (float)PropertyManager.GetDouble("vitae_penalty").Item;
 
-            if (!HasVitae)
-            {
-                Player.VitaeDecayTimestamp = Time.GetUnixTime();
+            var isFreshVitae = !HasVitae;
 
+            if (isFreshVitae)
+            {
                 // TODO refactor this so it uses the existing Add() method.
 
                 // add entry for new vitae
@@ -542,9 +542,18 @@ namespace ACE.Server.WorldObjects.Managers
             {
                 // update existing vitae
                 vitae = GetVitae();
-                vitae.StatModValue -= floatAmount;
+                if (vitae.StatModValue.EpsilonEquals(1.0f) || vitae.StatModValue > 1.0f)
+                {
+                    isFreshVitae = true;
+                    vitae.StatModValue = 1.0f - floatAmount;
+                }
+                else
+                    vitae.StatModValue -= floatAmount;
                 WorldObject.ChangesDetected = true;
             }
+
+            if (isFreshVitae && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                Player.ResetVitaeDecay(Time.GetUnixTime());
 
             float minVitae;
             if (!Player.IsHardcore)
@@ -581,6 +590,9 @@ namespace ACE.Server.WorldObjects.Managers
         {
             if (Player == null)
                 return;
+
+            Player.VitaeDecayTimestamp = null;
+            Player.VitaeStartTimestamp = null;
 
             var vitae = GetVitae();
 

@@ -90,7 +90,7 @@ Formulas and constants the client computes itself.
 - **Change JumpHeight divisor from 1.0 to 1.5** (CustomDM)
   - `0x5938fa`, 1 bytes: CACQualities::InqJumpVelocity constant address
 
-- **Updated vitae penalty formula (VitaeCPPoolThreshold)** (CustomDM, Infiltration)
+- **Updated vitae penalty formula (VitaeCPPoolThreshold)** (Infiltration)
   - `0x5c9fc4`, 3 bytes: VitaeSystem::VitaeCPPoolThreshold constant address
   - `0x5c9fcf`, 3 bytes: VitaeSystem::VitaeCPPoolThreshold constant address
   - `0x5c9ff0`, 16 bytes: jump out to the cave at 0x5CA017

@@ -6,6 +6,7 @@ using System.Numerics;
 using Microsoft.Extensions.Logging;
 
 using ACE.Common;
+using ACE.Common.Extensions;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
@@ -120,17 +121,17 @@ namespace ACE.Server.WorldObjects
                     houseRentWarnTimestamp = Time.GetFutureUnixTime(houseRentWarnInterval);
             }
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && currentUnixTime > vitaeTickTimestamp)
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !IsHardcore && HasVitae && currentUnixTime >= vitaeTickTimestamp)
             {
                 var vitae = EnchantmentManager.GetVitae();
 
-                if (vitae != null)
+                if (vitae != null && !vitae.StatModValue.EpsilonEquals(1.0f) && vitae.StatModValue < 1.0f)
                 {
                     ReduceVitae(1);
                     VitaeDecayTimestamp = currentUnixTime;
                 }
 
-                vitaeTickTimestamp = Time.GetFutureUnixTime(vitaeTickInterval);
+                vitaeTickTimestamp = currentUnixTime + vitaeTickInterval;
             }
 
             if (enchantmentTickTimestamp == 0 || currentUnixTime > enchantmentTickTimestamp)

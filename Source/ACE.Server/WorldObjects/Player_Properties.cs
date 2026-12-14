@@ -1623,6 +1623,12 @@ namespace ACE.Server.WorldObjects
             set { if (!value.HasValue) RemoveProperty(PropertyFloat.VitaeDecayTimestamp); else SetProperty(PropertyFloat.VitaeDecayTimestamp, value.Value); }
         }
 
+        public double? VitaeStartTimestamp
+        {
+            get => GetProperty(PropertyFloat.VitaeStartTimestamp);
+            set { if (!value.HasValue) RemoveProperty(PropertyFloat.VitaeStartTimestamp); else SetProperty(PropertyFloat.VitaeStartTimestamp, value.Value); }
+        }
+
         public string DamageOverTimeLog
         {
             get => GetProperty(PropertyString.DamageOverTimeLog);

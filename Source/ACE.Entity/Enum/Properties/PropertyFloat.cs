@@ -244,5 +244,6 @@ namespace ACE.Entity.Enum.Properties
         NSCoordinates                  = 10017,
         EWCoordinates                  = 10018,
         RolledSpellcraftMultiplier     = 10019,
+        VitaeStartTimestamp            = 10020,
     }
 }

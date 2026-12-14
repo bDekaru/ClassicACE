@@ -694,7 +694,9 @@ namespace ACE.Server.WorldObjects
 
                     corpse.RecalculateDecayTime(player);
 
-                    if (dropped.Count > 0)
+                    var hasCustomDMVitae = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && (corpse.VitaeCpPool ?? 0) > 0;
+
+                    if (dropped.Count > 0 || hasCustomDMVitae)
                         saveCorpse = true;
 
                     if ((player.Location.Cell & 0xFFFF) < 0x100 && !IsHardcore)
@@ -702,7 +704,7 @@ namespace ACE.Server.WorldObjects
                         player.SetPosition(PositionType.LastOutsideDeath, new Position(corpse.Location));
                         player.Session.Network.EnqueueSend(new GameMessagePrivateUpdatePosition(player, PositionType.LastOutsideDeath, corpse.Location));
 
-                        if (dropped.Count > 0)
+                        if (dropped.Count > 0 || hasCustomDMVitae)
                             player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your corpse is located at ({corpse.Location.GetMapCoordStr()}).", ChatMessageType.Broadcast));
                     }
 

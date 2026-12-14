@@ -210,10 +210,10 @@ namespace ACE.Server.WorldObjects
                 if (!HasBeenResurrected && player.Guid.Full == VictimId)
                 {
                     var vitaeToRestore = (int)Math.Floor((VitaeCpPool ?? 0) * 0.5);
-                    if (vitaeToRestore > 0)
+                    if (vitaeToRestore > 0 && player.IsCorpseVitaeEligible(DeathTimestamp))
                         player.ReduceVitae(vitaeToRestore);
 
-                    if(VitaeCpPool != 0)
+                    if (VitaeCpPool != 0)
                         VitaeCpPool = 0;
                 }
             }

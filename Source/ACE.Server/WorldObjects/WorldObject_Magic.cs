@@ -938,10 +938,6 @@ namespace ACE.Server.WorldObjects
             else
                 boost = ThreadSafeRandom.Next(minBoostValue, maxBoostValue);
 
-            targetPlayer.UpdateVital(targetPlayer.Health, boost);
-            targetPlayer.UpdateVital(targetPlayer.Stamina, boost);
-            targetPlayer.UpdateVital(targetPlayer.Mana, boost);
-
             if (player != null)
             {
                 string casterMessage;
@@ -963,13 +959,20 @@ namespace ACE.Server.WorldObjects
             }
 
             var vitaeToRestore = targetCorpse.VitaeCpPool ?? 0;
-            if (vitaeToRestore > 0)
-                targetPlayer.ReduceVitae(vitaeToRestore);
-
+            var corpseDeathTimestamp = targetCorpse.DeathTimestamp;
             if (targetCorpse.VitaeCpPool != 0)
                 targetCorpse.VitaeCpPool = 0;
 
-            targetPlayer.NextRessOfferTime = 0;
+            targetPlayer.EnqueueAction(new ActionEventDelegate(() =>
+            {
+                if (vitaeToRestore > 0 && targetPlayer.IsCorpseVitaeEligible(corpseDeathTimestamp))
+                    targetPlayer.ReduceVitae(vitaeToRestore);
+
+                targetPlayer.UpdateVital(targetPlayer.Health, boost);
+                targetPlayer.UpdateVital(targetPlayer.Stamina, boost);
+                targetPlayer.UpdateVital(targetPlayer.Mana, boost);
+                targetPlayer.NextRessOfferTime = 0;
+            }));
         }
 
         /// <summary>

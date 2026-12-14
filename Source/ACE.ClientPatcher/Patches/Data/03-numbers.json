@@ -60,7 +60,6 @@
     {
       "change": "Updated vitae penalty formula (VitaeCPPoolThreshold)",
       "variants": [
-        "CustomDM",
         "Infiltration"
       ],
       "edits": [
