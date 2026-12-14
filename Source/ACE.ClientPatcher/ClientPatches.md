@@ -302,3 +302,11 @@ The server sends game event 0x400 when a treasure map is used, and again to empt
   - `0x4a1fa0`, 5 bytes: gmMapUI::PostInit: the cave keeps the panel at 0x906FEC
   - `0x4a1e00`, 6 bytes: gmMapUI::~gmMapUI: the cave forgets the panel
   - `0x80ad80`, 403 bytes: cave: PostInit stub, destructor stub at +0x20, event handler at +0x40
+
+## Shield Cleaving special property (`shield-cleaving`)
+
+ItemExamineUI::Appraisal_ShowSpecialProperties (0x4B07E0) displays Crushing Blow (float 136), Biting Strike (147) and Armor Cleaving (155), but never checks IgnoreShield (151). The cave checks AppraisalProfile::InqFloat for property 151 and appends "Shield Cleaving" to the Properties line. Needs the code-space entry.
+
+- **Show "Shield Cleaving" in item appraisal special properties when PropertyFloat.IgnoreShield (151) is present** (CustomDM)
+  - `0x4b1171`, 5 bytes: ItemExamineUI::Appraisal_ShowSpecialProperties: after Armor Cleaving, jump to the cave
+  - `0x80af20`, 73 bytes: cave: checks AppraisalProfile::InqFloat(151), appends "Shield Cleaving" (0x80AF59) via AppendHelper, runs the two replaced instructions and returns to 0x4B1176

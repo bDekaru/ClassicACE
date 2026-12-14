@@ -1,0 +1,27 @@
+{
+  "id": "shield-cleaving",
+  "title": "Shield Cleaving special property",
+  "description": "ItemExamineUI::Appraisal_ShowSpecialProperties (0x4B07E0) displays Crushing Blow (float 136), Biting Strike (147) and Armor Cleaving (155), but never checks IgnoreShield (151). The cave checks AppraisalProfile::InqFloat for property 151 and appends \"Shield Cleaving\" to the Properties line. Needs the code-space entry.",
+  "items": [
+    {
+      "change": "Show \"Shield Cleaving\" in item appraisal special properties when PropertyFloat.IgnoreShield (151) is present",
+      "variants": [
+        "CustomDM"
+      ],
+      "edits": [
+        {
+          "address": "0x4b1171",
+          "was": "8d54247852",
+          "now": "e9aa9d3500",
+          "note": "ItemExamineUI::Appraisal_ShowSpecialProperties: after Armor Cleaving, jump to the cave"
+        },
+        {
+          "address": "0x80af20",
+          "was": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "now": "8d8424800000005068970000008bceb870495b00ffd085c074148d4c24106859af800051b810d04a00ffd083c4088d542478526876114b00c3536869656c6420436c656176696e6700",
+          "note": "cave: checks AppraisalProfile::InqFloat(151), appends \"Shield Cleaving\" (0x80AF59) via AppendHelper, runs the two replaced instructions and returns to 0x4B1176"
+        }
+      ]
+    }
+  ]
+}

@@ -178,6 +178,7 @@ namespace ACE.Entity.Enum.Properties
         WeaponMissileDefense           = 149,
         [AssessmentProperty]
         WeaponMagicDefense             = 150,
+        [AssessmentProperty]
         IgnoreShield                   = 151,
         [AssessmentProperty]
         ElementalDamageMod             = 152,

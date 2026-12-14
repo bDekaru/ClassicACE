@@ -898,6 +898,9 @@ namespace ACE.Server.Network.Structure
                 if (wo.ImbuedEffect == ImbuedEffectType.ElementalRending)
                     PropertiesInt[PropertyInt.ImbuedEffect] = (int)ImbuedEffectType.NetherRending; // The client has been modified to read "Elem. Rending" instead.
 
+                if (wo.IsTwoHanded && !PropertiesFloat.ContainsKey(PropertyFloat.IgnoreShield))
+                    PropertiesFloat[PropertyFloat.IgnoreShield] = 0.5;
+
                 if (hasExtraPropertiesText)
                     PropertiesString[PropertyString.Use] = extraPropertiesText.TrimEnd('\n');
             }

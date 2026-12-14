@@ -141,7 +141,6 @@ namespace ACE.Server.Factories
                 // 1.0 = ignore 100% of shield AL.
                 wo.IgnoreShield = 0.50f; // Equivalent of Brittlemail V for 300 AL shields.
                 wo.IconOverlayId = 0x06005EC2;
-                wo.Name = $"{wo.Name} of Shield Cleaving";
                 return true;
             }
             return false;
