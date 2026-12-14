@@ -399,10 +399,10 @@ namespace ACE.DbTool
                     sb.Append(Convert.ToString(value, CultureInfo.InvariantCulture));
                     break;
                 case float f:
-                    sb.Append(f.ToString("G9", CultureInfo.InvariantCulture));
+                    sb.Append((f == 0f ? 0f : f).ToString("G", CultureInfo.InvariantCulture));
                     break;
                 case double d:
-                    sb.Append(d.ToString("G17", CultureInfo.InvariantCulture));
+                    sb.Append((d == 0d ? 0d : d).ToString("G", CultureInfo.InvariantCulture));
                     break;
                 case decimal m:
                     sb.Append(m.ToString(CultureInfo.InvariantCulture));
