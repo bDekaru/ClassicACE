@@ -76,6 +76,11 @@
                     "stacksize": "1"
                 },
                 {
+                    "weenieId": "51493",
+                    "name": "Defense & Survival Guide",
+                    "stacksize": "1"
+                },
+                {
                     "weenieId": "151",
                     "name": "Empty Flask",
                     "stacksize": "10"
@@ -136,6 +141,17 @@
         {
             "id": "24",
             "name": "Run"
+        },
+        {
+            "id": "25",
+            "name": "Awareness",
+            "gear": [
+                {
+                    "weenieId": "51499",
+                    "name": "Awareness Primer",
+                    "stacksize": "1"
+                }
+            ]
         },
         {
             "id": "28",
@@ -478,6 +494,11 @@
                     "weenieId": "15296",
                     "name": "Bundle of Atlatl Dart Shafts",
                     "stacksize": "30"
+                },
+                {
+                    "weenieId": "51496",
+                    "name": "Fletching Primer",
+                    "stacksize": "1"
                 }
             ]
         },
@@ -514,6 +535,11 @@
                     "weenieId": "758",
                     "name": "Gypsum",
                     "stacksize": "5"
+                },
+                {
+                    "weenieId": "51494",
+                    "name": "Alchemy Primer",
+                    "stacksize": "1"
                 }
             ]
         },
@@ -530,6 +556,46 @@
                     "weenieId": "4746",
                     "name": "Water",
                     "stacksize": "6"
+                },
+                {
+                    "weenieId": "51495",
+                    "name": "Cooking Primer",
+                    "stacksize": "1"
+                }
+            ],
+            "heritage": [
+                {
+                    "id": "1",
+                    "name": "Aluvian",
+                    "gear": [
+                        {
+                            "weenieId": "4754",
+                            "name": "Baking Pan",
+                            "stacksize": "1"
+                        }
+                    ]
+                },
+                {
+                    "id": "2",
+                    "name": "Gharu'ndim",
+                    "gear": [
+                        {
+                            "weenieId": "4762",
+                            "name": "Frying Pan",
+                            "stacksize": "1"
+                        }
+                    ]
+                },
+                {
+                    "id": "3",
+                    "name": "Sho",
+                    "gear": [
+                        {
+                            "weenieId": "4754",
+                            "name": "Baking Pan",
+                            "stacksize": "1"
+                        }
+                    ]
                 }
             ]
         },
@@ -540,6 +606,11 @@
                 {
                     "weenieId": "20646",
                     "name": "Ust",
+                    "stacksize": "1"
+                },
+                {
+                    "weenieId": "51497",
+                    "name": "Salvaging & Tinkering Primer",
                     "stacksize": "1"
                 }
             ]
@@ -820,6 +891,11 @@
                     "weenieId": "50077",
                     "name": "Magnifying Glass",
                     "stacksize": "1"
+                },
+                {
+                    "weenieId": "51498",
+                    "name": "Appraiser's Primer",
+                    "stacksize": "1"
                 }
             ]
         },
@@ -841,6 +917,11 @@
                 {
                     "weenieId": "50078",
                     "name": "Combat Tactic - Sneaking",
+                    "stacksize": "1"
+                },
+                {
+                    "weenieId": "51500",
+                    "name": "Sneaking Primer",
                     "stacksize": "1"
                 }
             ]

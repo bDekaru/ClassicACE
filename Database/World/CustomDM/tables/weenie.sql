@@ -22540,10 +22540,18 @@ INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
 (51490,'atlatldartbarbedbroad',5,'2026-12-12 20:13:14'),
 (51491,'atlatldartbarbedarmorpiercing',5,'2026-12-12 20:13:14'),
 (51492,'atlatldartbarbedfrogcrotch',5,'2026-12-12 20:13:14'),
+(51493,'defenseAndSurvivalGuide',8,'2026-12-14 08:22:48'),
+(51494,'alchemyPrimer',8,'2026-12-14 08:22:48'),
+(51495,'cookingPrimer',8,'2026-12-14 08:22:48');
+INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
+(51496,'fletchingPrimer',8,'2026-12-14 08:22:48'),
+(51497,'salvagingAndTinkeringPrimer',8,'2026-12-14 08:22:48'),
+(51498,'appraisersPrimer',8,'2026-12-14 08:22:48'),
+(51499,'awarenessPrimer',8,'2026-12-14 08:22:48'),
+(51500,'sneakingPrimer',8,'2026-12-14 08:22:48'),
 (71176,'ace71176-doublespinegrievverspikeoil',44,'2021-02-02 12:45:44'),
 (71177,'ace71177-fullbottleofgrievverspikeoil',44,'2021-02-02 12:45:44'),
-(71178,'ace71178-carvedgreatmattekarhorn',44,'2021-02-02 12:58:18');
-INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
+(71178,'ace71178-carvedgreatmattekarhorn',44,'2021-02-02 12:58:18'),
 (71179,'ace71179-compositeatlatlarm',44,'2021-02-02 12:45:44'),
 (71180,'ace71180-compositeatlatlstave',44,'2021-02-02 12:45:44'),
 (71181,'ace71181-compositeatlatl',3,'2021-02-02 01:14:56'),
