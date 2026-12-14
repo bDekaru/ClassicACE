@@ -167,6 +167,8 @@ namespace ACE.Server.WorldObjects
 
             Placement = (Placement)(item.HookPlacement ?? (int)ACE.Entity.Enum.Placement.Hook);
 
+            SetAlignWithWind(item.HasAlignWithWind());
+
             item.EmoteManager.SetProxy(this);
 
             House.HouseCurrentHooksUsable--;
@@ -207,6 +209,7 @@ namespace ACE.Server.WorldObjects
             NoDraw = false;
             UiHidden = false;
             Ethereal = true;
+            SetAlignWithWind(false);
 
             if (MotionTableId == 0)
                 CurrentMotionState = null;

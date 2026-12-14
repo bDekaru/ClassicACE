@@ -205,5 +205,6 @@ namespace ACE.Entity.Enum.Properties
         IsVendorGeneratedItem             = 9028,
         BlockSpellExtraction              = 9029,
         AiCastsBeneficialSpellsOnPlayers  = 9030,
+        AlignWithWind                     = 9031,
     }
 }

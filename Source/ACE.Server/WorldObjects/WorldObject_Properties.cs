@@ -3615,5 +3615,11 @@ namespace ACE.Server.WorldObjects
             get => (ArmorCategory?)GetProperty(PropertyInt.ArmorCategory);
             set { if (!value.HasValue) RemoveProperty(PropertyInt.ArmorCategory); else SetProperty(PropertyInt.ArmorCategory, (int)value.Value); }
         }
+
+        public bool AlignWithWind
+        {
+            get => GetProperty(PropertyBool.AlignWithWind) ?? false;
+            set { if (!value) RemoveProperty(PropertyBool.AlignWithWind); else SetProperty(PropertyBool.AlignWithWind, value); }
+        }
     }
 }

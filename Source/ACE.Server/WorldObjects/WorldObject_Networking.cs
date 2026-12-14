@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -6,6 +7,7 @@ using System.Numerics;
 
 using Microsoft.Extensions.Logging;
 
+using ACE.Database;
 using ACE.DatLoader;
 using ACE.DatLoader.Entity;
 using ACE.DatLoader.FileTypes;
@@ -281,6 +283,113 @@ namespace ACE.Server.WorldObjects
                 return PhysicsGlobals.DefaultState;
         }
 
+        private static readonly ConcurrentDictionary<uint, WorldObject> windAlignedObjects = new ConcurrentDictionary<uint, WorldObject>();
+        private static long lastWindDayIndex = -1;
+        private static Quaternion lastWindRotation = Quaternion.Identity;
+
+        private bool alignWithWind;
+
+        public Quaternion SerializedRotation => alignWithWind ? GetCloudWindRotation(DatManager.PortalDat?.RegionDesc, Timers.PortalYearTicks) : Location.Rotation;
+
+        internal bool HasAlignWithWind()
+        {
+            // Fall back to the cached weenie so existing biotas work without a shard migration.
+            return AlignWithWind || (DatabaseManager.World?.GetCachedWeenie(WeenieClassId)?.GetProperty(PropertyBool.AlignWithWind) ?? false);
+        }
+
+        protected void SetAlignWithWind(bool enabled)
+        {
+            alignWithWind = enabled && !(Location?.Indoors ?? false);
+
+            if (alignWithWind)
+                windAlignedObjects[Guid.Full] = this;
+            else
+                windAlignedObjects.TryRemove(Guid.Full, out _);
+        }
+
+        public static Quaternion GetCloudWindRotation(RegionDesc region, double portalYearTicks)
+        {
+            var gameTime = region?.GameTime;
+            var dayGroups = region?.SkyInfo?.DayGroups;
+
+            if (gameTime == null || dayGroups == null || dayGroups.Count == 0 || gameTime.DayLength <= 0 || gameTime.DaysPerYear == 0)
+                return Quaternion.Identity;
+
+            var dayIndex = GetDayIndex(gameTime, portalYearTicks);
+            return GetCloudWindRotationForDay(dayGroups, dayIndex);
+        }
+
+        public static void UpdateWindDirection()
+        {
+            var region = DatManager.PortalDat?.RegionDesc;
+            var gameTime = region?.GameTime;
+            var dayGroups = region?.SkyInfo?.DayGroups;
+
+            if (gameTime == null || dayGroups == null || dayGroups.Count == 0 || gameTime.DayLength <= 0 || gameTime.DaysPerYear == 0)
+                return;
+
+            var dayIndex = GetDayIndex(gameTime, Timers.PortalYearTicks);
+            if (dayIndex == lastWindDayIndex)
+                return;
+
+            var rotation = GetCloudWindRotationForDay(dayGroups, dayIndex);
+            var initialized = lastWindDayIndex >= 0;
+            lastWindDayIndex = dayIndex;
+
+            if (!initialized || rotation == lastWindRotation)
+            {
+                lastWindRotation = rotation;
+                return;
+            }
+
+            lastWindRotation = rotation;
+
+            foreach (var wo in windAlignedObjects.Values)
+            {
+                var landblock = wo.CurrentLandblock;
+                if (landblock != null)
+                {
+                    landblock.EnqueueAction(new ActionEventDelegate(() =>
+                    {
+                        if (wo.alignWithWind && wo.CurrentLandblock == landblock)
+                            wo.SendUpdatePosition(true);
+                    }));
+                }
+            }
+        }
+
+        private static uint GetDayIndex(GameTime gameTime, double portalYearTicks)
+        {
+            var y = portalYearTicks + gameTime.ZeroTimeOfYear;
+            var yearLength = (double)gameTime.DayLength * gameTime.DaysPerYear;
+            var years = Math.Floor(y / yearLength);
+            var year = unchecked((years >= 0 ? (uint)(int)years : 0u) + gameTime.ZeroYear);
+            var rem = (float)(y - years * yearLength);
+            var dayInt = (int)MathF.Floor(rem / gameTime.DayLength);
+            var day = dayInt >= 0 ? (uint)dayInt : 0u;
+            return unchecked(year * gameTime.DaysPerYear + day);
+        }
+
+        private static Quaternion GetCloudWindRotationForDay(List<DayGroup> dayGroups, uint dayIndex)
+        {
+            uint v = unchecked(dayIndex * 0x6A42FDB2u - 0x7541E9AEu);
+            var groupIndex = (int)MathF.Floor(v * 2.3283064e-10f * dayGroups.Count);
+            if ((uint)groupIndex >= (uint)dayGroups.Count)
+                groupIndex = 0;
+
+            foreach (var skyObject in dayGroups[groupIndex].SkyObjects)
+            {
+                if ((skyObject.Properties & 0x4) == 0 && (skyObject.TexVelocityX != 0 || skyObject.TexVelocityY != 0))
+                {
+                    // Cloud domes map +U East (+X) and +V South (-Y) with uv += vel * dt, so clouds drift toward (-TexVelocityX, +TexVelocityY).
+                    var yawRadians = MathF.Atan2(skyObject.TexVelocityY, -skyObject.TexVelocityX);
+                    return Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yawRadians);
+                }
+            }
+
+            return Quaternion.Identity;
+        }
+
         /// <summary>
         /// Sent as part of the CreateObject message, PhysicsDesc in protocol docs
         /// </summary>
@@ -346,7 +455,14 @@ namespace ACE.Server.WorldObjects
                 writer.Write(((uint)(Placement ?? ACE.Entity.Enum.Placement.Default)));
 
             if ((physicsDescriptionFlag & PhysicsDescriptionFlag.Position) != 0)
-                Location.Serialize(writer);
+            {
+                Location.Serialize(writer, writeQuaternion: false);
+                var rotation = SerializedRotation;
+                writer.Write(rotation.W);
+                writer.Write(rotation.X);
+                writer.Write(rotation.Y);
+                writer.Write(rotation.Z);
+            }
 
             if ((physicsDescriptionFlag & PhysicsDescriptionFlag.MTable) != 0)
                 writer.Write(MotionTableId);

@@ -457,6 +457,8 @@ namespace ACE.Server.Managers
 
             HouseManager.Tick();
 
+            WorldObject.UpdateWindDirection();
+
             EventManager.Tick();
 
             ServerPerformanceMonitor.RegisterEventEnd(ServerPerformanceMonitor.MonitorType.UpdateGameWorld_Entire);

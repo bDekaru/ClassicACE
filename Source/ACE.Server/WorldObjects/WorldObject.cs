@@ -93,10 +93,15 @@ namespace ACE.Server.WorldObjects
 
         public virtual void OnEnterLandblock(Landblock landblock)
         {
+            var windSource = this is Hook hook ? hook.Item : this;
+            if (windSource != null && windSource.HasAlignWithWind())
+                SetAlignWithWind(true);
         }
 
         public virtual void OnLeaveLandblock(Landblock Landblock)
         {
+            if (alignWithWind)
+                SetAlignWithWind(false);
         }
 
         public bool IsBusy { get; set; }
