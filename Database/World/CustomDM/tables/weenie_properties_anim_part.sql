@@ -1,0 +1,1 @@
+-- Empty table: weenie_properties_anim_part

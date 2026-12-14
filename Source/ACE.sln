@@ -44,6 +44,7 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ACE.DatBuilder", "ACE.DatBuilder\ACE.DatBuilder.csproj", "{EB46DE68-8D1A-4EFA-8AEC-CBC8A9AAC09A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ACE.ClientPatcher", "ACE.ClientPatcher\ACE.ClientPatcher.csproj", "{1873E255-A5D2-43E3-B08E-65CEE55D42EE}"
+EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "ACE.Adapter.Tests", "ACE.Adapter.Tests\ACE.Adapter.Tests.csproj", "{8CD834CB-7B08-48FA-A698-785A4A5C9FFD}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Docker", "Docker", "{60DC64AE-6588-4FCA-955A-76F4512749BD}"
@@ -54,6 +55,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Docker", "Docker", "{60DC64
 		..\Dockerfile = ..\Dockerfile
 		..\Dockerfile.arm64 = ..\Dockerfile.arm64
 	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ACE.DbTool", "ACE.DbTool\ACE.DbTool.csproj", "{ECFD2611-BF13-456B-9A0A-9067AB4C3759}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -201,6 +204,18 @@ Global
 		{8CD834CB-7B08-48FA-A698-785A4A5C9FFD}.Debug|x64.Build.0 = Debug|x64
 		{8CD834CB-7B08-48FA-A698-785A4A5C9FFD}.Release|x64.ActiveCfg = Release|x64
 		{8CD834CB-7B08-48FA-A698-785A4A5C9FFD}.Release|x64.Build.0 = Release|x64
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Debug|x64.Build.0 = Debug|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Debug|x86.Build.0 = Debug|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Release|x64.ActiveCfg = Release|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Release|x64.Build.0 = Release|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Release|x86.ActiveCfg = Release|Any CPU
+		{ECFD2611-BF13-456B-9A0A-9067AB4C3759}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
