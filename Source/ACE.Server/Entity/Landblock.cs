@@ -1546,25 +1546,29 @@ namespace ACE.Server.Entity
         {
             var roadList = new List<Position>();
 
+            // Read heights and outdoor cell IDs from the dat directly rather than calling AdjustMapCoords,
+            // which goes through LScape and loads adjacent landblocks.
             var cellLandblock = DatManager.CellDat.ReadFromDat<CellLandblock>(landblockId.Raw | 0xFFFF);
             var landblockInfo = DatManager.CellDat.ReadFromDat<LandblockInfo>((uint)landblockId.Landblock << 16 | 0xFFFE);
 
             if (cellLandblock != null)
             {
+                var heightTable = DatManager.PortalDat.RegionDesc.LandDefs.LandHeightTable;
+
                 for (int cellX = 0; cellX < LandDefs.BlockSide; cellX++)
                 {
                     for (int cellY = 0; cellY < LandDefs.BlockSide; cellY++)
                     {
-                        var terrain = cellLandblock.Terrain[cellX * (LandDefs.BlockSide + 1) + cellY];
+                        var vertexIdx = cellX * (LandDefs.BlockSide + 1) + cellY;
+                        var terrain = cellLandblock.Terrain[vertexIdx];
                         if ((terrain & 0x3) != 0) // road cell
                         {
                             var xPos = Math.Clamp(cellX * LandDefs.CellLength, 0, LandDefs.BlockLength);
                             var yPos = Math.Clamp(cellY * LandDefs.CellLength, 0, LandDefs.BlockLength);
+                            var zPos = heightTable[cellLandblock.Height[vertexIdx]];
+                            var cellId = (uint)(landblockId.Landblock << 16) | (uint)(cellX * LandDefs.BlockSide + cellY + 1);
 
-                            var pos = new Position((uint)(landblockId.Landblock << 16) | 1, xPos, yPos, 0, 0, 0, 0, 1);
-                            pos.AdjustMapCoords();
-
-                            roadList.Add(pos);
+                            roadList.Add(new Position(cellId, xPos, yPos, zPos, 0, 0, 0, 1));
                         }
                     }
                 }
@@ -1576,9 +1580,11 @@ namespace ACE.Server.Entity
                 {
                     if (obj.Id == 0x02000451) // Desert path marker
                     {
-                        var pos = new Position((uint)(landblockId.Landblock << 16) | 1, obj.Frame.Origin.X, obj.Frame.Origin.Y, obj.Frame.Origin.Z, obj.Frame.Orientation.X, obj.Frame.Orientation.Y, obj.Frame.Orientation.Z, obj.Frame.Orientation.W);
-                        pos.AdjustMapCoords();
-                        roadList.Add(pos);
+                        var cellX = Math.Clamp((int)(obj.Frame.Origin.X / LandDefs.CellLength), 0, LandDefs.BlockSide - 1);
+                        var cellY = Math.Clamp((int)(obj.Frame.Origin.Y / LandDefs.CellLength), 0, LandDefs.BlockSide - 1);
+                        var cellId = (uint)(landblockId.Landblock << 16) | (uint)(cellX * LandDefs.BlockSide + cellY + 1);
+
+                        roadList.Add(new Position(cellId, obj.Frame.Origin.X, obj.Frame.Origin.Y, obj.Frame.Origin.Z, obj.Frame.Orientation.X, obj.Frame.Orientation.Y, obj.Frame.Orientation.Z, obj.Frame.Orientation.W));
                     }
                 }
             }
