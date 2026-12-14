@@ -999,7 +999,7 @@ namespace ACE.DatLoader.Tests
         [TestMethod]
         public void RecipeDataFiles_OfCustomDM_AreEmbedded()
         {
-            Assert.AreEqual(34, DatRecipeData.Load<List<DatStringEdit>>(LanguageRecords.CustomDMChargenTextFile).Count);
+            Assert.AreEqual(36, DatRecipeData.Load<List<DatStringEdit>>(LanguageRecords.CustomDMChargenTextFile).Count);
             Assert.IsNotNull(DatRecipeData.Load<DatChargenEdits>(CustomDMRecords.ChargenEditsFile).Templates);
 
             var settlements = DatMapRecipes.LoadSettlementList();

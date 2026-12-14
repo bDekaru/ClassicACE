@@ -12,22 +12,22 @@
   {
     "Id": "01303754",
     "Index": 0,
-    "Text": "WAR MAGES are characters skilled in the arts of battle magics.Few can match their destructive power."
+    "Text": "WAR MAGES command destructive battle magic backed by Life Magic for healing, ablative wards, and vitality management. Wearing cloth armor, they rely on evasion, magical resistance, and light shields to survive."
   },
   {
     "Id": "01393754",
     "Index": 0,
-    "Text": "WAYFARERS are versatile adventurers, fighting their way through life with stealth and skill."
+    "Text": "WAYFARERS are nimble dagger fighters who strike from stealth and rely on speed, light armor, and evasion to outmaneuver their foes."
   },
   {
     "Id": "04B31214",
     "Index": 0,
-    "Text": "LIFE CASTERS are experts in all matters of vital essence.They can both give life and take it away."
+    "Text": "MONKS channel their focus into unarmed martial arts, striking with swift fists and innate elemental power. Nimble in light armor and adept at healing and alchemy, they can remain pure martial artists or later weave magic into their blows."
   },
   {
     "Id": "05DB3724",
     "Index": 0,
-    "Text": "BOW HUNTERS are specialists in the use of bows. Few characters can shoot arrows with such lethal precision as a highly trained hunter."
+    "Text": "BOW HUNTERS are agile specialists in bows and crossbows, relying on coordination, evasion, and fletching to bring down enemies with lethal precision."
   },
   {
     "Id": "021E8A1B",
@@ -152,7 +152,7 @@
   {
     "Id": "046159C4",
     "Index": 0,
-    "Text": "SOLDIERS are the essential shield fighter, hewing hordes of enemies with a large weapon."
+    "Text": "SOLDIERS are heavily armored juggernauts who pair axes or maces with thick plate and heavy shields, absorbing punishing blows while sustaining themselves through healing and alchemy."
   },
   {
     "Id": "0D30FF94",
@@ -167,6 +167,16 @@
   {
     "Id": "0F060A94",
     "Index": 0,
-    "Text": "SWASHBUCKLERS are specialists in the art of swordfighting.  Few compare to their daring or their skill."
+    "Text": "SWASHBUCKLERS are versatile swordfighters in medium armor, balancing strong offense, agile defense, and alchemical healing whether fighting one-handed, dual-wielding, or with a shield."
+  },
+  {
+    "Id": "00264E72",
+    "Index": 0,
+    "Text": "Monk"
+  },
+  {
+    "Id": "0AF598D2",
+    "Index": 0,
+    "Text": "Selects Monk as a profession and sets attributes and skills to predefined levels."
   }
 ]
