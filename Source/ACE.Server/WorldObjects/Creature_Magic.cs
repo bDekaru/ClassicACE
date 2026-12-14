@@ -64,9 +64,14 @@ namespace ACE.Server.WorldObjects
                 manaCost = GetManaCost(difficulty, baseCost, mana_conversion_skill, manaConversion.AdvancementClass);
             }
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && castItem != null &&
-                castItem.ActiveCasterEffect == CasterEffect.LessManaUsage && castItem.MatchesCasterEffectSpell(spell))
-                manaCost = Math.Max(1u, (uint)Math.Round(manaCost * WorldObject.CasterEffectLessManaMod));
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            {
+                if (castItem != null && castItem.ActiveCasterEffect == CasterEffect.LessManaUsage && castItem.MatchesCasterEffectSpell(spell))
+                    manaCost = Math.Max(1u, (uint)Math.Round(manaCost * WorldObject.CasterEffectLessManaMod));
+
+                if (caster is Player playerCaster && (castItem == null || (castItem.SpellDID ?? 0) != spell.Id) && playerCaster.EvaluateSpellweaver(spell) == SpellweaverState.Repeat)
+                    manaCost = Math.Max(1u, (uint)Math.Round(manaCost * Player.SpellweaverRepeatManaMod));
+            }
 
             return manaCost;
         }

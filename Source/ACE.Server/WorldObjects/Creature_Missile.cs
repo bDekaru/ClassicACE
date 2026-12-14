@@ -81,7 +81,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// Launches a projectile from player to target
         /// </summary>
-        public WorldObject LaunchProjectile(WorldObject weapon, WorldObject ammo, WorldObject target, Vector3 origin, Quaternion orientation, Vector3 velocity)
+        public WorldObject LaunchProjectile(WorldObject weapon, WorldObject ammo, WorldObject target, Vector3 origin, Quaternion orientation, Vector3 velocity, WorldObject originObject = null, bool isRicochet = false)
         {
             var player = this as Player;
 
@@ -136,8 +136,10 @@ namespace ACE.Server.WorldObjects
 
             proj.ProjectileLauncher = weapon;
             proj.ProjectileAmmo = ammo;
+            proj.IsRicochetProjectile = isRicochet;
 
-            proj.Location = new Position(Location);
+            var originSource = originObject ?? this;
+            proj.Location = new Position(originSource.Location);
             proj.Location.Pos = origin;
             proj.Location.Rotation = orientation;
 
@@ -147,7 +149,7 @@ namespace ACE.Server.WorldObjects
 
             if (!success || proj.PhysicsObj == null)
             {
-                if (!proj.HitMsg)
+                if (!proj.HitMsg && !isRicochet)
                 {
                     if (player != null)
                         player.Session.Network.EnqueueSend(new GameMessageSystemChat("Your missile attack hit the environment.", ChatMessageType.Broadcast));
@@ -159,7 +161,7 @@ namespace ACE.Server.WorldObjects
                 return null;
             }
 
-            if (!IsProjectileVisible(proj))
+            if (!originSource.IsProjectileVisible(proj))
             {
                 proj.OnCollideEnvironment();
 

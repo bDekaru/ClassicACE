@@ -1019,6 +1019,9 @@ namespace ACE.Server.WorldObjects
                     percent = damage / target.Health.MaxValue;
                 }
 
+                if (targetPlayer != null && targetPlayer.ApplyManaShield(ref damage, ProjectileSource, Spell.DamageType) > 0)
+                    percent = damage / target.Health.MaxValue;
+
                 amount = (uint)-target.UpdateVitalDelta(target.Health, (int)-Math.Round(damage));
                 target.DamageHistory.Add(ProjectileSource, Spell.DamageType, amount);
 

@@ -306,6 +306,10 @@ namespace ACE.Server.WorldObjects
                         case TacticAndTechniqueType.Misdirect:
                             player.Misdirect();
                             break;
+                        case TacticAndTechniqueType.PinningShot:
+                            if (!player.PreparePinningShot())
+                                return;
+                            break;
                     }
                 }
             }

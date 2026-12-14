@@ -246,7 +246,10 @@ namespace ACE.Server.WorldObjects
                 var staminaCost = GetAttackStamina(GetAccuracyRange());
                 UpdateVitalDelta(Stamina, -staminaCost);
 
+                var isPinningShot = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && ConsumePinningShot();
                 var projectile = LaunchProjectile(launcher, ammo, target, origin, orientation, velocity);
+                if (projectile != null && isPinningShot)
+                    projectile.IsPinningShotProjectile = true;
                 UpdateAmmoAfterLaunch(ammo);
             });
 

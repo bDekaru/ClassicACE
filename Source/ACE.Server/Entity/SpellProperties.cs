@@ -269,6 +269,7 @@ namespace ACE.Server.Entity
         /// </summary>
         public float IntensityMod = 1.0f;
         public bool IsCasterEffectProc;
+        public bool IsSpellweaverWeave;
 
         public int BaseIntensity { get => _spell.BaseIntensity ?? 0; }
 
@@ -567,6 +568,7 @@ namespace ACE.Server.Entity
             IsMaximizedSpell = spell.IsMaximizedSpell;
             IsDelayedSpell = spell.IsDelayedSpell;
             SpellDelay = spell.SpellDelay;
+            IsSpellweaverWeave = spell.IsSpellweaverWeave;
         }
     }
 }

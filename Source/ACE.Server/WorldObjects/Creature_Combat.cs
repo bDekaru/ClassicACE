@@ -1964,11 +1964,18 @@ namespace ACE.Server.WorldObjects
 
             var staminaCost = Math.Max(baseCost * staminaMod, 1);
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && CombatMode == CombatMode.Melee)
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
                 var techniqueTrinket = GetEquippedTrinket();
-                if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Cleave)
+                if (CombatMode == CombatMode.Melee && techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Cleave)
                     staminaCost *= 1.5f;
+                else if (CombatMode == CombatMode.Missile)
+                {
+                    if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Ricochet)
+                        staminaCost *= Player.RicochetStaminaMod;
+                    if (this is Player player && player.IsPinningShotArmed())
+                        staminaCost *= Player.PinningShotStaminaMod;
+                }
             }
 
             //Console.WriteLine($"GetAttackStamina({powerAccuracy}) - burden: {burden}, baseCost: {baseCost}, staminaMod: {staminaMod}, staminaCost: {staminaCost}");

@@ -46942,4 +46942,13 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (90874,51499,1,'Awareness Primer'),
 (90875,51499,16,'An introductory guide to spotting hidden treasure and dungeon traps.'),
 (90876,51500,1,'Sneaking Primer'),
-(90877,51500,16,'An introductory guide to stealth, ambushes, and misdirection.');
+(90877,51500,16,'An introductory guide to stealth, ambushes, and misdirection.'),
+(90887,51501,1,'Combat Technique: Ricochet'),
+(90888,51501,16,'Deflect your shots into nearby foes.\n\nNon-evaded missile hits ricochet to 1 nearby enemy within 6 meters, but deal 15% less missile damage and cost 50% more stamina per shot. Ricocheted shots cannot critically hit.\n\nThis technique only works in missile combat.'),
+(90889,51502,1,'Combat Tactic: Pinning Shot'),
+(90890,51502,14,'Using this item readies your next missile attack within 10 seconds to pin a creature in place for 5 seconds at 50% extra stamina cost. Missing or being evaded wastes the shot.\n'),
+(90891,51502,15,'Success depends on your missile attack skill against the target\'s Missile Defense.\n'),
+(90892,51503,1,'Combat Technique: Mana Shield'),
+(90893,51503,16,'Channel your mana into a protective barrier.\n\nWhile in magic combat mode, 35% of incoming health damage is absorbed by your mana at a cost of 1.5 mana per point absorbed, but your spell intensity is reduced by 15%.\n\nThis technique only works in magic combat mode.'),
+(90894,51504,1,'Combat Technique: Spellweaver'),
+(90895,51504,16,'Weave different schools and elements together for greater power.\n\nAlternating magic schools or War Magic damage types within 10 seconds increases spell intensity by 15% and reduces target resist chance by 20%. Repeating the same school and element within 10 seconds costs 30% more mana and reduces spell intensity by 10%.');

@@ -47,7 +47,7 @@ namespace ACE.Server.WorldObjects
                     {
                         worldObject.EnqueueBroadcast(new GameMessageSound(worldObject.Guid, Sound.Collision, 1.0f));
 
-                        if(!(target is Player) && !damageEvent.Evaded && (worldObject.WeenieType == WeenieType.Missile || worldObject.WeenieType == WeenieType.Ammunition) && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                        if (!worldObject.IsRicochetProjectile && !(target is Player) && !damageEvent.Evaded && (worldObject.WeenieType == WeenieType.Missile || worldObject.WeenieType == WeenieType.Ammunition) && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                         {
                             var rng = ThreadSafeRandom.NextInterval(0);
                             if (rng < 0.25) // 25% chance the ammo will be preserved
@@ -59,6 +59,15 @@ namespace ACE.Server.WorldObjects
                                     currentAmount = 1;
                                 targetCreature.ammoHitWith[worldObject.WeenieClassId] = currentAmount;
                             }
+                        }
+
+                        if (!damageEvent.Evaded && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                        {
+                            if (worldObject.IsPinningShotProjectile && !worldObject.IsRicochetProjectile)
+                                sourcePlayer.TryApplyPinningShot(targetCreature, damageEvent.EffectiveAttackSkill);
+
+                            if (!worldObject.IsRicochetProjectile && sourcePlayer.GetEquippedTechnique() == TacticAndTechniqueType.Ricochet)
+                                sourcePlayer.TryRicochetProjectile(worldObject, targetCreature);
                         }
                     }
                 }
@@ -128,7 +137,7 @@ namespace ACE.Server.WorldObjects
                 }
 
                 // handle target procs
-                if (damageEvent != null && damageEvent.HasDamage)
+                if (damageEvent != null && damageEvent.HasDamage && !worldObject.IsRicochetProjectile)
                 {
                     bool threadSafe = true;
 
@@ -173,6 +182,12 @@ namespace ACE.Server.WorldObjects
 
             worldObject.CurrentLandblock?.RemoveWorldObject(worldObject.Guid, showError: !worldObject.PhysicsObj.entering_world);
             worldObject.PhysicsObj.set_active(false);
+
+            if (worldObject.IsRicochetProjectile)
+            {
+                worldObject.HitMsg = true;
+                return;
+            }
 
             if (worldObject.ProjectileSource is Player player)
             {

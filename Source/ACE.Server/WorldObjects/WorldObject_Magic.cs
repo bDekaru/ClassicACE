@@ -208,6 +208,9 @@ namespace ACE.Server.WorldObjects
             if (equippedWand != null && equippedWand.ActiveCasterEffect == CasterEffect.LowerResistChance && equippedWand.MatchesCasterEffectSpell(spell))
                 resistChanceMod = WorldObject.CasterEffectLowerResistMod;
 
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && spell.IsSpellweaverWeave)
+                resistChanceMod *= Player.SpellweaverWeaveResistMod;
+
             //Console.WriteLine($"{target.Name}.ResistSpell({Name}, {spell.Name}): magicSkill: {magicSkill}, difficulty: {difficulty}");
             bool resisted = MagicDefenseCheck(magicSkill, difficulty, out float resistChance, targetPlayer != null ? 0.90f : 0.95f, resistChanceMod);
 
@@ -753,6 +756,13 @@ namespace ACE.Server.WorldObjects
 
                     tryBoost = boost = reduced;
                 }
+
+                if (targetCreature is Player targetPlayerBoost)
+                {
+                    var incomingDamage = (float)-tryBoost;
+                    if (targetPlayerBoost.ApplyManaShield(ref incomingDamage, this, DamageType.Health) > 0)
+                        tryBoost = boost = -(int)Math.Round(incomingDamage);
+                }
             }
 
             string srcVital;
@@ -1146,6 +1156,16 @@ namespace ACE.Server.WorldObjects
 
                     srcVitalChange = reduced;
                     destVitalChange = (uint)Math.Round(srcVitalChange * (1.0f - spell.LossPercent) * boostMod);
+                }
+
+                if (targetCreature is Player targetPlayerDrain)
+                {
+                    var incomingDamage = (float)srcVitalChange;
+                    if (targetPlayerDrain.ApplyManaShield(ref incomingDamage, this, DamageType.Health) > 0)
+                    {
+                        srcVitalChange = (uint)Math.Round(incomingDamage);
+                        destVitalChange = (uint)Math.Round(srcVitalChange * (1.0f - spell.LossPercent) * boostMod);
+                    }
                 }
             }
 

@@ -12,5 +12,9 @@ namespace ACE.Entity.Enum
         PowerShot,
         Misdirect,
         Cleave,
+        Ricochet,
+        PinningShot,
+        ManaShield,
+        Spellweaver,
     }
 }

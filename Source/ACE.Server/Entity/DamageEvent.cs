@@ -297,6 +297,9 @@ namespace ACE.Server.Entity
                 if (attackerTechniqueId == TacticAndTechniqueType.Cleave && CombatType == CombatType.Melee)
                     extraDamageMod -= 0.15f;
 
+                if (attackerTechniqueId == TacticAndTechniqueType.Ricochet && CombatType == CombatType.Missile)
+                    extraDamageMod -= Player.RicochetDamagePenalty;
+
                 if (playerAttacker.AttackHeight == AttackHeight.High) // High height attacks give players an extra 10% damage bonus.
                     extraDamageMod += 0.10f;
             }
@@ -359,6 +362,9 @@ namespace ACE.Server.Entity
 
                         if ((CombatType == CombatType.Melee || (Weapon != null && Weapon.IsThrownWeapon)) && defender.HasPerfectBlockCrit(playerAttacker.Guid))
                             CriticalChance = 1.0f;
+
+                        if (damageSource != null && damageSource.IsRicochetProjectile)
+                            CriticalChance = 0.0f;
                     }
 
                     if (playerDefender != null)

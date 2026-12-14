@@ -894,13 +894,16 @@ namespace ACE.Server.WorldObjects
             {
                 case CastingPreCheckStatus.Success:
 
+                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !isWeaponSpell)
+                        ApplyTechniqueSpellModifiers(spell);
+
                     if (!spell.IsFellowshipSpell)
                     {
                         if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !isWeaponSpell && caster != null)
                         {
                             var casterEffect = caster.ActiveCasterEffect;
                             if (casterEffect == CasterEffect.ExtraSpellIntensity && caster.MatchesCasterEffectSpell(spell))
-                                spell.IntensityMod = WorldObject.CasterEffectIntensityMod;
+                                spell.IntensityMod *= WorldObject.CasterEffectIntensityMod;
                             else if (caster.NextCasterEffectTriggerTime <= Time.GetUnixTime() && caster.CanTriggerCasterEffectProc(spell, target, out var procLevel1SpellId, out var procOnSelf))
                             {
                                 var now = Time.GetUnixTime();

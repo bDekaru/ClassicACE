@@ -543,7 +543,10 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            var amount = (uint)Math.Round(_amount);
+            var adjustedAmount = _amount;
+            ApplyManaShield(ref adjustedAmount, null, damageType);
+
+            var amount = (uint)Math.Round(adjustedAmount);
             var percent = (float)amount / Health.MaxValue;
 
             // update health
@@ -650,6 +653,13 @@ namespace ACE.Server.WorldObjects
                 Cloak.ShowMessage(this, source, amount, reducedAmount);
 
                 amount = reducedAmount;
+                percent = (float)amount / Health.MaxValue;
+            }
+
+            var shieldAdjustedAmount = (float)amount;
+            if (ApplyManaShield(ref shieldAdjustedAmount, source, damageType) > 0)
+            {
+                amount = (uint)Math.Round(shieldAdjustedAmount);
                 percent = (float)amount / Health.MaxValue;
             }
 
