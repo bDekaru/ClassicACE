@@ -42749,7 +42749,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (78085,21079,14,'Apply this material to a treasure-generated weapon to imbue the target with Armor Rending. Armor Rending gives the item the ability to ignore some of its opponent\'s armor. This stacks with Armor Cleaving.'),
 (78086,21079,15,'Chips of sunstone material salvaged from old items.'),
 (78113,21081,1,'Salvaged Tiger Eye'),
-(78114,21081,14,'Apply this material to a treasure-generated magic caster to imbue the target with Elemental Rending. Elemental Rending gives the item the ability to ignore some of its opponent\'s elemental resistances. This stacks with Resistance Cleaving.'),
+(78114,21081,14,'Apply this material to a treasure-generated magic caster to imbue the target with Resistance Rending. Resistance Rending gives the item the ability to ignore some of its opponent\'s resistances. This stacks with Resistance Cleaving.'),
 (78115,21081,15,'Chips of tiger eye material salvaged from old items.'),
 (78141,8530,1,'Scroll of Sanctuary Recall'),
 (78142,8530,14,'Reading this scroll will transport yourself to the Ithaenc Cathedral.'),
