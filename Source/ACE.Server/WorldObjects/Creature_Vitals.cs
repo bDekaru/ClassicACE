@@ -97,7 +97,7 @@ namespace ACE.Server.WorldObjects
             return vitalUpdate;
         }
 
-        public static double MaxRegenPoolValue = 3600d; // 2 hours of extra regeneration
+        public static double MaxRegenPoolValue = 1000d;
         public static double StartingRegenPoolValue = MaxRegenPoolValue * 0.625; // middle of the "Satiated" band of /hunger
 
         public double GetExtraRegen(CreatureVital vital)
@@ -108,15 +108,15 @@ namespace ACE.Server.WorldObjects
             {
                 case PropertyAttribute2nd.MaxHealth:
                     regenPool = ExtraHealthRegenPool ?? 0;
-                    extraRegenAmount = 2.5;
+                    extraRegenAmount = vital.MaxValue * 0.0035;
                     break;
                 case PropertyAttribute2nd.MaxStamina:
                     regenPool = ExtraStaminaRegenPool ?? 0;
-                    extraRegenAmount = 2.5;
+                    extraRegenAmount = vital.MaxValue * 0.004;
                     break;
                 case PropertyAttribute2nd.MaxMana:
                     regenPool = ExtraManaRegenPool ?? 0;
-                    extraRegenAmount = 2.5;
+                    extraRegenAmount = vital.MaxValue * 0.003;
                     break;
             }
 
@@ -124,9 +124,11 @@ namespace ACE.Server.WorldObjects
                 return 0d;
 
             var previousRegenPool = regenPool;
+            if (regenPool > MaxRegenPoolValue)
+                regenPool = MaxRegenPoolValue;
 
             var regenValue = Math.Min(extraRegenAmount, regenPool);
-            regenValue = Math.Min(regenValue, (int)vital.Missing);
+            regenValue = Math.Min(regenValue, vital.Missing);
             regenPool -= regenValue;
 
             switch (vital.Vital)
