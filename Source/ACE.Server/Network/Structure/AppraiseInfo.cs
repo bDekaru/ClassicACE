@@ -650,7 +650,16 @@ namespace ACE.Server.Network.Structure
 
                     if (wo.ArmorCategory == ArmorCategory.Cloth)
                         extraPropertiesText += $" - Not affected by the Armor Skill";
-                    extraPropertiesText += ".\n";
+                    extraPropertiesText += ".";
+
+                    if (IsArmorCapped || IsArmorBuffed)
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += $"Base Armor Level: {wo.ArmorLevel}.";
+                        hasExtraPropertiesText = true;
+                    }
+                    extraPropertiesText += "\n";
                 }
 
                 if (!wo.IsShield && PropertiesInt.TryGetValue(PropertyInt.ArmorLevel, out var effectiveArmorLevel) && effectiveArmorLevel > 0)
