@@ -27,21 +27,6 @@ namespace ACE.Server.Factories
                 wo.Biota.GetOrAddKnownSpell((int)spell, wo.BiotaDatabaseLock, out _);
             }
 
-            if ((roll.IsMeleeWeapon || roll.IsMissileWeapon) && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                var itemProc = RollItemProc(wo, profile, roll);
-
-                if (itemProc != SpellId.Undef)
-                {
-                    Server.Entity.Spell spell = new Server.Entity.Spell(itemProc);
-                    wo.ProcSpellRate = 0.15f;
-                    wo.ProcSpell = (uint)itemProc;
-                    wo.ProcSpellSelfTargeted = spell.IsSelfTargeted;
-
-                    roll.AllSpells.Add(itemProc);
-                }
-            }
-
             if (wo.SpellDID.HasValue && wo.SpellDID != (uint)SpellId.Undef)
                 roll.AllSpells.Add((SpellId)wo.SpellDID);
 

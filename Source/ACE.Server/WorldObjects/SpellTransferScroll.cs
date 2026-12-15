@@ -196,9 +196,7 @@ namespace ACE.Server.WorldObjects
 
                 int spellCount = 0;
                 var allSpells = target.Biota.GetKnownSpellsIds(target.BiotaDatabaseLock).Select(i => (SpellId)i).ToList();
-                if (target.ProcSpell != null && target.ProcSpell != 0)
-                    allSpells.Add((SpellId)target.ProcSpell);
-                else if (target.ItemType == ItemType.Gem)
+                if (target.ItemType == ItemType.Gem && target.SpellDID.HasValue && target.SpellDID != 0)
                     allSpells.Add((SpellId)target.SpellDID);
 
                 RemoveTinkerSpellsFromList(target.TinkerLog, allSpells);
@@ -430,7 +428,6 @@ namespace ACE.Server.WorldObjects
             public Spell SpellToAdd;
             public Spell SpellToReplace;
             public Spell SpellOnItem;
-            public bool IsProc;
             public bool IsGem;
             public List<SpellId> AllSpells;
             public List<SpellId> LifeCreatureEnchantments;
@@ -449,20 +446,7 @@ namespace ACE.Server.WorldObjects
                 return data;
             }
 
-            var spellToAddlevel1Id = SpellLevelProgression.GetLevel1SpellId(spellToAddId);
             data.SpellToAdd = new Spell(spellToAddId);
-
-            data.IsProc = false;
-            if (spellToAddlevel1Id != SpellId.Undef && (MeleeSpells.meleeProcs.FirstOrDefault(x => x.result == spellToAddlevel1Id) != default((SpellId, float)) || MissileSpells.missileProcs.FirstOrDefault(x => x.result == spellToAddlevel1Id) != default((SpellId, float))))
-            {
-                data.IsProc = true;
-
-                if (data.Target.ItemType != ItemType.MeleeWeapon && data.Target.ItemType != ItemType.MissileWeapon)
-                {
-                    data.Result = InjectSpellResult.TargetCannotContainSpell;
-                    return data;
-                }
-            }
 
             data.IsGem = false;
             if (data.SpellToAdd.School == MagicSchool.ItemEnchantment && data.Target.ResistMagic >= 9999)
@@ -479,9 +463,14 @@ namespace ACE.Server.WorldObjects
                     return data;
                 }
             }
+            else if (data.SpellToAdd.MetaSpellType != SpellType.Enchantment || data.SpellToAdd.IsHarmful)
+            {
+                data.Result = InjectSpellResult.TargetCannotContainSpell;
+                return data;
+            }
             else if (data.Target.ItemType == ItemType.MeleeWeapon || data.Target.ItemType == ItemType.MissileWeapon || data.Target.ItemType == ItemType.Caster)
             {
-                if (data.SpellToAdd.IsImpenBaneType && spellToAddlevel1Id != SpellId.Brittlemail1)
+                if (data.SpellToAdd.IsImpenBaneType)
                 {
                     data.Result = InjectSpellResult.TargetCannotContainSpell;
                     return data;
@@ -498,29 +487,21 @@ namespace ACE.Server.WorldObjects
             if (data.Target.SpellDID.HasValue && data.Target.SpellDID != 0)
                 spellsOnItem.Add((SpellId)data.Target.SpellDID);
 
-            if (data.Target.ProcSpell.HasValue && data.Target.ProcSpell != 0)
-                spellsOnItem.Add((SpellId)data.Target.ProcSpell);
-
             data.AllSpells = new List<SpellId>();
             data.LifeCreatureEnchantments = new List<SpellId>();
             data.Cantrips = new List<SpellId>();
 
             data.AllSpells.Add(spellToAddId);
-            if (!data.IsProc)
-            {
-                if (data.SpellToAdd.IsCantrip)
-                    data.Cantrips.Add(spellToAddId);
-                else if (data.SpellToAdd.School == MagicSchool.CreatureEnchantment || data.SpellToAdd.School == MagicSchool.LifeMagic)
-                    data.LifeCreatureEnchantments.Add(spellToAddId);
-            }
+            if (data.SpellToAdd.IsCantrip)
+                data.Cantrips.Add(spellToAddId);
+            else if (data.SpellToAdd.School == MagicSchool.CreatureEnchantment || data.SpellToAdd.School == MagicSchool.LifeMagic)
+                data.LifeCreatureEnchantments.Add(spellToAddId);
 
             var extraSpells = data.Target.ExtraSpellsList != null ? data.Target.ExtraSpellsList.Split(",").ToList() : new List<string>();
 
             Spell spellToReplace = null;
             if (data.IsGem && data.Target.SpellDID != null)
                 spellToReplace = new Spell(data.Target.SpellDID ?? 0);
-            else if (data.IsProc && data.Target.ProcSpell != null)
-                spellToReplace = new Spell(data.Target.ProcSpell ?? 0);
 
             foreach (var spellOnItemId in spellsOnItem)
             {
@@ -530,7 +511,7 @@ namespace ACE.Server.WorldObjects
                 if (!data.Target.BaseItemDifficultyOverride.HasValue || extraSpells.Contains(((uint)spellOnItemId).ToString()))
                 {
                     data.AllSpells.Add(spellOnItemId);
-                    if ((!data.Target.SpellDID.HasValue || data.Target.SpellDID != (uint)spellOnItemId) && (!data.Target.ProcSpell.HasValue || data.Target.ProcSpell != (uint)spellOnItemId))
+                    if (!data.Target.SpellDID.HasValue || data.Target.SpellDID != (uint)spellOnItemId)
                     {
                         if (data.SpellOnItem.IsCantrip)
                             data.Cantrips.Add(spellOnItemId);
@@ -607,15 +588,7 @@ namespace ACE.Server.WorldObjects
 
         private static InjectSpellData ContinueInjectSpell(InjectSpellData data)
         {
-            if (data.IsProc)
-            {
-                HandleExtraSpellList(data.Target, (SpellId)data.SpellToAdd.Id, (SpellId)(data.Target.ProcSpell ?? 0));
-
-                data.Target.ProcSpellRate = 0.15f;
-                data.Target.ProcSpell = data.SpellToAdd.Id;
-                data.Target.ProcSpellSelfTargeted = data.SpellToAdd.IsSelfTargeted;
-            }
-            else if (data.IsGem)
+            if (data.IsGem)
             {
                 HandleExtraSpellList(data.Target, (SpellId)data.SpellToAdd.Id, (SpellId)(data.Target.SpellDID ?? 0));
 
@@ -695,7 +668,7 @@ namespace ACE.Server.WorldObjects
                 data.Target.LongDesc = LootGenerationFactory.GetLongDesc(data.Target);
             }
 
-            if (data.SpellToReplace == null || (data.IsProc && data.Target.ProcSpell == null))
+            if (data.SpellToReplace == null)
                 data.Target.ExtraSpellsCount = (data.Target.ExtraSpellsCount ?? 0) + 1;
 
             LootGenerationFactory.CalculateSpellcraft(data.Target, data.AllSpells, true, out var minSpellcraft, out var maxSpellcraft, out var rolledSpellCraft, out _ );

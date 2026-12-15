@@ -1960,33 +1960,7 @@ namespace ACE.Server.WorldObjects
                     {
                         if (SpellsToReplace.TryGetValue((SpellId)ProcSpell, out var replacementId))
                         {
-                            if (replacementId < 0)
-                            {
-                                var originalSpellId = (SpellId)ProcSpell;
-
-                                int level = Math.Clamp(Math.Abs(replacementId), 1, 8);
-
-                                SpellId procSpellLevel1Id = SpellId.Undef;
-                                if (this is MeleeWeapon)
-                                    procSpellLevel1Id = MeleeSpells.PseudoRandomRollProc((int)WeenieClassId);
-                                else if (this is MissileLauncher || this is Missile)
-                                    procSpellLevel1Id = MissileSpells.PseudoRandomRollProc((int)WeenieClassId);
-
-                                if (procSpellLevel1Id != SpellId.Undef)
-                                {
-                                    var procSpellId = SpellLevelProgression.GetSpellAtLevel(procSpellLevel1Id, level);
-
-                                    Spell spell = new Spell(procSpellId);
-                                    ProcSpellRate = 0.15f;
-                                    ProcSpell = (uint)procSpellId;
-                                    ProcSpellSelfTargeted = spell.IsSelfTargeted;
-
-                                    log.LogWarning($"Replaced invalid spell {originalSpellId} with {procSpellId} as a proc on {Name}.");
-                                }
-                                else
-                                    log.LogWarning($"Failed to replace invalid spell {originalSpellId} as a proc spell on {Name}. Unhandled item type.");
-                            }
-                            else if (replacementId > 0)
+                            if (replacementId > 0)
                             {
                                 var originalSpellId = (SpellId)ProcSpell;
 
