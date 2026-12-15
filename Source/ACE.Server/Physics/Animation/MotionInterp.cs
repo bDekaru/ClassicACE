@@ -283,6 +283,11 @@ namespace ACE.Server.Physics.Animation
                         apply_current_movement(cancelMoveTo, true);
                     }
                     break;
+
+                case HoldKey.Run:
+                    RawState.CurrentHoldKey = HoldKey.Run;
+                    apply_current_movement(cancelMoveTo, true);
+                    break;
             }
         }
 

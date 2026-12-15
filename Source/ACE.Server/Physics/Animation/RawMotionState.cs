@@ -116,7 +116,7 @@ namespace ACE.Server.Physics.Animation
 
         public void SetState(Network.Structure.RawMotionState state)
         {
-            CurrentHoldKey = state.CurrentHoldKey;
+            CurrentHoldKey = (state.Flags & Network.Enum.RawMotionFlags.CurrentHoldKey) != 0 ? state.CurrentHoldKey : HoldKey.None;
             CurrentStyle = (uint)state.CurrentStyle;
             if (CurrentStyle == 0)
                 CurrentStyle = (uint)MotionCommand.NonCombat;
@@ -124,19 +124,21 @@ namespace ACE.Server.Physics.Animation
             if (ForwardCommand == 0)
                 ForwardCommand = (uint)MotionCommand.Ready;
             ForwardHoldKey = state.ForwardHoldKey;
-            ForwardSpeed = state.ForwardSpeed;      // todo: verifications
-            if (ForwardSpeed == 0)
-                ForwardSpeed = 1.0f;
+            ForwardSpeed = SanitizeSpeed(state.ForwardSpeed);
             SideStepCommand = (uint)state.SidestepCommand;
             SideStepHoldKey = state.SidestepHoldKey;
-            SideStepSpeed = state.SidestepSpeed;
-            if (SideStepSpeed == 0)
-                SideStepSpeed = 1.0f;
+            SideStepSpeed = SanitizeSpeed(state.SidestepSpeed);
             TurnCommand = (uint)state.TurnCommand;
             TurnHoldKey = state.TurnHoldKey;
-            TurnSpeed = state.TurnSpeed;
-            if (TurnSpeed == 0)
-                TurnSpeed = 1.0f;
+            TurnSpeed = SanitizeSpeed(state.TurnSpeed);
+        }
+
+        private static float SanitizeSpeed(float speed)
+        {
+            if (!float.IsFinite(speed) || speed == 0.0f)
+                return 1.0f;
+
+            return System.Math.Clamp(speed, -10.0f, 10.0f);
         }
 
         public uint RemoveAction()

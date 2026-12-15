@@ -386,21 +386,28 @@ namespace ACE.Server.Physics
         {
             bool ethereal = false;
 
+            if (ID != 0 && ID == transition.ObjectInfo.ExemptObjectID)
+                return TransitionState.OK;
+
             if (State.HasFlag(PhysicsState.Ethereal) && State.HasFlag(PhysicsState.IgnoreCollisions))
                 return TransitionState.OK;
 
             if (WeenieObj != null && transition.ObjectInfo.State.HasFlag(ObjectInfoState.IsViewer) && WeenieObj.IsCreature)
                 return TransitionState.OK;
 
-            if (State.HasFlag(PhysicsState.Ethereal) || !State.HasFlag(PhysicsState.Static) && transition.ObjectInfo.Ethereal)
+            var state = transition.ObjectInfo.State;
+            var isCreature = State.HasFlag(PhysicsState.Missile) || WeenieObj != null && WeenieObj.IsCreature;
+            var ignoreCreature = isCreature &&
+                                 WeenieObj?.WorldObject?.CreatureType != CreatureType.Wall &&
+                                 state.HasFlag(ObjectInfoState.IgnoreCreatures);
+
+            if (State.HasFlag(PhysicsState.Ethereal) || !State.HasFlag(PhysicsState.Static) && transition.ObjectInfo.Ethereal || ignoreCreature)
             {
                 if (transition.SpherePath.StepDown)
                     return TransitionState.OK;
                 ethereal = true;
             }
             transition.SpherePath.ObstructionEthereal = ethereal;
-
-            var state = transition.ObjectInfo.State;
 
             // TODO: reverse this check to make it more readable
             // TODO: investigate not initting WeenieObj for DatObjects
@@ -409,9 +416,6 @@ namespace ACE.Server.Physics
                 state.HasFlag(ObjectInfoState.IsPK) && WeenieObj.IsPK() || state.HasFlag(ObjectInfoState.IsPKLite) && WeenieObj.IsPKLite());
 
             var missileIgnore = transition.ObjectInfo.MissileIgnore(this);
-
-            var isCreature = State.HasFlag(PhysicsState.Missile) || WeenieObj != null && WeenieObj.IsCreature;
-            //isCreature = false; // hack?
 
             if (!State.HasFlag(PhysicsState.HasPhysicsBSP) || missileIgnore || exemption)
             {
@@ -461,12 +465,16 @@ namespace ACE.Server.Physics
         {
             if (!transition.SpherePath.StepDown)
             {
-                if (State.HasFlag(PhysicsState.Static))
+                var ignoreCreature = isCreature &&
+                                     WeenieObj?.WorldObject?.CreatureType != CreatureType.Wall &&
+                                     transition.ObjectInfo.State.HasFlag(ObjectInfoState.IgnoreCreatures);
+
+                if (State.HasFlag(PhysicsState.Static) && !ignoreCreature)
                 {
                     if (!transition.ObjectInfo.State.HasFlag(ObjectInfoState.Contact))
                         transition.CollisionInfo.CollidedWithEnvironment = true;
                 }
-                else if (ethereal || isCreature && transition.ObjectInfo.State.HasFlag(ObjectInfoState.IgnoreCreatures))
+                else if (ethereal || ignoreCreature)
                 {
                     result = TransitionState.OK;
                     transition.CollisionInfo.CollisionNormalValid = false;
@@ -4482,52 +4490,21 @@ namespace ACE.Server.Physics
 
                 RequestPos.ObjCellID = requestCell;
 
-                if (success)
+                if (success && forcePos)
                 {
-                    var player = WeenieObj.WorldObject as Player;
-                    var valid = false;
-                    float dist;
-
-                    bool needCollisions = false;
-                    if (deltaTime <= PhysicsGlobals.MinQuantum && transit == null)
-                        needCollisions = true;
-
                     Transition fullTransition = transition(Position, RequestPos, false);
                     if (fullTransition != null)
                     {
-                        dist = fullTransition.SpherePath.CurPos.Distance(fullTransition.SpherePath.EndPos);
+                        var prevContact = (TransientState & TransientStateFlags.Contact) != 0;
 
-                        if (dist < 0.01f)
-                            valid = true;
+                        foreach (var collideObject in fullTransition.CollisionInfo.CollideObject)
+                            track_object_collision(collideObject, prevContact);
+
+                        Transition.Release(fullTransition);
                     }
-                    else
-                        dist = Position.Distance(RequestPos);
 
-                    if (valid || forcePos || player?.GodState != null)
-                    {
-                        if (transit != null && needCollisions)
-                        {
-                            // Process remaining collisions that were not processed in UpdateObjectInternal() above.
-                            var prevContact = (TransientState & TransientStateFlags.Contact) != 0;
-
-                            foreach (var collideObject in transit.CollisionInfo.CollideObject)
-                                track_object_collision(collideObject, prevContact);
-                        }
-
+                    if (!(WeenieObj.WorldObject?.Teleporting ?? false))
                         set_current_pos(RequestPos);
-                    }
-                    else if (dist > 0.1)
-                    {
-                        WeenieObj.WorldObject.Location = new ACE.Entity.Position(Position.ObjCellID, Position.Frame.Origin, Position.Frame.Orientation);
-                        WeenieObj.WorldObject.Sequences.GetNextSequence(SequenceType.ObjectForcePosition);
-                        WeenieObj.WorldObject.SendUpdatePosition();
-                        success = false;
-
-                        //if (player != null)
-                        //    player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Force position - distance: {dist.ToString("0.00")} Transit was null: {transit == null}", ChatMessageType.Broadcast));
-                    }
-
-                    Transition.Release(fullTransition);
                 }
 
                 Transition.Release(transit);

@@ -354,8 +354,7 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public void SetRequestedLocation(Position pos, bool broadcast = true)
         {
-            RequestedLocation = pos;
-            RequestedLocationBroadcast = broadcast;
+            MovementValidator.EnqueueSample(pos, Time.GetUnixTime(), broadcast, LastContact);
         }
 
         public MotionCommand LastSoulEmote;

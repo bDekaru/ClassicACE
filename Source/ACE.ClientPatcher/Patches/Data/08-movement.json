@@ -226,6 +226,32 @@
           "note": "TargetManager::HandleTargetting: the watchers of an object are told of its movement every physics update (moves of over 0.5 m, as before) instead of at most every 0.5 s"
         }
       ]
+    },
+    {
+      "change": "Pressing or releasing Shift (ToggleRunWalk) or toggling Always Run (Caps Lock) while moving sends MoveToState (0xF61C) at once instead of omitting the packet until another movement key changes",
+      "variants": [
+        "CustomDM"
+      ],
+      "edits": [
+        {
+          "address": "0x6b42fd",
+          "was": "8b4e086a0150",
+          "now": "e9ee23000090",
+          "note": "CommandInterpreter::SetHoldRun: jump to the hold-run sync cave"
+        },
+        {
+          "address": "0x6b66f0",
+          "was": "53558be9565733c08dbd1c030000b900020000f3ab8b7d0833f685ffbb0004000076438b45008b4cb8fc8b118d43fe508d84751c03000050ff520885c074248d851c",
+          "now": "53576a01508b4e08b8902b5100ffd08bf88b5f188bcfb880975200ffd0395f18741a837e340075148bcfb8b08b5200ffd085c075078b168bceff524c5f5b5ec20400",
+          "note": "cave (in dead Watson BuildListOfFilesToUpload): calls CPhysicsObj::get_minterp and CMotionInterp::set_hold_run, and when current_holdkey changed while not server-controlled and not CMotionInterp::is_standing_still, calls CommandInterpreter::SendMovementEvent"
+        },
+        {
+          "address": "0x58c114",
+          "was": "8b8638ffffff8d8e38ffffff6a01ff503c8b8e40ffffff50e85f6af8ff8bc8e848d6f9ff",
+          "now": "8d8e38ffffff8b410885c074178b01ff7138ff5020eb0d90909090909090909090909090",
+          "note": "ACCmdInterp::RecvNotice_PlayerOptionChanged (ToggleRun_PlayerOption): routes through CommandInterpreter::SetHoldRun(m_bHoldRun) so Shift XOR and SendMovementEvent both apply"
+        }
+      ]
     }
   ]
 }

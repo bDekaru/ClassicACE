@@ -44,8 +44,6 @@ namespace ACE.Server.WorldObjects
 
         private double PvPInciteTickTimestamp;
 
-        private double RunRateChangeTimestamp;
-        private const double RunRateChangeGrace = 2.0;
         private ACE.Entity.Position runProficiencyAnchor;
         private double RoadCheckTimestamp;
         private const double RoadCheckInterval = 2.5;
@@ -219,31 +217,6 @@ namespace ACE.Server.WorldObjects
                     LogOut();
             }
 
-            bool wasAlreadyEnforcing = EnforceMovement || EnforceMovementSpeed;
-            EnforceMovement = PropertyManager.GetBool("enforce_player_movement").Item;
-            EnforceMovementSpeed = PropertyManager.GetBool("enforce_player_movement_speed").Item;
-            if ((EnforceMovement || EnforceMovementSpeed) && !Teleporting)
-            {
-                if (!wasAlreadyEnforcing)
-                {
-                    MovementEnforcementCounter = 0;
-                    Location = PhysicsObj.Position.ACEPosition();
-                    SnapPos = Location;
-                    PrevMovementUpdateMaxSpeed = 0.0f;
-                    LastPlayerMovementCheckTime = currentUnixTime;
-                    HasPerformedActionsSinceLastMovementUpdate = false;
-                }
-
-                if (MovementEnforcementCounter > 0)
-                    MovementEnforcementCounter--;
-
-                if (!HasAnyMovement() && currentUnixTime > LastPlayerMovementCheckTime + 5)
-                {
-                    LastPlayerMovementCheckTime = currentUnixTime;
-                    PrevMovementUpdateMaxSpeed = 0.0f;
-                }
-            }
-
             base.Heartbeat(currentUnixTime);
         }
 
@@ -257,9 +230,6 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         //public bool FastTick => IsPKType;
         public bool FastTick => true;
-
-        public bool EnforceMovement { get; set; } = false;
-        public bool EnforceMovementSpeed { get; set; } = false;
 
         /// <summary>
         /// For advanced spellcasting / players glitching around during powersliding,
@@ -283,12 +253,6 @@ namespace ACE.Server.WorldObjects
 
         public void OnMoveToState(MoveToState moveToState)
         {
-            HasPerformedActionsSinceLastMovementUpdate = true;
-
-            LastMoveToStateWasRun = CheckIsRunning();
-            IsFirstAutoPosPacketSinceMoveToState = true;
-            //Session.Network.EnqueueSend(new GameMessageSystemChat($"moveToState - Running: {LastMoveToStateWasRun}", ChatMessageType.Broadcast));
-
             if (!FastTick)
                 return;
 
@@ -301,10 +265,14 @@ namespace ACE.Server.WorldObjects
             if (!PhysicsObj.IsMovingOrAnimating)
                 PhysicsObj.UpdateTime = PhysicsTimer.CurrentTime;
 
+            var wasStationaryReady = PlayerMovementValidator.IsPlayerStationaryReady(this);
+
             if (!PropertyManager.GetBool("client_movement_formula").Item || moveToState.StandingLongJump)
                 OnMoveToState_ServerMethod(moveToState);
             else
                 OnMoveToState_ClientMethod(moveToState);
+
+            MovementValidator.OnMoveToState(Time.GetUnixTime(), this, wasStationaryReady, moveToState);
 
             if (MagicState.IsCasting && MagicState.PendingTurnRelease && moveToState.RawMotionState.TurnCommand == 0)
                 OnTurnRelease();
@@ -414,11 +382,8 @@ namespace ACE.Server.WorldObjects
                 InUpdate = true;
 
                 // update position through physics engine
-                if (RequestedLocation != null)
-                {
-                    landblockUpdate = UpdatePlayerPosition(RequestedLocation);
-                    RequestedLocation = null;
-                }
+                if (MovementValidator.HasPendingSamples || RequestedLocation != null)
+                    landblockUpdate = MovementValidator.ProcessPendingSamples(this);
 
                 if (FastTick && PhysicsObj.IsMovingOrAnimating || PhysicsObj.Velocity != Vector3.Zero)
                 {
@@ -516,25 +481,10 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public static TimeSpan MoveToState_UpdatePosition_Threshold = TimeSpan.FromSeconds(1);
 
-        bool LastMoveToStateWasRun = false;
-        bool IsFirstAutoPosPacketSinceMoveToState = false;
-
         public bool CheckIsRunning()
         {
-            var minterp = PhysicsObj.get_minterp();
-            var isRunning = minterp.RawState.CurrentHoldKey == HoldKey.Run;
-            var isSideStepping = minterp.RawState.SideStepCommand != (uint)MotionCommand.Invalid;
-            if (isSideStepping)
-            {
-                // We're dealing with a lot of inconsistencies here.
-                var interpretedMotionState = CurrentMotionState.MotionState;
-                isRunning = (interpretedMotionState.ForwardCommand == MotionCommand.RunForward && minterp.RawState.ForwardCommand != (uint)MotionCommand.WalkBackwards)
-                    || (interpretedMotionState.ForwardCommand == MotionCommand.Invalid && minterp.RawState.SideStepCommand != (uint)MotionCommand.Invalid && minterp.RawState.CurrentHoldKey == HoldKey.Run)
-                    || (interpretedMotionState.ForwardCommand == MotionCommand.WalkForward && interpretedMotionState.SidestepCommand == MotionCommand.Invalid && !(minterp.RawState.CurrentHoldKey == HoldKey.Invalid && (minterp.RawState.ForwardCommand == (uint)MotionCommand.WalkForward || minterp.RawState.ForwardCommand == (uint)MotionCommand.WalkBackwards)))
-                    || (interpretedMotionState.ForwardCommand == MotionCommand.WalkForward && (interpretedMotionState.SidestepCommand == MotionCommand.SideStepRight || interpretedMotionState.SidestepCommand == MotionCommand.SideStepLeft) && minterp.RawState.CurrentHoldKey == HoldKey.Run);
-            }
-
-            return isRunning;
+            var minterp = PhysicsObj?.get_minterp();
+            return minterp?.RawState != null && minterp.RawState.CurrentHoldKey == HoldKey.Run;
         }
 
         /// <summary>
@@ -543,22 +493,39 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         /// <param name="newPosition">The new position being requested, before verification through physics engine</param>
         /// <returns>TRUE if object moves to a different landblock</returns>
-        public bool UpdatePlayerPosition(ACE.Entity.Position newPosition, bool forceUpdate = false)
+        public bool UpdatePlayerPosition(ACE.Entity.Position newPosition, bool forceUpdate = false, double? sampleTime = null, bool? sampleContact = null, bool isAutonomousPosition = false)
         {
-            var currentTime = Time.GetUnixTime();
-            float deltaTime = (float)(currentTime - LastPlayerAutoposTime);
-            LastPlayerAutoposTime = currentTime;
+            var currentTime = sampleTime ?? Time.GetUnixTime();
+            var clientContact = sampleContact ?? LastContact;
 
             //Console.WriteLine($"{Name}.UpdatePlayerPhysics({newPosition}, {forceUpdate}, {Teleporting})");
-            bool verifyContact = false;
 
             // possible bug: while teleporting, client can still send AutoPos packets from old landblock
             if (Teleporting && !forceUpdate) return false;
 
-            // pre-validate movement
-            if (!ValidateMovement(newPosition))
+            var enforcing = PropertyManager.GetBool("enforce_player_movement").Item && !Teleporting && !forceUpdate && !PlayerMovementValidator.IsExempt(this);
+            MovementValidator.EnsureInitialized(this, enforcing, currentTime);
+
+            if (enforcing && Location != null && PhysicsObj.GetBlockDist(Location.Cell, newPosition.Cell) > 1)
             {
-                log.LogError("{Name}.UpdatePlayerPosition() - movement pre-validation failed from {Location} to {NewPosition}", Name, Location, newPosition);
+                MovementValidator.Rollback(this, useGroundPosition: false, $"block distance {PhysicsObj.GetBlockDist(Location.Cell, newPosition.Cell)} > 1", currentTime);
+                return false;
+            }
+
+            // pre-validate movement
+            if (!PlayerMovementValidator.IsFinitePosition(newPosition) || !ValidateMovement(newPosition))
+            {
+                if (enforcing)
+                    MovementValidator.Rollback(this, useGroundPosition: true, "pre-validation failed", currentTime);
+                else
+                    log.LogError("{Name}.UpdatePlayerPosition() - movement pre-validation failed from {Location} to {NewPosition}", Name, Location, newPosition);
+                return false;
+            }
+
+            if (!forceUpdate && !PlayerMovementValidator.IsConsistentOutdoorCellCoordinate(newPosition))
+            {
+                if (enforcing)
+                    MovementValidator.Rollback(this, useGroundPosition: false, $"outdoor cell 0x{newPosition.Cell:X8} coordinate mismatch ({newPosition.PositionX:F2}, {newPosition.PositionY:F2})", currentTime);
                 return false;
             }
 
@@ -573,7 +540,7 @@ namespace ACE.Server.WorldObjects
                 {
                     var distSq = Location.SquaredDistanceTo(newPosition);
 
-                    if (distSq > PhysicsGlobals.EpsilonSq)
+                    if (distSq > PhysicsGlobals.EpsilonSq || Location.Cell != newPosition.Cell)
                     {
                         /*var p = new Physics.Common.Position(newPosition);
                         var dist = PhysicsObj.Position.Distance(p);
@@ -586,20 +553,28 @@ namespace ACE.Server.WorldObjects
                         {
                             var blockDist = PhysicsObj.GetBlockDist(Location.Cell, newPosition.Cell);
 
-                            // verify movement
-                            if (distSq > MaxSpeedSq && blockDist > 1)
+                            if (!enforcing && distSq > MaxSpeedSq && blockDist > 1)
                             {
                                 //Session.Network.EnqueueSend(new GameMessageSystemChat("Movement error", ChatMessageType.Broadcast));
                                 log.LogWarning("MOVEMENT SPEED: {Name} trying to move from {Location} to {NewPosition}, speed: {Sqrt}", Name, Location, newPosition, Math.Sqrt(distSq));
                                 return false;
                             }
-
-                            // verify z-pos
-                            if (blockDist == 0 && LastGroundPos != null && newPosition.PositionZ - LastGroundPos.PositionZ > 10 && DateTime.UtcNow - LastJumpTime > TimeSpan.FromSeconds(1) && GetCreatureSkill(Skill.Jump).Current < 1000)
-                                verifyContact = true;
                         }
 
-                        var curCell = LScape.get_landcell(newPosition.Cell);
+                        Physics.Common.Position oldPhys = null;
+                        Physics.Common.Position newPhys = null;
+                        var maxAllowedPathDist = 0.0f;
+                        var nextTimeDebt = 0.0;
+                        if (enforcing && !MovementValidator.CheckHorizontalBudget(this, newPosition, currentTime, clientContact, out oldPhys, out newPhys, out maxAllowedPathDist, out nextTimeDebt, out var speedReason))
+                        {
+                            MovementValidator.Rollback(this, useGroundPosition: false, speedReason, currentTime);
+                            return false;
+                        }
+
+                        var invalidIndoorCell = (newPosition.Cell & 0xFFFF) >= 0x100 &&
+                                                ACE.DatLoader.DatManager.CellDat?.AllFiles != null &&
+                                                !ACE.DatLoader.DatManager.CellDat.AllFiles.ContainsKey(newPosition.Cell);
+                        var curCell = invalidIndoorCell ? null : LScape.get_landcell(newPosition.Cell);
                         if (curCell != null)
                         {
                             //if (PhysicsObj.CurCell == null || curCell.ID != PhysicsObj.CurCell.ID)
@@ -607,232 +582,78 @@ namespace ACE.Server.WorldObjects
 
                             PhysicsObj.set_request_pos(newPosition.Pos, newPosition.Rotation, curCell, Location.LandblockId.Raw);
 
-                            if (!Teleporting)
+                            if (enforcing)
                             {
-                                // The client does not seem to send any packets when walk/run is toggled by hitting shift, so unless the player does something else(like turning) we won't find about it.
-                                // To reduce the delay we check the distance the player requested on this packet and toggle walk/run ourselves, this still has a delay compared to the client.
-                                var minterp = PhysicsObj.get_minterp();
-                                if (!IsJumping && !PhysicsObj.TransientState.HasFlag(TransientStateFlags.Sliding) && !IsFirstAutoPosPacketSinceMoveToState && (minterp.RawState.ForwardCommand != (uint)MotionCommand.Ready || minterp.RawState.SideStepCommand != (uint)MotionCommand.Invalid))
+                                if (!MovementValidator.StepAndValidatePhysics(this, curCell, newPosition, maxAllowedPathDist, currentTime, out var supportKind, out var physicsReason))
                                 {
-                                    var isRunning = CheckIsRunning();
-                                    var isForward = minterp.RawState.ForwardCommand != (uint)MotionCommand.WalkBackwards;
-                                    var hasForwardOrBackwardsMovement = minterp.RawState.ForwardCommand != (uint)MotionCommand.Ready;
-                                    var isSideStepping = minterp.RawState.SideStepCommand != (uint)MotionCommand.Invalid;
-                                    var myRunRate = GetRunRate();
-
-                                    var curPos = Location.PhysPosition();
-                                    var reqPos = RequestedLocation.PhysPosition();
-                                    var realDist = curPos.Distance(reqPos);
-
-                                    float runRate;
-                                    float walkRate;
-                                    if (isForward)
-                                    {
-                                        runRate = myRunRate;
-                                        walkRate = 1.0f;
-                                    }
-                                    else
-                                    {
-                                        runRate = -0.65f * myRunRate * 0.65f;
-                                        walkRate = -0.65f * 0.65f;
-                                    }
-
-                                    if (isSideStepping)
-                                    {
-                                        if (hasForwardOrBackwardsMovement)
-                                        {
-                                            runRate *= 3.12f / 1.25f * 0.5f;
-                                            walkRate *= 3.12f / 1.25f * 0.5f;
-                                        }
-                                        else
-                                        {
-                                            var multiplier = 1.0f;
-                                            if (minterp.RawState.SideStepCommand == (uint)MotionCommand.SideStepLeft)
-                                                multiplier = -1.0f;
-
-                                            runRate = multiplier * 0.65f * myRunRate * 0.65f;
-                                            walkRate = multiplier * 0.65f * 0.65f;
-                                        }
-                                    }
-
-                                    var heading = curPos.Frame.get_vector_heading();
-                                    var testRunPoint = curPos.Frame.Origin + (heading * (runRate * 4.0f * deltaTime));
-                                    var testRunDist = (curPos.Frame.Origin - testRunPoint).Length();
-
-                                    var testWalkPoint = curPos.Frame.Origin + (heading * (walkRate * 4.0f * deltaTime));
-                                    var testWalkDist = (curPos.Frame.Origin - testWalkPoint).Length();
-
-                                    var shouldBeWalking = false;
-                                    var runDistDelta = Math.Abs(testRunDist - realDist);
-                                    var walkDistDelta = Math.Abs(testWalkDist - realDist);
-                                    if (LastMoveToStateWasRun)
-                                        runDistDelta -= 0.25f * deltaTime;
-                                    else
-                                        walkDistDelta -= 0.25f * deltaTime;
-
-                                    // right after a run rate change the position updates still cover the old speed, which would read as walking
-                                    if (runDistDelta > walkDistDelta && !(isRunning && Time.GetUnixTime() - RunRateChangeTimestamp < RunRateChangeGrace))
-                                        shouldBeWalking = true;
-
-                                    //Session.Network.EnqueueSend(new GameMessageSystemChat($"isRunning: {isRunning} wasRunning: {LastMoveToStateWasRun}", ChatMessageType.Broadcast));
-                                    //Session.Network.EnqueueSend(new GameMessageSystemChat($"{realDist.ToString("0.00")} {testRunDist.ToString("0.00")} {testWalkDist.ToString("0.00")}", ChatMessageType.Broadcast));
-
-                                    var toggledRunWalkState = false;
-                                    if (isRunning && shouldBeWalking)
-                                    {
-                                        toggledRunWalkState = true;
-
-                                        minterp.RawState.CurrentHoldKey = HoldKey.Invalid;
-                                        CurrentMoveToState.RawMotionState.CurrentHoldKey = HoldKey.Invalid;
-                                        CurrentMoveToState.RawMotionState.Flags &= ~RawMotionFlags.CurrentHoldKey;
-
-                                        if (isSideStepping && (hasForwardOrBackwardsMovement && !isForward))
-                                            CurrentMoveToState.RawMotionState.Flags &= ~RawMotionFlags.SideStepCommand;
-
-                                        //Session.Network.EnqueueSend(new GameMessageSystemChat($"{realDist.ToString("0.00")} {testRunDist.ToString("0.00")} {testWalkDist.ToString("0.00")}", ChatMessageType.Broadcast));
-                                        //Session.Network.EnqueueSend(new GameMessageSystemChat("Switch to walk", ChatMessageType.Broadcast));
-                                    }
-                                    else if (!isRunning && !shouldBeWalking)
-                                    {
-                                        toggledRunWalkState = true;
-
-                                        minterp.RawState.CurrentHoldKey = HoldKey.Run;
-                                        CurrentMoveToState.RawMotionState.CurrentHoldKey = HoldKey.Run;
-                                        CurrentMoveToState.RawMotionState.Flags |= RawMotionFlags.CurrentHoldKey;
-
-                                        if (isSideStepping && (hasForwardOrBackwardsMovement && !isForward))
-                                            CurrentMoveToState.RawMotionState.Flags |= RawMotionFlags.SideStepCommand;
-
-                                        //Session.Network.EnqueueSend(new GameMessageSystemChat($"{realDist.ToString("0.00")} {testRunDist.ToString("0.00")} {testWalkDist.ToString("0.00")}", ChatMessageType.Broadcast));
-                                        //Session.Network.EnqueueSend(new GameMessageSystemChat("Switch to run", ChatMessageType.Broadcast));
-                                    }
-
-                                    if (toggledRunWalkState)
-                                    {
-                                        var allowJump = minterp.motion_allows_jump(minterp.InterpretedState.ForwardCommand) == WeenieError.None;
-                                        minterp.apply_raw_movement(true, allowJump);
-
-                                        BroadcastMovement(CurrentMoveToState);
-                                    }
-                                }
-                                else
-                                {
-                                    IsFirstAutoPosPacketSinceMoveToState = false;
-                                }
-                            }
-
-                            if (FastTick)
-                                success = PhysicsObj.update_object_server_new(!EnforceMovement) ;
-                            else
-                                success = PhysicsObj.update_object_server();
-
-                            if (PhysicsObj.CurCell == null && curCell.ID >> 16 != 0x18A)
-                            {
-                                PhysicsObj.CurCell = curCell;
-                            }
-
-                            if (verifyContact && IsJumping)
-                            {
-                                var blockDist = PhysicsObj.GetBlockDist(newPosition.Cell, LastGroundPos.Cell);
-
-                                if (blockDist <= 1)
-                                {
-                                    log.LogWarning("z-pos hacking detected for {Name}, lastGroundPos: {LastGroundPos} - requestPos: {NewPosition}", Name, LastGroundPos.ToLOCString(), newPosition.ToLOCString());
-                                    Location = new ACE.Entity.Position(LastGroundPos);
-                                    Sequences.GetNextSequence(SequenceType.ObjectForcePosition);
-                                    SendUpdatePosition();
+                                    MovementValidator.Rollback(this, useGroundPosition: false, physicsReason, currentTime);
                                     return false;
                                 }
+
+                                if (Teleporting && !forceUpdate)
+                                    return true;
+
+                                if (!MovementValidator.CheckVerticalAndSupport(this, newPosition, currentTime, supportKind, out var verticalReason, oldPhys, newPhys))
+                                {
+                                    MovementValidator.Rollback(this, useGroundPosition: true, verticalReason, currentTime);
+                                    return false;
+                                }
+
+                                MovementValidator.CommitAcceptedMove(this, newPosition, currentTime, nextTimeDebt, supportKind, clientContact);
+                                if (!forceUpdate)
+                                    MovementValidator.ProcessAcceptedSampleForRunWalkInference(this, curCell, newPosition, currentTime, clientContact, supportKind, isAutonomousPosition);
                             }
+                            else
+                            {
+                                MovementValidator.RecordPreSnapSimulatedPosition(PhysicsObj);
+
+                                if (FastTick)
+                                    success = PhysicsObj.update_object_server_new(true);
+                                else
+                                    success = PhysicsObj.update_object_server();
+
+                                if (success && !(Teleporting && !forceUpdate))
+                                {
+                                    if (forceUpdate)
+                                        MovementValidator.OnServerPositionSet(this, newPosition, currentTime);
+                                    else
+                                    {
+                                        MovementValidator.RecordUnenforcedMove(this, newPosition, currentTime);
+                                        MovementValidator.ProcessAcceptedSampleForRunWalkInference(this, curCell, newPosition, currentTime, clientContact, clientContact ? SupportKind.Walkable : SupportKind.None, isAutonomousPosition);
+                                    }
+                                }
+                            }
+
+                            if (PhysicsObj.CurCell == null && curCell.ID >> 16 != 0x18A)
+                                PhysicsObj.CurCell = curCell;
 
                             CheckMonsters();
                         }
+                        else if (enforcing)
+                        {
+                            MovementValidator.Rollback(this, useGroundPosition: true, $"missing destination cell 0x{newPosition.Cell:X8}", currentTime);
+                            return false;
+                        }
+                        else if (!Teleporting && newPosition.Landblock != 0x18A)
+                            return false;
                     }
                     else
-                        PhysicsObj.Position.Frame.Orientation = newPosition.Rotation;
-
-                    if (EnforceMovementSpeed && success && !Teleporting && GodState == null)
                     {
-                        float enforcementDeltaTime = (float)(currentTime - LastPlayerMovementCheckTime);
-                        LastPlayerMovementCheckTime = currentTime;
-
-                        // Check for illegal player movements.
-                        var loggingHasPerformedActionsSinceLastMovementUpdate = HasPerformedActionsSinceLastMovementUpdate;
-                        var loggingPrevMaxMovementSpeed = PrevMovementUpdateMaxSpeed;
-                        var loggingInertia = false;
-
-                        var dist = Location.DistanceTo(newPosition);
-                        float velocity = PhysicsObj.CachedVelocity.Length();
-                        float currentMaxSpeed;
-
-                        if (dist > PhysicsGlobals.EPSILON)
+                        PhysicsObj.Position.Frame.Orientation = newPosition.Rotation;
+                        if (enforcing)
                         {
-                            if (FastTick)
+                            if ((MovementValidator.IsAirborne || MovementValidator.HasActiveJump) &&
+                                !MovementValidator.CheckVerticalAndSupport(this, newPosition, currentTime, SupportKind.None, out var hoverReason))
                             {
-                                var runRate = GetRunRate();
-                                currentMaxSpeed = (1.8f * runRate * enforcementDeltaTime * (1.0f + velocity / 8.0f)) + 5.0f;
-                                if (runRate < 1.9f && PhysicsObj.CachedVelocity.Z < -20.0f) // Very slow characters can still fall pretty quickly.
-                                    currentMaxSpeed *= 2.5f;
-                            }
-                            else
-                            {
-                                // This is no longer used because FastTick is set to be always on but leaving it here for now.
-                                currentMaxSpeed = (5.5f * GetRunRate() * enforcementDeltaTime * (1.0f + velocity / 5.0f)) + 2.0f;
-
-                                if (HasPerformedActionsSinceLastMovementUpdate)
-                                    currentMaxSpeed *= 1.8f;
+                                MovementValidator.Rollback(this, useGroundPosition: true, hoverReason, currentTime);
+                                return false;
                             }
 
-                            if (currentMaxSpeed < PrevMovementUpdateMaxSpeed && PrevMovementUpdateMaxSpeed > 25.0f)
-                            {
-                                // We were going really fast and now we are slowing down but we might still have some inertia.
-                                loggingInertia = true;
-                                currentMaxSpeed = PrevMovementUpdateMaxSpeed * 0.5f;
-                            }
-                            PrevMovementUpdateMaxSpeed = currentMaxSpeed;
-
-                            if (dist > currentMaxSpeed)
-                            {
-                                if (MovementEnforcementCounter < 10 || !PropertyManager.GetBool("enforce_player_movement_kick").Item)
-                                {
-                                    if (MovementEnforcementCounter == 0 && currentMaxSpeed != 0 && dist < currentMaxSpeed * 1.5)
-                                    {
-                                        // Slight invalid movement detected but the player has otherwise been behaving, assume it was just a lag spike or client stutter.
-                                        MovementEnforcementCounter++;
-                                    }
-                                    else
-                                    {
-                                        MovementEnforcementCounter++;
-                                        Location = new ACE.Entity.Position(SnapPos);
-                                        Sequences.GetNextSequence(SequenceType.ObjectForcePosition);
-                                        SendUpdatePosition();
-
-                                        Session.Network.EnqueueSend(new GameMessageSystemChat("Invalid movement detected. Rolling back to last known good location.", ChatMessageType.Help));
-
-                                        log.LogWarning($"{Name} - INVALID MOVEMENT DETECTED - Speed: {dist.ToString("0.00")}/{currentMaxSpeed.ToString("0.00")} PrevMaxSpeed: {loggingPrevMaxMovementSpeed.ToString("0.00")}({loggingInertia}) FastTick: {FastTick} TimeSpam: {enforcementDeltaTime.ToString("0.00")} Velocity: {velocity.ToString("0.00")} actionsSinceLastMovementUpdate: {loggingHasPerformedActionsSinceLastMovementUpdate}");
-                                        //Session.Network.EnqueueSend(new GameMessageSystemChat($"Speed: {dist.ToString("0.00")}/{currentMaxSpeed.ToString("0.00")} PrevMaxSpeed: {loggingPrevMaxMovementSpeed.ToString("0.00")}({loggingInertia}) FastTick: {FastTick} TimeSpam: {deltaTime.ToString("0.00")} Velocity: {velocity.ToString("0.00")} timeSinceLastAction: {timeSinceLastAction.ToString("0.00")} isMovingOrAnimating: {isMovingOrAnimating} actionsSinceLastMovementUpdate: {loggingHasPerformedActionsSinceLastMovementUpdate}", ChatMessageType.Help));
-                                        return false;
-                                    }
-                                }
-                                else
-                                {
-                                    // Kick players when they go over 10 enforcements in a minute.
-                                    Session.Terminate(SessionTerminationReason.MovementEnforcementFailure, new GameMessageBootAccount(" because there is a divergence between your server and client locations"));
-                                    log.LogWarning($"{Name} - INVALID MOVEMENT DETECTED - Speed: {dist.ToString("0.00")}/{currentMaxSpeed.ToString("0.00")} PrevMaxSpeed: {loggingPrevMaxMovementSpeed.ToString("0.00")}({loggingInertia}) FastTick: {FastTick} TimeSpam: {enforcementDeltaTime.ToString("0.00")} Velocity: {velocity.ToString("0.00")} actionsSinceLastMovementUpdate: {loggingHasPerformedActionsSinceLastMovementUpdate}");
-                                    return false;
-                                }
-                            }
-                            //else
-                            //    Session.Network.EnqueueSend(new GameMessageSystemChat($"Speed: {dist.ToString("0.00")}/{currentMaxSpeed.ToString("0.00")} PrevMaxSpeed: {loggingPrevMaxMovementSpeed.ToString("0.00")}({loggingInertia}) FastTick: {FastTick} TimeSpam: {deltaTime.ToString("0.00")} Velocity: {velocity.ToString("0.00")} timeSinceLastAction: {timeSinceLastAction.ToString("0.00")} isMovingOrAnimating: {isMovingOrAnimating} actionsSinceLastMovementUpdate: {loggingHasPerformedActionsSinceLastMovementUpdate}", ChatMessageType.Broadcast));
+                            MovementValidator.RecordStationarySample(this, newPosition, currentTime);
                         }
-                        //else
-                        //    Session.Network.EnqueueSend(new GameMessageSystemChat($"Speed: {dist.ToString("0.00")}/0.00 PrevMaxSpeed: {loggingPrevMaxMovementSpeed.ToString("0.00")}({loggingInertia}) FastTick: {FastTick} TimeSpam: {deltaTime.ToString("0.00")} Velocity: {velocity.ToString("0.00")} timeSinceLastAction: {timeSinceLastAction.ToString("0.00")} isMovingOrAnimating: {isMovingOrAnimating} actionsSinceLastMovementUpdate: {loggingHasPerformedActionsSinceLastMovementUpdate}", ChatMessageType.Broadcast));
 
-                        if (HasPerformedActionsSinceLastMovementUpdate && !IsJumping)
-                            HasPerformedActionsSinceLastMovementUpdate = false; // Delay disabling this until we're done with the jump.
-
-                        if (!IsJumping && PhysicsObj.TransientState.HasFlag(TransientStateFlags.OnWalkable))
-                            SnapPos = Location;
+                        if (!Teleporting && !forceUpdate)
+                            MovementValidator.ProcessStationarySampleForRunWalkInference(this, newPosition, currentTime, clientContact, isAutonomousPosition);
                     }
                 }
 
@@ -887,24 +708,6 @@ namespace ACE.Server.WorldObjects
                         log.LogDebug("[PERFORMANCE][PHYSICS] {Guid}:{Name} took {ElapsedMs:N1} ms to process UpdatePlayerPosition() at loc: {Location}", Guid, Name, (elapsedSeconds * 1000), Location);
                 }
             }
-        }
-
-        public bool HasAnyMovement()
-        {
-            if (FastTick)
-            {
-                if (PhysicsObj.IsMovingOrAnimating || IsMoving || IsPlayerMovingTo || IsPlayerMovingTo2)
-                    return true;
-            }
-            else
-            {
-                var isWaitingForNextUseTime = DateTime.UtcNow < NextUseTime;
-                var isPlayerInitiatedMovement = (CurrentMoveToState.RawMotionState.Flags & (RawMotionFlags.ForwardCommand | RawMotionFlags.SideStepCommand | RawMotionFlags.TurnCommand)) != 0;
-
-                if (isPlayerInitiatedMovement || HasPerformedActionsSinceLastMovementUpdate || IsJumping || PhysicsObj.IsMovingOrAnimating || IsMoving || IsPlayerMovingTo || IsPlayerMovingTo2 || isWaitingForNextUseTime)
-                    return true;
-            }
-            return false;
         }
 
         private static HashSet<uint> buggedCells = new HashSet<uint>()

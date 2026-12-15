@@ -205,6 +205,11 @@ Smoother creature and player movement against the CustomDM server: no back-slide
 - **A creature chasing a moving target judges arrival by where the target is now, not where it was up to half a second ago, so it does not stop early and get dragged along standing** (CustomDM)
   - `0x51b5db`, 6 bytes: TargetManager::HandleTargetting: the watchers of an object are told of its movement every physics update (moves of over 0.5 m, as before) instead of at most every 0.5 s
 
+- **Pressing or releasing Shift (ToggleRunWalk) or toggling Always Run (Caps Lock) while moving sends MoveToState (0xF61C) at once instead of omitting the packet until another movement key changes** (CustomDM)
+  - `0x6b42fd`, 6 bytes: CommandInterpreter::SetHoldRun: jump to the hold-run sync cave
+  - `0x6b66f0`, 66 bytes: cave (in dead Watson BuildListOfFilesToUpload): calls CPhysicsObj::get_minterp and CMotionInterp::set_hold_run, and when current_holdkey changed while not server-controlled and not CMotionInterp::is_standing_still, calls CommandInterpreter::SendMovementEvent
+  - `0x58c114`, 36 bytes: ACCmdInterp::RecvNotice_PlayerOptionChanged (ToggleRun_PlayerOption): routes through CommandInterpreter::SetHoldRun(m_bHoldRun) so Shift XOR and SendMovementEvent both apply
+
 ## Texture detail options (`detail-textures`)
 
 The landscape and environment detail menus of the 2005 client (Full, 1/2, 1/4, 1/8) with the 2005 texture sampling, and a separate Landscape Detail Textures checkbox. The "1/8" entry is left as in retail: its shift is 4, which is 1/16 (8 px of the 128 px merge), as in the 2005 client (table 0,1,2,4 at 0x635438); an earlier build changed it to 3 and was dropped on 2026-11-24. Needs the code-space entry, and the language dat strings ID_Graphics_TexEighth, TexQuarter, TexHalf and TexFull (DatBuilder, CustomDM and Infiltration rulesets) or the menu shows "string table error". It is written for the 128 px ground dat (Region BaseTexSize 128, tiling 1). Saved values in UserPreferences.ini win over the new defaults. Notes from testing: the environment setting also coarsens detail textures in stock EoR (RenderTexture::DropUnwantedLevels, 0x44C550), and our Full (value 1) is stock High, which loses nothing.

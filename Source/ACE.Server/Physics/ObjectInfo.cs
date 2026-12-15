@@ -32,6 +32,7 @@ namespace ACE.Server.Physics.Animation
         public bool Ethereal;
         public bool StepDown;
         public uint TargetID;
+        public uint ExemptObjectID;
 
         public float GetWalkableZ()
         {
@@ -61,6 +62,7 @@ namespace ACE.Server.Physics.Animation
             }
             if (obj.ProjectileTarget != null)
                 TargetID = obj.ProjectileTarget.ID;
+            ExemptObjectID = 0;
         }
 
         public bool IsValidWalkable(Vector3 normal)

@@ -80,11 +80,9 @@ namespace ACE.Server.WorldObjects
 
         public ACE.Entity.Position LastGroundPos;
         public ACE.Entity.Position SnapPos;
-        public float PrevMovementUpdateMaxSpeed;
-        public bool HasPerformedActionsSinceLastMovementUpdate; // Ideally we wouldn't need this, but necessary until we figure out how to detect certain actions while a player isn't running with FastTicks enabled.
-        public double LastPlayerAutoposTime;
-        public double LastPlayerMovementCheckTime;
-        public int MovementEnforcementCounter;
+
+        private PlayerMovementValidator movementValidator;
+        public PlayerMovementValidator MovementValidator => movementValidator ??= new PlayerMovementValidator();
 
         public float LatestMovementHeading = 0;
 
@@ -1116,6 +1114,17 @@ namespace ACE.Server.WorldObjects
 
         public void HandleActionJump(JumpPack jump)
         {
+            var forcePosBefore = PlayerMovementValidator.GetServerStamps(this).ForcePosition;
+            MovementValidator.ProcessPendingSamples(this);
+            if (PlayerMovementValidator.GetServerStamps(this).ForcePosition != forcePosBefore)
+                return;
+
+            if (Teleporting || IsDead || PKLogout || (PhysicsObj != null && PhysicsObj.State.HasFlag(PhysicsState.Frozen)))
+                return;
+
+            if (!MovementValidator.ValidateAndClampJump(this, jump, Time.GetUnixTime(), out var forceSyncJump))
+                return;
+
             StartJump = new ACE.Entity.Position(Location);
             //Console.WriteLine($"JumpPack: Velocity: {jump.Velocity}, Extent: {jump.Extent}");
 
@@ -1145,7 +1154,6 @@ namespace ACE.Server.WorldObjects
             }*/
 
             LastJumpTime = DateTime.UtcNow;
-            HasPerformedActionsSinceLastMovementUpdate = true;
 
             UpdateVitalDelta(Stamina, -staminaCost);
 
@@ -1208,6 +1216,12 @@ namespace ACE.Server.WorldObjects
             // broadcast jump
             EnqueueBroadcast(new GameMessageVectorUpdate(this));
 
+            if (forceSyncJump)
+            {
+                Sequences.GetNextSequence(SequenceType.ObjectForcePosition);
+                SendUpdatePosition();
+            }
+
             if (MagicState.IsCasting && RecordCast.Enabled)
                 RecordCast.OnJump(jump);
         }
@@ -1264,10 +1278,11 @@ namespace ACE.Server.WorldObjects
 
             var movementEvent = new GameMessageUpdateMotion(this, CurrentMovementData);
 
+            MovementValidator.OnRunRateChanged(Time.GetUnixTime());
+
             if (ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
                 // not sent to the player: the client takes a non-autonomous motion as a server takeover and stops and restarts the run, the patched client re-applies the held run itself
-                RunRateChangeTimestamp = Time.GetUnixTime();
                 EnqueueBroadcast(false, movementEvent);
             }
             else
@@ -1443,6 +1458,7 @@ namespace ACE.Server.WorldObjects
                             {
                                 // handle landblock update?
                                 SyncLocation();
+                                MovementValidator.OnServerPositionSet(this, Location);
 
                                 // force broadcast
                                 Sequences.GetNextSequence(SequenceType.ObjectForcePosition);

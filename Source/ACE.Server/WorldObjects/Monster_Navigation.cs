@@ -337,14 +337,14 @@ namespace ACE.Server.WorldObjects
 
                 var capacity = EncumbranceSystem.EncumbranceCapacity((int)strength, player.AugmentationIncreasedCarryingCapacity);
                 burden = EncumbranceSystem.GetBurden(capacity, EncumbranceVal ?? 0);
-
-                // TODO: find this exact formula in client
-                // technically this would be based on when the player releases / presses the movement key after stamina > 0
-                if (player.IsExhausted)
-                    burden = 3.0f;
             }
 
             var runSkill = GetCreatureSkill(Skill.Run).Current;
+
+            // Retail CACQualities::InqRunRate zeroes runSkill at 0 stamina (matters at Run == 800).
+            if (this is Player exhaustedPlayer && exhaustedPlayer.IsExhausted)
+                runSkill = 0;
+
             var runRate = MovementSystem.GetRunRate(burden, (int)runSkill, ACE.Common.ConfigManager.Config.Server.WorldRuleset == ACE.Common.Ruleset.CustomDM ? 1.5f : 1.0f);
 
             return (float)runRate;

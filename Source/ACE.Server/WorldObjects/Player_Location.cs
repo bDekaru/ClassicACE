@@ -830,10 +830,7 @@ namespace ACE.Server.WorldObjects
             Teleporting = false;
 
             Location = PhysicsObj.Position.ACEPosition(); // Update our location to wherever the physics says we ended up. This takes care of slightly invalid destination locations that both the server and client physics will autocorrect.
-            SnapPos = Location;
-            PrevMovementUpdateMaxSpeed = 0.0f;
-            LastPlayerMovementCheckTime = Time.GetUnixTime();
-            HasPerformedActionsSinceLastMovementUpdate = false;
+            MovementValidator.OnServerPositionSet(this, Location);
 
             CheckMonsters();
             CheckHouse();
@@ -996,10 +993,7 @@ namespace ACE.Server.WorldObjects
             if (result == Physics.Common.SetPositionError.OK)
             {
                 Location = PhysicsObj.Position.ACEPosition(); // Update our location to wherever the physics says we ended up. This takes care of slightly invalid destination locations that both the server and client physics will autocorrect.
-                SnapPos = Location;
-                PrevMovementUpdateMaxSpeed = 0.0f;
-                LastPlayerMovementCheckTime = Time.GetUnixTime();
-                HasPerformedActionsSinceLastMovementUpdate = false;
+                MovementValidator.OnServerPositionSet(this, Location);
 
                 // force out of hotspots
                 PhysicsObj.report_collision_end(true);

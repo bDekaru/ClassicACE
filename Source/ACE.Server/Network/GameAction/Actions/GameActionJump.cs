@@ -1,4 +1,6 @@
+using ACE.Common;
 using ACE.Server.Network.Structure;
+using ACE.Server.Physics;
 
 namespace ACE.Server.Network.GameAction.Actions
 {
@@ -9,8 +11,19 @@ namespace ACE.Server.Network.GameAction.Actions
         {
             var jumpPack = new JumpPack(message.Payload);
 
-            var objectGuid = message.Payload.ReadUInt32();
-            var spellId = message.Payload.ReadUInt32();
+            var stamps = new MovementStamps(
+                jumpPack.InstanceSequence,
+                jumpPack.TeleportSequence,
+                jumpPack.ForcePositionSequence);
+
+            if (!PlayerMovementValidator.ArePositionStampsCurrent(stamps, PlayerMovementValidator.GetServerStamps(session.Player)))
+                return;
+
+            if (!PlayerMovementValidator.IsFinitePosition(jumpPack.Position))
+                return;
+
+            if (!session.Player.Teleporting)
+                session.Player.MovementValidator.EnqueueSample(jumpPack.Position, Time.GetUnixTime(), false, true);
 
             session.Player.HandleActionJump(jumpPack);
 

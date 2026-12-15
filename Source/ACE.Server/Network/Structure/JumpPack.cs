@@ -1,6 +1,7 @@
 using System.IO;
 using System.Numerics;
 using System.Text;
+using ACE.Entity;
 
 namespace ACE.Server.Network.Structure
 {
@@ -8,6 +9,7 @@ namespace ACE.Server.Network.Structure
     {
         public float Extent;    // jump power 0-1
         public Vector3 Velocity;
+        public Position Position;
         public ushort InstanceSequence;
         public ushort ServerControlSequence;
         public ushort TeleportSequence;
@@ -19,10 +21,12 @@ namespace ACE.Server.Network.Structure
         {
             Extent = reader.ReadSingle();
             Velocity = reader.ReadVector3();
+            Position = new Position(reader);
             InstanceSequence = reader.ReadUInt16();
             ServerControlSequence = reader.ReadUInt16();
             TeleportSequence = reader.ReadUInt16();
             ForcePositionSequence = reader.ReadUInt16();
+            reader.Align();
         }
 
         public override string ToString()
@@ -31,6 +35,7 @@ namespace ACE.Server.Network.Structure
 
             sb.AppendLine("Extent: " + Extent);
             sb.AppendLine("Velocity: " + Velocity);
+            sb.AppendLine("Position: " + Position);
             sb.AppendLine("InstanceSequence: " + InstanceSequence);
             sb.AppendLine("ServerControlSequence: " + ServerControlSequence);
             sb.AppendLine("TeleportSequence: " + TeleportSequence);

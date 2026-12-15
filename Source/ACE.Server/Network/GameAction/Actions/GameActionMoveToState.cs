@@ -1,6 +1,8 @@
 using System;
 
+using ACE.Common;
 using ACE.Server.Network.Structure;
+using ACE.Server.Physics;
 
 namespace ACE.Server.Network.GameAction.Actions
 {
@@ -14,9 +16,18 @@ namespace ACE.Server.Network.GameAction.Actions
         {
             //Console.WriteLine($"{session.Player.Name}.MoveToState");
 
-            if (session.Player.PKLogout) return;
+            if (session.Player.PKLogout || session.Player.IsDead) return;
 
             var moveToState = new MoveToState(session.Player, message.Payload);
+            var stamps = new MovementStamps(
+                moveToState.InstanceSequence,
+                moveToState.TeleportSequence,
+                moveToState.ForcePositionSequence);
+            var serverStamps = PlayerMovementValidator.GetServerStamps(session.Player);
+
+            if (!PlayerMovementValidator.AreControlStampsCurrent(stamps, serverStamps))
+                return;
+
             session.Player.CurrentMoveToState = moveToState;
 
             if (session.Player.IsPlayerMovingTo)
@@ -29,8 +40,10 @@ namespace ACE.Server.Network.GameAction.Actions
             session.Player.OnMoveToState(moveToState);
             session.Player.LastMoveToState = moveToState;
 
-            if (!session.Player.Teleporting)
-                session.Player.SetRequestedLocation(moveToState.Position, false);
+            if (!session.Player.Teleporting &&
+                PlayerMovementValidator.ArePositionStampsCurrent(stamps, serverStamps) &&
+                PlayerMovementValidator.IsFinitePosition(moveToState.Position))
+                session.Player.MovementValidator.EnqueueSample(moveToState.Position, Time.GetUnixTime(), false, moveToState.Contact);
 
             //if (!moveToState.StandingLongJump)
                 session.Player.BroadcastMovement(moveToState);

@@ -29,7 +29,7 @@ namespace ACE.Server.Network.Structure
         public ushort CommandListLength;    // starts at bit 12 of PackedFlags
 
         // choose valid sections by masking against Flags
-        public HoldKey CurrentHoldKey;          // 0x1 - walk/run
+        public HoldKey CurrentHoldKey = HoldKey.None; // 0x1 - walk/run (retail default when omitted is HoldKey_None)
         public MotionStance CurrentStyle;       // 0x2 - current stance
         public MotionCommand ForwardCommand;    // 0x4 - forward movement or motion command (default invalid or ready?)
         public HoldKey ForwardHoldKey;          // 0x8 - whether forward/back key is being held
@@ -61,6 +61,8 @@ namespace ACE.Server.Network.Structure
 
             if ((Flags & RawMotionFlags.CurrentHoldKey) != 0)
                 CurrentHoldKey = (HoldKey)reader.ReadUInt32();
+            else
+                CurrentHoldKey = HoldKey.None;
             if ((Flags & RawMotionFlags.CurrentStyle) != 0)
                 CurrentStyle = (MotionStance)reader.ReadUInt32();
             if ((Flags & RawMotionFlags.ForwardCommand) != 0)

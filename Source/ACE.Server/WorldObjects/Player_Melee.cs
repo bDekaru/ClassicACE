@@ -297,8 +297,6 @@ namespace ACE.Server.WorldObjects
         {
             //log.LogInformation($"{Name}.Attack({target.Name}, {attackSequence})");
 
-            HasPerformedActionsSinceLastMovementUpdate = true;
-
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && IsBlockedByDoor(target))
             {
                 Session.Network.EnqueueSend(new GameMessageSystemChat("You can't quite reach your target!", ChatMessageType.Broadcast));

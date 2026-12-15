@@ -736,6 +736,7 @@ namespace ACE.Server.Physics.Animation
             oi.Ethereal = false;
             oi.StepDown = false;
             oi.TargetID = 0;
+            oi.ExemptObjectID = 0;
 
             var ci = CollisionInfo;
             ci.LastKnownContactPlaneValid = false;
