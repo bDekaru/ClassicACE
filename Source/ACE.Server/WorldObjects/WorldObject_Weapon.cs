@@ -683,6 +683,9 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         public static float GetWeaponResistanceModifier(WorldObject weapon, Creature wielder, CreatureSkill skill, DamageType damageType)
         {
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                return defaultModifier;
+
             float resistMod = defaultModifier;
 
             if (wielder == null || weapon == null)
@@ -691,14 +694,7 @@ namespace ACE.Server.WorldObjects
             // handle quest weapon fixed resistance cleaving
             if (weapon.ResistanceModifierType != null && (weapon.ResistanceModifierType & damageType) != 0)
             {
-                if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
-                    resistMod = 1.0f + (float)(weapon.ResistanceModifier ?? defaultModifier);       // 1.0 in the data, equivalent to a level 5 vuln
-                else
-                {
-                    var multiplier = (float)(weapon.ResistanceModifier ?? 0.6f);
-
-                    resistMod = GetRendingMod(skill, multiplier);
-                }
+                resistMod = 1.0f + (float)(weapon.ResistanceModifier ?? defaultModifier);       // 1.0 in the data, equivalent to a level 5 vuln
             }
 
             // handle elemental resistance rending
@@ -711,18 +707,66 @@ namespace ACE.Server.WorldObjects
             {
                 var rendingMod = GetRendingMod(skill);
 
-                if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
-                    resistMod = Math.Max(resistMod, rendingMod);
-                else if (resistMod > defaultModifier)
-                {
-                    var multiplier = CustomDMDefaultRendingMultiplier + Math.Abs(CustomDMDefaultRendingMultiplier - (float)(weapon.ResistanceModifier ?? 0.6f));
-                    resistMod = GetRendingMod(skill, multiplier);
-                }
-                else
-                    resistMod = Math.Max(resistMod, rendingMod);
+                resistMod = Math.Max(resistMod, rendingMod);
             }
 
             return resistMod;
+        }
+
+        public const float CustomDMArmorRendingMin = 0.15f;
+        public const float CustomDMArmorRendingMax = 0.40f;
+        public const float CustomDMArmorCleavingMod = 0.75f;
+        public const float CustomDMResistanceRendingMin = 0.20f;
+        public const float CustomDMResistanceRendingMax = 0.50f;
+        public const float CustomDMResistanceCleaving = 0.35f;
+        public const float CustomDMResistanceCleavingStackBonus = 0.15f;
+
+        /// <summary>
+        /// Returns the fraction of target spell resistance (&lt; 1.0) ignored by Resistance Rending and Resistance Cleaving.
+        /// </summary>
+        public static float GetSpellResistancePenetration(WorldObject weapon, Creature wielder, CreatureSkill skill, DamageType damageType, bool fromProc = false)
+        {
+            if (wielder == null || weapon == null)
+                return 0.0f;
+
+            var hasCleaving = weapon.ResistanceModifierType != null && (weapon.ResistanceModifierType & damageType) != 0;
+            var cleavingPen = hasCleaving ? (float)(weapon.ResistanceModifier ?? CustomDMResistanceCleaving) : 0.0f;
+
+            var rendDamageType = GetRendDamageType(damageType);
+            var hasRending = rendDamageType != ImbuedEffectType.Undef && weapon.HasImbuedEffect(rendDamageType);
+
+            if (!hasRending && (damageType == DamageType.Health || damageType == DamageType.Undef) && weapon.HasImbuedEffect(ImbuedEffectType.ResistanceRending))
+                hasRending = true;
+            if (!hasCleaving && (damageType == DamageType.Health || damageType == DamageType.Undef) && weapon.ResistanceModifierType == DamageType.All)
+            {
+                hasCleaving = true;
+                cleavingPen = (float)(weapon.ResistanceModifier ?? CustomDMResistanceCleaving);
+            }
+
+            if (!hasRending)
+                return Math.Clamp(cleavingPen, 0.0f, 1.0f);
+
+            var baseSkill = skill != null ? GetBaseSkillImbued(skill) : 0;
+            var cap = skill != null && GetImbuedSkillType(skill) == ImbuedSkillType.Melee ? 400.0f : 360.0f;
+
+            // Unarmed procs scale from UnarmedCombat (0.85x) when the spell's school is lower or untrained.
+            if (fromProc && weapon.WeaponSkill == Skill.UnarmedCombat)
+            {
+                var unarmedSkill = wielder.GetCreatureSkill(Skill.UnarmedCombat);
+                if (unarmedSkill != null)
+                {
+                    var unarmedBase = (int)(GetBaseSkillImbued(unarmedSkill) * 0.85f);
+                    if (skill == null || skill.AdvancementClass < SkillAdvancementClass.Trained || unarmedBase > baseSkill)
+                    {
+                        baseSkill = Math.Min(unarmedBase, 360);
+                        cap = 360.0f;
+                    }
+                }
+            }
+
+            var rendingPen = CustomDMResistanceRendingMin + (CustomDMResistanceRendingMax - CustomDMResistanceRendingMin) * Math.Clamp(baseSkill / cap, 0.0f, 1.0f);
+
+            return Math.Clamp(hasCleaving ? rendingPen + CustomDMResistanceCleavingStackBonus : rendingPen, 0.0f, 1.0f);
         }
 
         public ImbuedEffectType GetImbuedEffects()
@@ -1080,43 +1124,26 @@ namespace ACE.Server.WorldObjects
 
         // elemental rending cap, equivalent to level 6 vuln
         public static float MaxRendingMod = 2.5f;
-        public const float CustomDMDefaultRendingMultiplier = 0.8f;
-        public static float GetRendingMod(CreatureSkill skill, float multiplier = CustomDMDefaultRendingMultiplier)
+
+        public static float GetRendingMod(CreatureSkill skill)
         {
             var baseSkill = GetBaseSkillImbued(skill);
 
             var rendingMod = 1.0f;
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            switch (GetImbuedSkillType(skill))
             {
-                switch (GetImbuedSkillType(skill))
-                {
-                    case ImbuedSkillType.Melee:
-                        rendingMod = 1 + (baseSkill / 400f * multiplier);
-                        break;
+                case ImbuedSkillType.Melee:
+                    rendingMod = baseSkill / 160.0f;
+                    break;
 
-                    case ImbuedSkillType.Missile:
-                    case ImbuedSkillType.Magic:
-                        rendingMod = 1 + (baseSkill / 360f * multiplier);
-                        break;
-                }
+                case ImbuedSkillType.Missile:
+                case ImbuedSkillType.Magic:
+                    rendingMod = baseSkill / 144.0f;
+                    break;
             }
-            else
-            {
-                switch (GetImbuedSkillType(skill))
-                {
-                    case ImbuedSkillType.Melee:
-                        rendingMod = baseSkill / 160.0f;
-                        break;
 
-                    case ImbuedSkillType.Missile:
-                    case ImbuedSkillType.Magic:
-                        rendingMod = baseSkill / 144.0f;
-                        break;
-                }
-
-                rendingMod = Math.Clamp(rendingMod, 1.0f, MaxRendingMod);
-            }
+            rendingMod = Math.Clamp(rendingMod, 1.0f, MaxRendingMod);
 
             //Console.WriteLine($"RendingMod: {rendingMod}");
 
@@ -1130,7 +1157,12 @@ namespace ACE.Server.WorldObjects
             var armorRendingMod = 1.0f;
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                armorRendingMod = 0.5f; // Equivalent to -100 at 200 AL armor.
+            {
+                var baseSkill = skill != null ? GetBaseSkillImbued(skill) : 0;
+                var cap = skill != null && GetImbuedSkillType(skill) == ImbuedSkillType.Melee ? 400.0f : 360.0f;
+                var ignore = CustomDMArmorRendingMin + (CustomDMArmorRendingMax - CustomDMArmorRendingMin) * Math.Clamp(baseSkill / cap, 0.0f, 1.0f);
+                armorRendingMod = 1.0f - ignore;
+            }
             else
             {
                 // % of armor ignored, min 0%, max 60%

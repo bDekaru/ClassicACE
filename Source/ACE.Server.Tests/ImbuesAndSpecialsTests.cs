@@ -1,0 +1,285 @@
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Threading;
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+using ACE.Common;
+using ACE.DatLoader;
+using ACE.DatLoader.FileTypes;
+using ACE.Entity;
+using ACE.Entity.Enum;
+using ACE.Entity.Enum.Properties;
+using ACE.Entity.Models;
+using ACE.Server.Factories.Tables;
+using ACE.Server.Managers;
+using ACE.Server.WorldObjects;
+using ACE.Server.WorldObjects.Entity;
+using ACE.Server.WorldObjects.Managers;
+
+namespace ACE.Server.Tests
+{
+    [TestClass]
+    public class ImbuesAndSpecialsTests
+    {
+        private static MasterConfiguration prevConfig;
+        private static PortalDatDatabase prevPortalDat;
+
+        private static readonly FieldInfo PortalDatBackingField = typeof(DatManager).GetField("<PortalDat>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
+        private static readonly FieldInfo SkillTableField = typeof(PortalDatDatabase).GetField("<SkillTable>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo SecondaryAttrTableField = typeof(PortalDatDatabase).GetField("<SecondaryAttributeTable>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo SpellTableField = typeof(PortalDatDatabase).GetField("<SpellTable>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo BiotaBackingField = typeof(WorldObject).GetField("<Biota>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo BiotaLockField = typeof(WorldObject).GetField("BiotaDatabaseLock", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        private static readonly FieldInfo AttributesBackingField = typeof(Creature).GetField("Attributes", BindingFlags.Instance | BindingFlags.Public);
+        private static readonly FieldInfo SkillsBackingField = typeof(Creature).GetField("Skills", BindingFlags.Instance | BindingFlags.Public);
+        private static readonly FieldInfo EquippedObjectsField = typeof(Creature).GetField("<EquippedObjects>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo GuidBackingField = typeof(WorldObject).GetField("<Guid>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+
+        [ClassInitialize]
+        public static void ClassInitialize(TestContext context)
+        {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+            prevConfig = ConfigManager.Config;
+            var config = new MasterConfiguration();
+            config.Server.WorldRuleset = Ruleset.CustomDM;
+            ConfigManager.Initialize(config);
+
+            prevPortalDat = DatManager.PortalDat;
+            var stubPortalDat = (PortalDatDatabase)RuntimeHelpers.GetUninitializedObject(typeof(PortalDatDatabase));
+            var skillTable = new SkillTable
+            {
+                SkillBaseHash = new Dictionary<uint, ACE.DatLoader.Entity.SkillBase>
+                {
+                    [(uint)Skill.Sword] = new ACE.DatLoader.Entity.SkillBase { Formula = new ACE.DatLoader.Entity.SkillFormula { Attr1 = 1, Attr2 = 4, X = 1, Y = 1, Z = 3 } },
+                    [(uint)Skill.Bow] = new ACE.DatLoader.Entity.SkillBase { Formula = new ACE.DatLoader.Entity.SkillFormula { Attr1 = 4, Attr2 = 0, X = 1, Y = 0, Z = 2 } },
+                    [(uint)Skill.WarMagic] = new ACE.DatLoader.Entity.SkillBase { Formula = new ACE.DatLoader.Entity.SkillFormula { Attr1 = 5, Attr2 = 6, X = 1, Y = 1, Z = 4 } },
+                    [(uint)Skill.UnarmedCombat] = new ACE.DatLoader.Entity.SkillBase { Formula = new ACE.DatLoader.Entity.SkillFormula { Attr1 = 4, Attr2 = 5, X = 1, Y = 1, Z = 3 } },
+                    [(uint)Skill.MeleeDefense] = new ACE.DatLoader.Entity.SkillBase { Formula = new ACE.DatLoader.Entity.SkillFormula { Attr1 = 3, Attr2 = 4, X = 1, Y = 1, Z = 3 } },
+                    [(uint)Skill.MagicDefense] = new ACE.DatLoader.Entity.SkillBase { Formula = new ACE.DatLoader.Entity.SkillFormula { Attr1 = 5, Attr2 = 6, X = 1, Y = 1, Z = 7 } },
+                }
+            };
+            SkillTableField.SetValue(stubPortalDat, skillTable);
+            SecondaryAttrTableField.SetValue(stubPortalDat, new SecondaryAttributeTable());
+            SpellTableField.SetValue(stubPortalDat, new SpellTable());
+            PortalDatBackingField.SetValue(null, stubPortalDat);
+        }
+
+        [ClassCleanup]
+        public static void ClassCleanup()
+        {
+            PortalDatBackingField.SetValue(null, prevPortalDat);
+            if (prevConfig != null)
+                ConfigManager.Initialize(prevConfig);
+        }
+
+        private static Creature CreateStubCreature(Dictionary<Skill, (uint baseRanks, SkillAdvancementClass sac)> skills = null)
+        {
+            var creature = (Creature)RuntimeHelpers.GetUninitializedObject(typeof(Creature));
+            var biota = new Biota
+            {
+                PropertiesInt = new Dictionary<PropertyInt, int>(),
+                PropertiesFloat = new Dictionary<PropertyFloat, double>(),
+                PropertiesBool = new Dictionary<PropertyBool, bool>(),
+                PropertiesAttribute = new Dictionary<PropertyAttribute, PropertiesAttribute>
+                {
+                    [PropertyAttribute.Strength] = new PropertiesAttribute { InitLevel = 100 },
+                    [PropertyAttribute.Endurance] = new PropertiesAttribute { InitLevel = 100 },
+                    [PropertyAttribute.Quickness] = new PropertiesAttribute { InitLevel = 100 },
+                    [PropertyAttribute.Coordination] = new PropertiesAttribute { InitLevel = 100 },
+                    [PropertyAttribute.Focus] = new PropertiesAttribute { InitLevel = 100 },
+                    [PropertyAttribute.Self] = new PropertiesAttribute { InitLevel = 100 },
+                },
+                PropertiesSkill = new Dictionary<Skill, PropertiesSkill>(),
+                PropertiesEnchantmentRegistry = new Collection<PropertiesEnchantmentRegistry>(),
+            };
+
+            BiotaBackingField.SetValue(creature, biota);
+            BiotaLockField.SetValue(creature, new ReaderWriterLockSlim());
+            EquippedObjectsField.SetValue(creature, new Dictionary<ObjectGuid, WorldObject>());
+            creature.EnchantmentManager = new EnchantmentManagerWithCaching(creature);
+
+            var attrs = new Dictionary<PropertyAttribute, CreatureAttribute>();
+            foreach (var kvp in biota.PropertiesAttribute)
+                attrs[kvp.Key] = new CreatureAttribute(creature, kvp.Key);
+            AttributesBackingField.SetValue(creature, attrs);
+
+            var skillDict = new Dictionary<Skill, CreatureSkill>();
+            if (skills != null)
+            {
+                foreach (var kvp in skills)
+                {
+                    biota.PropertiesSkill[kvp.Key] = new PropertiesSkill
+                    {
+                        LevelFromPP = (ushort)kvp.Value.baseRanks,
+                        InitLevel = 0,
+                        SAC = kvp.Value.sac,
+                    };
+                    skillDict[kvp.Key] = new CreatureSkill(creature, kvp.Key, biota.PropertiesSkill[kvp.Key]);
+                }
+            }
+            SkillsBackingField.SetValue(creature, skillDict);
+
+            return creature;
+        }
+
+        private static WorldObject CreateStubItem(uint guid, ImbuedEffectType imbue = ImbuedEffectType.Undef, CoverageMask coverage = default, bool isShield = false)
+        {
+            var item = (WorldObject)RuntimeHelpers.GetUninitializedObject(typeof(GenericObject));
+            var biota = new Biota
+            {
+                PropertiesInt = new Dictionary<PropertyInt, int>(),
+                PropertiesFloat = new Dictionary<PropertyFloat, double>(),
+                PropertiesBool = new Dictionary<PropertyBool, bool>(),
+            };
+            BiotaBackingField.SetValue(item, biota);
+            BiotaLockField.SetValue(item, new ReaderWriterLockSlim());
+            GuidBackingField.SetValue(item, new ObjectGuid(guid));
+
+            if (imbue != ImbuedEffectType.Undef)
+                item.ImbuedEffect = imbue;
+            if (coverage != default)
+                item.ClothingPriority = coverage;
+            if (isShield)
+            {
+                item.ItemType = ItemType.Armor;
+                item.ValidLocations = EquipMask.Shield;
+                item.CombatUse = CombatUse.Shield;
+            }
+
+            return item;
+        }
+
+        [TestMethod]
+        public void ArmorRendingScalesFrom15To40PercentAndStacksWithCleaving()
+        {
+            var low = CreateStubCreature(new Dictionary<Skill, (uint, SkillAdvancementClass)>
+            {
+                [Skill.Sword] = (0, SkillAdvancementClass.Specialized),
+            });
+            var high = CreateStubCreature(new Dictionary<Skill, (uint, SkillAdvancementClass)>
+            {
+                [Skill.Sword] = (400, SkillAdvancementClass.Specialized),
+            });
+
+            var lowMod = WorldObject.GetArmorRendingMod(low, low.GetCreatureSkill(Skill.Sword));
+            var highMod = WorldObject.GetArmorRendingMod(high, high.GetCreatureSkill(Skill.Sword));
+
+            // Base skill includes attribute contribution ((100+100)/3 = 66) for low, capped at 400 for high.
+            Assert.IsTrue(lowMod < 0.85f && lowMod > 0.78f, $"Unexpected low armorRendingMod={lowMod}");
+            Assert.AreEqual(0.60f, highMod, 0.001f);
+
+            // Stacked with Armor Cleaving (0.75f -> 0.25f ignore, 0.4x adds +0.10f -> 0.50f).
+            var stacked = highMod - (1.0f - WorldObject.CustomDMArmorCleavingMod) * 0.4f;
+            Assert.AreEqual(0.50f, stacked, 0.001f);
+        }
+
+        [TestMethod]
+        public void ResistanceRendingPenetratesOnlyResistancesAndNotNeutralOrImmune()
+        {
+            var caster = CreateStubCreature(new Dictionary<Skill, (uint, SkillAdvancementClass)>
+            {
+                [Skill.WarMagic] = (360, SkillAdvancementClass.Specialized),
+            });
+            var wand = CreateStubItem(1, ImbuedEffectType.ResistanceRending);
+
+            // CustomDM GetWeaponResistanceModifier returns 1.0 so regular melee hits are unaffected.
+            Assert.AreEqual(1.0f, WorldObject.GetWeaponResistanceModifier(wand, caster, caster.GetCreatureSkill(Skill.WarMagic), DamageType.Fire), 0.001f);
+
+            var pen = WorldObject.GetSpellResistancePenetration(wand, caster, caster.GetCreatureSkill(Skill.WarMagic), DamageType.Fire);
+            Assert.AreEqual(0.50f, pen, 0.001f);
+
+            // Stacked with Resistance Cleaving -> 65%.
+            wand.ResistanceModifierType = DamageType.All;
+            wand.ResistanceModifier = WorldObject.CustomDMResistanceCleaving;
+            var stackedPen = WorldObject.GetSpellResistancePenetration(wand, caster, caster.GetCreatureSkill(Skill.WarMagic), DamageType.Fire);
+            Assert.AreEqual(0.65f, stackedPen, 0.001f);
+
+            var target = CreateStubCreature();
+            target.ResistFire = 0.50;
+            Assert.AreEqual(0.75, target.GetResistanceMod(ResistanceType.Fire, caster, null, 1.0f, pen), 0.001);
+            Assert.AreEqual(0.825, target.GetResistanceMod(ResistanceType.Fire, caster, null, 1.0f, stackedPen), 0.001);
+
+            // Neutral (1.0), weak (1.5), and immune (0.0) are unchanged.
+            target.ResistFire = 1.0;
+            Assert.AreEqual(1.0, target.GetResistanceMod(ResistanceType.Fire, caster, null, 1.0f, stackedPen), 0.001);
+            target.ResistFire = 1.5;
+            Assert.AreEqual(1.5, target.GetResistanceMod(ResistanceType.Fire, caster, null, 1.0f, stackedPen), 0.001);
+            target.ResistFire = 0.0;
+            Assert.AreEqual(0.0, target.GetResistanceMod(ResistanceType.Fire, caster, null, 1.0f, stackedPen), 0.001);
+        }
+
+        [TestMethod]
+        public void ResistanceRendingUnarmedProcScalesFromUnarmedWhenWarUntrained()
+        {
+            var monk = CreateStubCreature(new Dictionary<Skill, (uint, SkillAdvancementClass)>
+            {
+                [Skill.UnarmedCombat] = (400, SkillAdvancementClass.Specialized),
+                [Skill.WarMagic] = (0, SkillAdvancementClass.Untrained),
+            });
+            var katar = CreateStubItem(2, ImbuedEffectType.ResistanceRending);
+            katar.WeaponSkill = Skill.UnarmedCombat;
+
+            var pen = WorldObject.GetSpellResistancePenetration(katar, monk, monk.GetCreatureSkill(Skill.WarMagic), DamageType.Fire, fromProc: true);
+            // 400 * 0.85 = 340 -> 0.20 + 0.30 * (340/360) = 0.4833
+            Assert.AreEqual(0.20f + 0.30f * (340.0f / 360.0f), pen, 0.002f);
+        }
+
+        [TestMethod]
+        public void DefenseImbueCountsDistinctCoveredAreasAndRespectsCap()
+        {
+            var player = CreateStubCreature();
+            var robeCoverage = CoverageMask.OuterwearChest | CoverageMask.OuterwearAbdomen |
+                               CoverageMask.OuterwearUpperArms | CoverageMask.OuterwearLowerArms |
+                               CoverageMask.OuterwearUpperLegs | CoverageMask.OuterwearLowerLegs;
+            var robe = CreateStubItem(10, ImbuedEffectType.MeleeDefense, robeCoverage);
+            var undershirt = CreateStubItem(11, ImbuedEffectType.MeleeDefense, CoverageMask.UnderwearChest);
+            var shield = CreateStubItem(12, ImbuedEffectType.MeleeDefense, default, isShield: true);
+
+            Assert.AreEqual(6, Creature.GetDefenseImbueCoveredAreas(robe));
+            Assert.AreEqual(1, Creature.GetDefenseImbueCoveredAreas(undershirt));
+            Assert.AreEqual(1, Creature.GetDefenseImbueCoveredAreas(shield));
+
+            // Robe (6 areas) + undershirt on already-covered Chest (0 extra) + shield (1) = 7 distinct areas * 4 = 28.
+            player.EquippedObjects[robe.Guid] = robe;
+            player.EquippedObjects[undershirt.Guid] = undershirt;
+            player.EquippedObjects[shield.Guid] = shield;
+
+            Assert.AreEqual(28u, player.GetCustomDMDefenseImbueBonus(ImbuedEffectType.MeleeDefense, 300));
+            // Capped at baseSkill / 6 (120 / 6 = 20).
+            Assert.AreEqual(20u, player.GetCustomDMDefenseImbueBonus(ImbuedEffectType.MeleeDefense, 120));
+        }
+
+        [TestMethod]
+        public void HighWorkmanshipJewelryImbuesUpgradeAndStripCleanly()
+        {
+            Assert.AreEqual((int)SpellId.CANTRIPSTRENGTH2, RecipeManager.GetHighWorkmanshipJewelryImbueSpell((int)SpellId.CANTRIPSTRENGTH1));
+            Assert.AreEqual((int)SpellId.CANTRIPWILLPOWER2, RecipeManager.GetHighWorkmanshipJewelryImbueSpell((int)SpellId.CANTRIPWILLPOWER1));
+            Assert.AreEqual((int)SpellId.CANTRIPMANAGAIN2, RecipeManager.GetHighWorkmanshipJewelryImbueSpell((int)SpellId.CANTRIPMANAGAIN1));
+            Assert.AreEqual((int)SpellId.WarriorsGreaterVitality, RecipeManager.GetHighWorkmanshipJewelryImbueSpell((int)SpellId.WarriorsVitality));
+            Assert.AreEqual((int)SpellId.WarriorsGreaterVigor, RecipeManager.GetHighWorkmanshipJewelryImbueSpell((int)SpellId.WarriorsVigor));
+            Assert.AreEqual((int)SpellId.WizardsGreaterIntellect, RecipeManager.GetHighWorkmanshipJewelryImbueSpell((int)SpellId.WizardsIntellect));
+
+            var spells = new List<SpellId>
+            {
+                SpellId.CANTRIPSTRENGTH2,
+                SpellId.WarriorsGreaterVitality,
+                SpellId.StrengthSelf6,
+            };
+            var tinkerLog = $"{(uint)MaterialType.Carnelian},{(uint)MaterialType.Hematite}";
+            SpellTransferScroll.RemoveTinkerSpellsFromList(tinkerLog, spells);
+            CollectionAssert.AreEqual(new List<SpellId> { SpellId.StrengthSelf6 }, spells);
+        }
+
+        [TestMethod]
+        public void ExtraMutationEffectsRampAcrossTiers()
+        {
+            Assert.IsTrue(ExtraMutationEffects.GetArmorCleavingChanceForTier(1) < ExtraMutationEffects.GetArmorCleavingChanceForTier(6));
+            Assert.IsTrue(ExtraMutationEffects.GetCasterEffectChanceForTier(1) < ExtraMutationEffects.GetCasterEffectChanceForTier(6));
+        }
+    }
+}

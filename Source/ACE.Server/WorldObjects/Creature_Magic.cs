@@ -335,10 +335,7 @@ namespace ACE.Server.WorldObjects
             var defenseImbues = (uint)GetDefenseImbues(ImbuedEffectType.MagicDefense);
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                defenseImbues *= 3;
-                defenseImbues = Math.Min(defenseImbues, skill.Base / 10);
-            }
+                defenseImbues = GetCustomDMDefenseImbueBonus(ImbuedEffectType.MagicDefense, skill.Base);
 
             var effectiveMagicDefense = (uint)Math.Round((skill.Current * weaponDefenseMod) + defenseImbues);
 

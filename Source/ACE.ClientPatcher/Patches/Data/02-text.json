@@ -33,28 +33,28 @@
       ]
     },
     {
-      "change": "Change +1 Magic/Missile/Melee Defense imbue text to +3 to match server",
+      "change": "Remove hardcoded +1 from Magic/Missile/Melee Defense imbue labels (server sends per-area bonus in appraisal text)",
       "variants": [
         "CustomDM"
       ],
       "edits": [
         {
-          "address": "0x7b1355",
-          "was": "31",
-          "now": "33",
-          "note": "\"+1 Magic Defense\" -> \"+3 ...\""
+          "address": "0x7b1354",
+          "was": "2b31204d6167696320446566656e7365",
+          "now": "4d6167696320446566656e7365000000",
+          "note": "\"+1 Magic Defense\" -> \"Magic Defense\""
         },
         {
-          "address": "0x7b1369",
-          "was": "31",
-          "now": "33",
-          "note": "\"+1 Missile Defense\" -> \"+3 ...\""
+          "address": "0x7b1368",
+          "was": "2b31204d697373696c6520446566656e7365",
+          "now": "4d697373696c6520446566656e7365000000",
+          "note": "\"+1 Missile Defense\" -> \"Missile Defense\""
         },
         {
-          "address": "0x7b137d",
-          "was": "31",
-          "now": "33",
-          "note": "\"+1 Melee Defense\" -> \"+3 ...\""
+          "address": "0x7b137c",
+          "was": "2b31204d656c656520446566656e7365",
+          "now": "4d656c656520446566656e7365000000",
+          "note": "\"+1 Melee Defense\" -> \"Melee Defense\""
         }
       ]
     },

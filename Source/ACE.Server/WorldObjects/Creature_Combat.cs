@@ -667,10 +667,7 @@ namespace ACE.Server.WorldObjects
             var skill = GetCreatureSkill(defenseSkill);
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                defenseImbues *= 3;
-                defenseImbues = Math.Min(defenseImbues, skill.Base / 10);
-            }
+                defenseImbues = GetCustomDMDefenseImbueBonus(imbuedEffectType, skill.Base);
 
             var effectiveDefense = (uint)Math.Round(skill.Current * defenseMod * burdenMod * stanceMod + defenseImbues);
 
@@ -1801,6 +1798,56 @@ namespace ACE.Server.WorldObjects
             var overpowerResistChance = (defender.OverpowerResist ?? 0) * 0.01f;
 
             return overpowerChance * (1.0f - overpowerResistChance);
+        }
+
+        public const int CustomDMDefenseImbuePerArea = 4;
+        public const int CustomDMDefenseImbueCapDivisor = 6;
+
+        private static int CountCoveredBodyAreas(CoverageMask coverage)
+        {
+            if (coverage == 0)
+                return 0;
+
+            var areas = 0;
+            foreach (var bodyPart in BodyParts.Indices.Keys)
+                if ((coverage & BodyParts.GetCoverageMask(bodyPart)) != 0)
+                    areas++;
+
+            return areas;
+        }
+
+        public static int GetDefenseImbueCoveredAreas(WorldObject item)
+        {
+            if (item == null)
+                return 0;
+
+            if (item.IsShield)
+                return 1;
+
+            return CountCoveredBodyAreas(item.ClothingPriority ?? 0);
+        }
+
+        public uint GetCustomDMDefenseImbueBonus(ImbuedEffectType imbuedEffectType, uint baseSkill)
+        {
+            CoverageMask combinedCoverage = 0;
+            var shieldImbued = false;
+
+            foreach (var item in EquippedObjects.Values)
+            {
+                if (!item.ImbuedEffect.HasFlag(imbuedEffectType))
+                    continue;
+
+                if (item.IsShield)
+                    shieldImbued = true;
+                else
+                    combinedCoverage |= item.ClothingPriority ?? 0;
+            }
+
+            var areas = CountCoveredBodyAreas(combinedCoverage) + (shieldImbued ? 1 : 0);
+            if (areas == 0)
+                return 0;
+
+            return Math.Min((uint)(areas * CustomDMDefenseImbuePerArea), baseSkill / (uint)CustomDMDefenseImbueCapDivisor);
         }
 
         /// <summary>

@@ -626,12 +626,16 @@ namespace ACE.Server.WorldObjects
                     }
                 }
 
+                var resistancePenetration = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM
+                    ? GetSpellResistancePenetration(weapon, sourceCreature, attackSkill, Spell.DamageType, FromProc)
+                    : 0.0f;
+
                 weaponResistanceMod = GetWeaponResistanceModifier(weapon, sourceCreature, attackSkill, Spell.DamageType);
 
                 // if attacker/weapon has IgnoreMagicResist directly, do not transfer to spell projectile
                 // only pass if SpellProjectile has it directly, such as 2637 - Invoking Aun Tanua
 
-                resistanceMod = (float)Math.Max(0.0f, target.GetResistanceMod(resistanceType, this, null, weaponResistanceMod));
+                resistanceMod = (float)Math.Max(0.0f, target.GetResistanceMod(resistanceType, this, null, weaponResistanceMod, resistancePenetration));
 
                 finalDamage = (lifeMagicDamage + critDamageBonus) * elementalDamageMod * slayerMod * resistanceMod * absorbMod;
             }
@@ -705,12 +709,16 @@ namespace ACE.Server.WorldObjects
                         baseDamage /= 2; // Monsters do half projectile spell damage.
                 }
 
+                var resistancePenetration = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM
+                    ? GetSpellResistancePenetration(weapon, sourceCreature, attackSkill, Spell.DamageType, FromProc)
+                    : 0.0f;
+
                 weaponResistanceMod = GetWeaponResistanceModifier(weapon, sourceCreature, attackSkill, Spell.DamageType);
 
                 // if attacker/weapon has IgnoreMagicResist directly, do not transfer to spell projectile
                 // only pass if SpellProjectile has it directly, such as 2637 - Invoking Aun Tanua
 
-                resistanceMod = (float)Math.Max(0.0f, target.GetResistanceMod(resistanceType, this, null, weaponResistanceMod));
+                resistanceMod = (float)Math.Max(0.0f, target.GetResistanceMod(resistanceType, this, null, weaponResistanceMod, resistancePenetration));
 
                 if (isPvP && Spell.DamageType == DamageType.Nether)
                 {

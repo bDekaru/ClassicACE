@@ -119,7 +119,7 @@ namespace ACE.Server.Factories
             if (chance > ThreadSafeRandom.Next(0.0f, 1.0f))
             {
                 // 0.0 = ignore 100% of armor AL.
-                wo.IgnoreArmor = 0.625f; // Equivalent to -75 at 200 AL armor.
+                wo.IgnoreArmor = WorldObject.CustomDMArmorCleavingMod;
                 wo.IconOverlayId = 0x06005EBF;
                 return true;
             }
@@ -156,7 +156,7 @@ namespace ACE.Server.Factories
             if (chance > ThreadSafeRandom.Next(0.0f, 1.0f))
             {
                 wo.ResistanceModifierType = DamageType.All;
-                wo.ResistanceModifier = 0.6f; // This is used as the multiplier in the rending formula.
+                wo.ResistanceModifier = WorldObject.CustomDMResistanceCleaving;
                 wo.IconOverlayId = 0x06005EC1;
                 return true;
             }

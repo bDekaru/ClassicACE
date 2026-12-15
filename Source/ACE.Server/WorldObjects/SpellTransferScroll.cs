@@ -338,40 +338,76 @@ namespace ACE.Server.WorldObjects
 
             var tinkers = tinkerLog.Split(",");
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.Carnelian).ToString()))
+            {
                 spellIdList.Remove(SpellId.CANTRIPSTRENGTH1);
+                spellIdList.Remove(SpellId.CANTRIPSTRENGTH2);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.Bloodstone).ToString()))
+            {
                 spellIdList.Remove(SpellId.CANTRIPENDURANCE1);
+                spellIdList.Remove(SpellId.CANTRIPENDURANCE2);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.SmokeyQuartz).ToString()))
+            {
                 spellIdList.Remove(SpellId.CANTRIPCOORDINATION1);
+                spellIdList.Remove(SpellId.CANTRIPCOORDINATION2);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.RoseQuartz).ToString()))
+            {
                 spellIdList.Remove(SpellId.CANTRIPQUICKNESS1);
+                spellIdList.Remove(SpellId.CANTRIPQUICKNESS2);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.Agate).ToString()))
+            {
                 spellIdList.Remove(SpellId.CANTRIPFOCUS1);
+                spellIdList.Remove(SpellId.CANTRIPFOCUS2);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.LapisLazuli).ToString()))
+            {
                 spellIdList.Remove(SpellId.CANTRIPWILLPOWER1);
+                spellIdList.Remove(SpellId.CANTRIPWILLPOWER2);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.RedJade).ToString()))
+            {
                 spellIdList.Remove(SpellId.CANTRIPHEALTHGAIN1);
+                spellIdList.Remove(SpellId.CANTRIPHEALTHGAIN2);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.Citrine).ToString()))
+            {
                 spellIdList.Remove(SpellId.CANTRIPSTAMINAGAIN1);
+                spellIdList.Remove(SpellId.CANTRIPSTAMINAGAIN2);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.LavenderJade).ToString()))
+            {
                 spellIdList.Remove(SpellId.CANTRIPMANAGAIN1);
+                spellIdList.Remove(SpellId.CANTRIPMANAGAIN2);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.Hematite).ToString()))
+            {
                 spellIdList.Remove(SpellId.WarriorsVitality);
+                spellIdList.Remove(SpellId.WarriorsGreaterVitality);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.Malachite).ToString()))
+            {
                 spellIdList.Remove(SpellId.WarriorsVigor);
+                spellIdList.Remove(SpellId.WarriorsGreaterVigor);
+            }
 
             if (tinkers.Contains(((uint)ACE.Entity.Enum.MaterialType.Azurite).ToString()))
+            {
                 spellIdList.Remove(SpellId.WizardsIntellect);
+                spellIdList.Remove(SpellId.WizardsGreaterIntellect);
+            }
         }
 
         public enum InjectSpellResult

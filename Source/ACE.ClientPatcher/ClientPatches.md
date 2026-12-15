@@ -39,10 +39,10 @@ Appraisal and message wording changed to match the server.
 - **Change "Burden: Unknown" to "Burden: ???" for unknown burden items** (CustomDM)
   - `0x7b05e8`, 4 bytes: "Burden: Unknown" -> "Burden: ???"
 
-- **Change +1 Magic/Missile/Melee Defense imbue text to +3 to match server** (CustomDM)
-  - `0x7b1355`, 1 bytes: "+1 Magic Defense" -> "+3 ..."
-  - `0x7b1369`, 1 bytes: "+1 Missile Defense" -> "+3 ..."
-  - `0x7b137d`, 1 bytes: "+1 Melee Defense" -> "+3 ..."
+- **Remove hardcoded +1 from Magic/Missile/Melee Defense imbue labels (server sends per-area bonus in appraisal text)** (CustomDM)
+  - `0x7b1354`, 16 bytes: "+1 Magic Defense" -> "Magic Defense"
+  - `0x7b1368`, 18 bytes: "+1 Missile Defense" -> "Missile Defense"
+  - `0x7b137c`, 16 bytes: "+1 Melee Defense" -> "Melee Defense"
 
 - **Change "Nether Rending" text to "Resistance Rending" (needs the code-space entry)** (CustomDM)
   - `0x4b0ed6`, 4 bytes: ItemExamineUI::Appraisal_ShowSpecialProperties: point push of "Nether Rending" (0x7B13C4) to "Resistance Rending" at 0x80AF70

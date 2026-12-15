@@ -898,6 +898,22 @@ namespace ACE.Server.Network.Structure
                 if (wo.ImbuedEffect == ImbuedEffectType.ResistanceRending)
                     PropertiesInt[PropertyInt.ImbuedEffect] = (int)ImbuedEffectType.NetherRending; // The client has been modified to read "Resistance Rending" instead.
 
+                var defenseImbueName = wo.HasImbuedEffect(ImbuedEffectType.MeleeDefense) ? "Melee Defense"
+                    : wo.HasImbuedEffect(ImbuedEffectType.MissileDefense) ? "Missile Defense"
+                    : wo.HasImbuedEffect(ImbuedEffectType.MagicDefense) ? "Magic Defense"
+                    : null;
+                if (defenseImbueName != null)
+                {
+                    var coveredAreas = Creature.GetDefenseImbueCoveredAreas(wo);
+                    if (coveredAreas > 0)
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += $"Defense Imbue: +{coveredAreas * Creature.CustomDMDefenseImbuePerArea} {defenseImbueName} (total capped at 1/{Creature.CustomDMDefenseImbueCapDivisor} of base skill).";
+                        hasExtraPropertiesText = true;
+                    }
+                }
+
                 if (wo.IsTwoHanded && !PropertiesFloat.ContainsKey(PropertyFloat.IgnoreShield))
                     PropertiesFloat[PropertyFloat.IgnoreShield] = 0.5;
 

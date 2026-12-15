@@ -459,7 +459,7 @@ namespace ACE.Server.Entity
                 if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                     ignoreArmorMod = Math.Min(ignoreArmorMod, armorRendingMod);
                 else if (ignoreArmorMod < 1.0f)
-                    ignoreArmorMod = 0.375f; // Equivalent to -125 at 200 AL armor.
+                    ignoreArmorMod = Math.Max(0.0f, armorRendingMod - (1.0f - ignoreArmorMod) * 0.4f);
                 else
                     ignoreArmorMod = Math.Min(ignoreArmorMod, armorRendingMod);
             }

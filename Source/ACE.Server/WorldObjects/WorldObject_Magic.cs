@@ -727,6 +727,7 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
+            var boostResistPen = 0.0f;
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && targetCreature != this && tryBoost < 0)
             {
                 var damageRating = creature?.GetDamageRating() ?? 0;
@@ -735,9 +736,12 @@ namespace ACE.Server.WorldObjects
                 var absorbMod = SpellProjectile.GetAbsorbMod(this, targetCreature);
 
                 tryBoost = (int)(tryBoost * damageRatingMod * absorbMod);
+
+                var castWeapon = creature?.GetEquippedWand() ?? creature?.GetEquippedMeleeWeapon();
+                boostResistPen = GetSpellResistancePenetration(castWeapon, creature, creature?.GetCreatureSkill(spell.School), spell.VitalDamageType);
             }
 
-            tryBoost = (int)Math.Round(tryBoost * targetCreature.GetResistanceMod(resistanceType));
+            tryBoost = (int)Math.Round(tryBoost * targetCreature.GetResistanceMod(resistanceType, resistancePenetration: boostResistPen));
 
             int boost = tryBoost;
 
@@ -1101,7 +1105,13 @@ namespace ACE.Server.WorldObjects
 
             // Drain Resistances - allows one to partially resist drain health/stamina/mana and harm attacks (not including other life transfer spells).
             var isDrain = spell.TransferFlags.HasFlag(TransferFlags.TargetSource | TransferFlags.CasterDestination);
-            var drainMod = isDrain ? (float)transferSource.GetResistanceMod(GetDrainResistanceType(spell.Source)) : 1.0f;
+            var drainResistPen = 0.0f;
+            if (isDrain && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && caster != null)
+            {
+                var castWeapon = caster.GetEquippedWand() ?? caster.GetEquippedMeleeWeapon();
+                drainResistPen = GetSpellResistancePenetration(castWeapon, caster, caster.GetCreatureSkill(spell.School), spell.VitalDamageType);
+            }
+            var drainMod = isDrain ? (float)transferSource.GetResistanceMod(GetDrainResistanceType(spell.Source), resistancePenetration: drainResistPen) : 1.0f;
 
             srcVitalChange = (uint)Math.Round(transferSource.GetCreatureVital(spell.Source).Current * spell.Proportion * drainMod);
 

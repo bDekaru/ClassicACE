@@ -97,7 +97,7 @@ namespace ACE.Server.WorldObjects
             set { if (!value) RemoveProperty(PropertyBool.NonProjectileMagicImmune); else SetProperty(PropertyBool.NonProjectileMagicImmune, value); }
         }
 
-        public float GetResistanceMod(DamageType damageType, WorldObject attacker, WorldObject weapon, float weaponResistanceMod = 1.0f)
+        public float GetResistanceMod(DamageType damageType, WorldObject attacker, WorldObject weapon, float weaponResistanceMod = 1.0f, float resistancePenetration = 0.0f, float naturalCreatureResist = 1.0f)
         {
             var ignoreMagicResist = (weapon?.IgnoreMagicResist ?? false) || (attacker?.IgnoreMagicResist ?? false);
 
@@ -105,7 +105,7 @@ namespace ACE.Server.WorldObjects
             if (ignoreMagicResist)
             {
                 if (!(attacker is Player) || !(this is Player) || PropertyManager.GetDouble("ignore_magic_resist_pvp_scalar").Item == 1.0)
-                    return weaponResistanceMod;
+                    return weaponResistanceMod * naturalCreatureResist;
             }
 
             var protMod = EnchantmentManager.GetProtectionResistanceMod(damageType);
@@ -148,6 +148,11 @@ namespace ACE.Server.WorldObjects
                 vulnMod = GetPositiveRatingMod(addVuln);
             }
 
+            protMod *= naturalCreatureResist;
+
+            if (resistancePenetration > 0.0f && protMod > 0.0f && protMod < 1.0f)
+                protMod += (1.0f - protMod) * resistancePenetration;
+
             return protMod * vulnMod;
         }
 
@@ -182,30 +187,35 @@ namespace ACE.Server.WorldObjects
             }
         }
 
-        public double GetResistanceMod(ResistanceType resistance, WorldObject attacker = null, WorldObject weapon = null, float weaponResistanceMod = 1.0f)
+        public double GetResistanceMod(ResistanceType resistance, WorldObject attacker = null, WorldObject weapon = null, float weaponResistanceMod = 1.0f, float resistancePenetration = 0.0f)
         {
             switch (resistance)
             {
                 case ResistanceType.Slash:
-                    return (ResistSlash ?? 1.0) * GetResistanceMod(DamageType.Slash, attacker, weapon, weaponResistanceMod);
+                    return GetResistanceMod(DamageType.Slash, attacker, weapon, weaponResistanceMod, resistancePenetration, (float)(ResistSlash ?? 1.0));
                 case ResistanceType.Pierce:
-                    return (ResistPierce ?? 1.0) * GetResistanceMod(DamageType.Pierce, attacker, weapon, weaponResistanceMod);
+                    return GetResistanceMod(DamageType.Pierce, attacker, weapon, weaponResistanceMod, resistancePenetration, (float)(ResistPierce ?? 1.0));
                 case ResistanceType.Bludgeon:
-                    return (ResistBludgeon ?? 1.0) * GetResistanceMod(DamageType.Bludgeon, attacker, weapon, weaponResistanceMod);
+                    return GetResistanceMod(DamageType.Bludgeon, attacker, weapon, weaponResistanceMod, resistancePenetration, (float)(ResistBludgeon ?? 1.0));
                 case ResistanceType.Fire:
-                    return (ResistFire ?? 1.0) * GetResistanceMod(DamageType.Fire, attacker, weapon, weaponResistanceMod);
+                    return GetResistanceMod(DamageType.Fire, attacker, weapon, weaponResistanceMod, resistancePenetration, (float)(ResistFire ?? 1.0));
                 case ResistanceType.Cold:
-                    return (ResistCold ?? 1.0) * GetResistanceMod(DamageType.Cold, attacker, weapon, weaponResistanceMod);
+                    return GetResistanceMod(DamageType.Cold, attacker, weapon, weaponResistanceMod, resistancePenetration, (float)(ResistCold ?? 1.0));
                 case ResistanceType.Acid:
-                    return (ResistAcid ?? 1.0) * GetResistanceMod(DamageType.Acid, attacker, weapon, weaponResistanceMod);
+                    return GetResistanceMod(DamageType.Acid, attacker, weapon, weaponResistanceMod, resistancePenetration, (float)(ResistAcid ?? 1.0));
                 case ResistanceType.Electric:
-                    return (ResistElectric ?? 1.0) * GetResistanceMod(DamageType.Electric, attacker, weapon, weaponResistanceMod);
+                    return GetResistanceMod(DamageType.Electric, attacker, weapon, weaponResistanceMod, resistancePenetration, (float)(ResistElectric ?? 1.0));
                 case ResistanceType.Nether:
-                    return (ResistNether ?? 1.0) * GetResistanceMod(DamageType.Nether, attacker, weapon, weaponResistanceMod);
+                    return GetResistanceMod(DamageType.Nether, attacker, weapon, weaponResistanceMod, resistancePenetration, (float)(ResistNether ?? 1.0));
                 case ResistanceType.HealthBoost:
                     return (ResistHealthBoost ?? 1.0) * GetHealingRatingMod();
                 case ResistanceType.HealthDrain:
-                    return (ResistHealthDrain ?? 1.0) * GetNaturalResistance(DamageType.Health) * GetLifeResistRatingMod();
+                {
+                    var drainProt = (ResistHealthDrain ?? 1.0) * GetNaturalResistance(DamageType.Health);
+                    if (resistancePenetration > 0.0f && drainProt > 0.0 && drainProt < 1.0)
+                        drainProt += (1.0 - drainProt) * resistancePenetration;
+                    return drainProt * GetLifeResistRatingMod();
+                }
                 case ResistanceType.StaminaBoost:
                     return (ResistStaminaBoost ?? 1.0) * GetHealingRatingMod();     // does healing rating affect these?
                 case ResistanceType.StaminaDrain:

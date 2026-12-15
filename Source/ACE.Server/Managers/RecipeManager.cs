@@ -814,6 +814,39 @@ namespace ACE.Server.Managers
             0x3800004B, // Green Garnet
         };
 
+        public static int GetHighWorkmanshipJewelryImbueSpell(int spellId)
+        {
+            switch ((SpellId)spellId)
+            {
+                case SpellId.CANTRIPSTRENGTH1:
+                    return (int)SpellId.CANTRIPSTRENGTH2;
+                case SpellId.CANTRIPENDURANCE1:
+                    return (int)SpellId.CANTRIPENDURANCE2;
+                case SpellId.CANTRIPCOORDINATION1:
+                    return (int)SpellId.CANTRIPCOORDINATION2;
+                case SpellId.CANTRIPQUICKNESS1:
+                    return (int)SpellId.CANTRIPQUICKNESS2;
+                case SpellId.CANTRIPFOCUS1:
+                    return (int)SpellId.CANTRIPFOCUS2;
+                case SpellId.CANTRIPWILLPOWER1:
+                    return (int)SpellId.CANTRIPWILLPOWER2;
+                case SpellId.CANTRIPHEALTHGAIN1:
+                    return (int)SpellId.CANTRIPHEALTHGAIN2;
+                case SpellId.CANTRIPSTAMINAGAIN1:
+                    return (int)SpellId.CANTRIPSTAMINAGAIN2;
+                case SpellId.CANTRIPMANAGAIN1:
+                    return (int)SpellId.CANTRIPMANAGAIN2;
+                case SpellId.WarriorsVitality:
+                    return (int)SpellId.WarriorsGreaterVitality;
+                case SpellId.WarriorsVigor:
+                    return (int)SpellId.WarriorsGreaterVigor;
+                case SpellId.WizardsIntellect:
+                    return (int)SpellId.WizardsGreaterIntellect;
+                default:
+                    return spellId;
+            }
+        }
+
         public static void AddSpell(Player player, WorldObject target, SpellId spell, int difficulty = 25)
         {
             target.Biota.GetOrAddKnownSpell((int)spell, target.BiotaDatabaseLock, out _);
@@ -1531,11 +1564,14 @@ namespace ACE.Server.Managers
                     if (Debug) Console.WriteLine($"{result.Name}.SetProperty({prop}, {player.GetProperty(prop) ?? 0}) - {op}");
                     break;
                 case ModificationOperation.AddSpell:
-                    targetMod.Biota.GetOrAddKnownSpell(intMod.Stat, target.BiotaDatabaseLock, out var added);
+                    var spellToAdd = intMod.Stat;
+                    if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && source.ItemType == ItemType.TinkeringMaterial && Math.Floor(source.Workmanship ?? 0) >= 8)
+                        spellToAdd = GetHighWorkmanshipJewelryImbueSpell(spellToAdd);
+                    targetMod.Biota.GetOrAddKnownSpell(spellToAdd, target.BiotaDatabaseLock, out var added);
                     modified.Add(targetMod.Guid.Full);
                     if (added)
                         targetMod.ChangesDetected = true;
-                    if (Debug) Console.WriteLine($"{targetMod.Name}.AddSpell({intMod.Stat}) - {op}");
+                    if (Debug) Console.WriteLine($"{targetMod.Name}.AddSpell({spellToAdd}) - {op}");
                     break;
                 case ModificationOperation.SetBitsOn:
                     var bits = targetMod.GetProperty(prop) ?? 0;
