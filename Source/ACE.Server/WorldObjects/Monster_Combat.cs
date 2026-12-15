@@ -286,7 +286,7 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            if (AiImmobile && CurrentAttackType == CombatType.Melee)
+            if (IsImmobile && CurrentAttackType == CombatType.Melee)
             {
                 var targetDist = GetDistanceToTarget();
                 if (targetDist > MaxRange)

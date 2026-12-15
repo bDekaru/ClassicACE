@@ -33,7 +33,10 @@ namespace ACE.Server.WorldObjects
 
         public const float ManaShieldAbsorbFraction = 0.35f;
         public const float ManaShieldManaPerHp = 1.5f;
-        public const float ManaShieldIntensityMod = 0.85f;
+
+        public const float RecklessDamageBonus = 0.25f;
+        public const float RecklessIncomingDamageMod = 1.30f;
+        public const float DefensiveIncomingDamageMod = 0.80f;
 
         public const double SpellweaverWindowSeconds = 10.0;
         public const float SpellweaverWeaveIntensityMod = 1.15f;
@@ -88,7 +91,7 @@ namespace ACE.Server.WorldObjects
             if (target == null || target.IsDead || target is Player)
                 return;
 
-            if (target.AiImmobile || target.IsSnared || target.SnareCooldown || target.EnchantmentManager.GetEnchantments(SpellCategory.Snare).Count > 0)
+            if (target.IsImmobile || target.IsSnared || target.SnareCooldown || target.EnchantmentManager.GetEnchantments(SpellCategory.Snare).Count > 0)
             {
                 Session?.Network.EnqueueSend(new GameMessageSystemChat($"Your pinning shot cannot immobilize {target.Name} right now.", ChatMessageType.CombatSelf));
                 return;
@@ -110,7 +113,7 @@ namespace ACE.Server.WorldObjects
             if (addResult.Enchantment != null)
             {
                 addResult.Enchantment.StatModValue = PinningShotSnareCooldown;
-                target.Ensnare();
+                target.Root();
                 target.UpdateMoveSpeed();
                 Creature.CustomDM_OnEnchantmentLanded(this, target, pinSpell);
                 Session?.Network.EnqueueSend(new GameMessageSystemChat($"Your pinning shot immobilizes {target.Name}!", ChatMessageType.CombatSelf));
@@ -250,6 +253,19 @@ namespace ACE.Server.WorldObjects
             return absorbedHp;
         }
 
+        public float GetTechniqueIncomingDamageMod(WorldObject source)
+        {
+            if (ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM || source == this)
+                return 1.0f;
+
+            return GetEquippedTechnique() switch
+            {
+                TacticAndTechniqueType.Reckless => RecklessIncomingDamageMod,
+                TacticAndTechniqueType.Defensive => DefensiveIncomingDamageMod,
+                _ => 1.0f,
+            };
+        }
+
         public static SpellweaverState EvaluateSpellweaverTransition(MagicSchool lastSchool, DamageType lastDamageType, double lastTime, MagicSchool currentSchool, DamageType currentDamageType, double now)
         {
             if (lastSchool == MagicSchool.None || now - lastTime > SpellweaverWindowSeconds)
@@ -279,9 +295,7 @@ namespace ACE.Server.WorldObjects
 
             var technique = GetEquippedTechnique();
 
-            if (technique == TacticAndTechniqueType.ManaShield && CombatMode == CombatMode.Magic)
-                spell.IntensityMod *= ManaShieldIntensityMod;
-            else if (technique == TacticAndTechniqueType.Spellweaver)
+            if (technique == TacticAndTechniqueType.Spellweaver)
             {
                 var currentTime = now ?? Time.GetUnixTime();
                 var state = EvaluateSpellweaver(spell, currentTime);

@@ -209,14 +209,50 @@ namespace ACE.Server.Tests
             Assert.AreEqual(65f, incomingDmg);
             Assert.AreEqual(147u, magicPlayer.Mana.Current);
 
-            // Trade-off: -15% spell intensity in magic mode only
+            // Mana Shield has no spell intensity penalty (extra mana drain is its downside)
             var spell = CreateStubSpell(MagicSchool.WarMagic, DamageType.Fire);
             magicPlayer.ApplyTechniqueSpellModifiers(spell, 100.0);
-            Assert.AreEqual(Player.ManaShieldIntensityMod, spell.IntensityMod, 0.0001f);
+            Assert.AreEqual(1.0f, spell.IntensityMod, 0.0001f);
 
             var meleeSpell = CreateStubSpell(MagicSchool.WarMagic, DamageType.Fire);
             meleePlayer.ApplyTechniqueSpellModifiers(meleeSpell, 100.0);
             Assert.AreEqual(1.0f, meleeSpell.IntensityMod, 0.0001f);
+        }
+
+        [TestMethod]
+        public void TechniqueIncomingDamageAndPowerShotAccuracy()
+        {
+            var attacker = (Creature)RuntimeHelpers.GetUninitializedObject(typeof(Creature));
+            var reckless = CreateStubPlayer(400, 200, CombatMode.Melee, TacticAndTechniqueType.Reckless);
+            Assert.AreEqual(Player.RecklessIncomingDamageMod, reckless.GetTechniqueIncomingDamageMod(attacker), 0.0001f);
+            Assert.AreEqual(1.0f, reckless.GetTechniqueIncomingDamageMod(reckless), 0.0001f);
+
+            var defensive = CreateStubPlayer(400, 200, CombatMode.Melee, TacticAndTechniqueType.Defensive);
+            Assert.AreEqual(Player.DefensiveIncomingDamageMod, defensive.GetTechniqueIncomingDamageMod(attacker), 0.0001f);
+            Assert.AreEqual(1.0f, defensive.GetTechniqueIncomingDamageMod(defensive), 0.0001f);
+
+            var normal = CreateStubPlayer(400, 200, CombatMode.Melee, TacticAndTechniqueType.None);
+            Assert.AreEqual(1.0f, normal.GetTechniqueIncomingDamageMod(attacker), 0.0001f);
+
+            var archer = CreateStubPlayer(400, 200, CombatMode.Missile, TacticAndTechniqueType.PowerShot);
+            var bow = (MissileLauncher)RuntimeHelpers.GetUninitializedObject(typeof(MissileLauncher));
+            var bowBiota = new Biota
+            {
+                WeenieType = WeenieType.MissileLauncher,
+                PropertiesInt = new Dictionary<PropertyInt, int>
+                {
+                    [PropertyInt.CurrentWieldedLocation] = (int)EquipMask.MissileWeapon,
+                    [PropertyInt.ItemType] = (int)ItemType.MissileWeapon,
+                    [PropertyInt.DefaultCombatStyle] = (int)CombatStyle.Bow,
+                },
+            };
+            BiotaBackingField.SetValue(bow, bowBiota);
+            BiotaLockField.SetValue(bow, new ReaderWriterLockSlim());
+            Assert.IsTrue(bow.IsRanged);
+            archer.AccuracyLevel = 0.5f;
+            Assert.AreEqual(0.88f, archer.GetAccuracyMod(bow), 0.0001f);
+            archer.AccuracyLevel = 1.0f;
+            Assert.AreEqual(1.28f, archer.GetAccuracyMod(bow), 0.0001f);
         }
 
         [TestMethod]

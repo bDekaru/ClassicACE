@@ -63,7 +63,7 @@ namespace ACE.Server.WorldObjects
             StuckResetTime = currentUnixTime + StuckMemoryTime;
 
             // with an open line it is likely a small obstacle that the pathfinder and the physics disagree about
-            if (!AiImmobile && HasWalkableLineTo(AttackTarget))
+            if (!IsImmobile && HasWalkableLineTo(AttackTarget))
             {
                 if (currentUnixTime >= UnstickTriesResetTime)
                 {
@@ -79,7 +79,7 @@ namespace ACE.Server.WorldObjects
                 }
             }
 
-            if (StuckStep < StuckSteps.Route && !AiImmobile && CanRoute)
+            if (StuckStep < StuckSteps.Route && !IsImmobile && CanRoute)
             {
                 if (!CanPlanRouteThisTick)
                     return; // the same step again once the failure counts fill
@@ -170,7 +170,7 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            if (currentUnixTime >= NextHoldRouteTime && !AiImmobile && CanRoute && CanPlanRouteThisTick)
+            if (currentUnixTime >= NextHoldRouteTime && !IsImmobile && CanRoute && CanPlanRouteThisTick)
             {
                 NextHoldRouteTime = currentUnixTime + HoldRouteInterval;
 

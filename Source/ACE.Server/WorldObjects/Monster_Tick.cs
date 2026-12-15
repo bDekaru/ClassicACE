@@ -394,6 +394,8 @@ namespace ACE.Server.WorldObjects
         private static double SnareEffectFrequency = 0.5;
 
         public bool IsSnared { get; private set; }
+        public bool IsRooted { get; private set; }
+        public bool IsImmobile => AiImmobile || IsRooted;
         public bool SnareCooldown { get; set; }
         public void Ensnare()
         {
@@ -409,18 +411,29 @@ namespace ACE.Server.WorldObjects
                 StopCurrentActivity(true);
         }
 
+        public void Root()
+        {
+            StopCurrentActivity(true);
+
+            IsSnared = true;
+            IsRooted = true;
+            NextSnareEffectTimestamp = 0;
+        }
+
         public void RemoveSnare()
         {
-            if (IsSnared)
+            if (IsSnared || IsRooted)
             {
+                var wasRooted = IsRooted;
                 var isCustomDM = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM;
 
-                if (!isCustomDM)
+                if (!isCustomDM || wasRooted)
                     StopCurrentActivity(true);
 
                 IsSnared = false;
+                IsRooted = false;
 
-                if (isCustomDM && !TrySendChaseUpdate())
+                if (isCustomDM && !wasRooted && !TrySendChaseUpdate())
                     StopCurrentActivity(true);
             }
         }

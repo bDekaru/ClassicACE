@@ -342,7 +342,7 @@ namespace ACE.Server.WorldObjects
                 var canStick = PhysicsObj.IsSticky && CurrentAttackType == CombatType.Melee && isMeleeVisible;
 
                 // no shot from here with the bow or thrown weapon: close in until there is one, as far as it can
-                var noShot = CurrentAttackType == CombatType.Missile && !isInSight && !AiImmobile && distanceToTarget > MaxMeleeRange;
+                var noShot = CurrentAttackType == CombatType.Missile && !isInSight && !IsImmobile && distanceToTarget > MaxMeleeRange;
 
                 if (!canStick && distanceToTarget > MaxRange || noShot || (!AiOmnidirectional && !IsFacing(AttackTarget) && !IsSelfCast()))
                 {
@@ -505,7 +505,7 @@ namespace ACE.Server.WorldObjects
                 }
             }
 
-            if (AiImmobile || !CanRoute)
+            if (IsImmobile || !CanRoute)
                 return false;
 
             if (NoCounterStep < NoCounterSteps.Route)

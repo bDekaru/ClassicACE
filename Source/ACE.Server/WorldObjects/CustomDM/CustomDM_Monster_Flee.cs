@@ -42,7 +42,7 @@ namespace ACE.Server.WorldObjects
                 FleeNeedsRecovery = false;
 
             if ((AiOptions & (int)AiOption.Flees) == 0 || FleeCount >= MaxFlees || FleeNeedsRecovery || Health.Current * 4 >= Health.MaxValue
-                || AttackTarget is not Creature attacker || IsHeldByTaunt || AiImmobile || AiIncapableOfAnyMotion || !CanRoute)
+                || AttackTarget is not Creature attacker || IsHeldByTaunt || IsImmobile || AiIncapableOfAnyMotion || !CanRoute)
             {
                 FleeSpots = null;
                 return false;

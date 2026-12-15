@@ -113,10 +113,10 @@ namespace ACE.Server.WorldObjects
                     Session.Network.EnqueueSend(new GameMessageSystemChat($"Logout timer reset to {timer} seconds...", ChatMessageType.Broadcast));
                 }
 
-                if (CombatMode == CombatMode.Melee && AttackTarget == attacker)
+                if (CombatMode == CombatMode.Melee && avoided)
                 {
                     var currentTime = Time.GetUnixTime();
-                    if (avoided && NextTechniqueActivationTime <= currentTime)
+                    if (attackType == CombatType.Melee && NextTechniqueActivationTime <= currentTime)
                     {
                         var techniqueTrinket = GetEquippedTrinket();
                         if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Riposte)
@@ -136,7 +136,7 @@ namespace ACE.Server.WorldObjects
                         }
                     }
 
-                    if (avoided && IsDualWieldAttack && NextDualWieldRiposteActivationTime <= currentTime)
+                    if (AttackTarget == attacker && IsDualWieldAttack && NextDualWieldRiposteActivationTime <= currentTime)
                     {
                         Creature creatureAttacker = attacker as Creature;
                         if (creatureAttacker != null)
@@ -495,7 +495,7 @@ namespace ACE.Server.WorldObjects
                 {
                     var techniqueTrinket = GetEquippedTrinket();
                     if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.PowerShot)
-                        return 0.6f;
+                        return (AccuracyLevel + 0.6f) * 0.80f;
                 }
                 return AccuracyLevel + 0.6f;
             }
@@ -543,7 +543,7 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            var adjustedAmount = _amount;
+            var adjustedAmount = _amount * GetTechniqueIncomingDamageMod(null);
             ApplyManaShield(ref adjustedAmount, null, damageType);
 
             var amount = (uint)Math.Round(adjustedAmount);

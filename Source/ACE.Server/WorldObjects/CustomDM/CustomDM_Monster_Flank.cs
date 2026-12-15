@@ -102,7 +102,7 @@ namespace ACE.Server.WorldObjects
             }
 
             if (FlankSpot != null || currentUnixTime < NextFlankSearchTime || currentUnixTime - FlankTargetStandingSince < FlankStandingTime
-                || AiImmobile || !CanRoute || Timers.RunningTime < NextMoveTime)
+                || IsImmobile || !CanRoute || Timers.RunningTime < NextMoveTime)
                 return false;
 
             var distance = GetDistanceToTarget();

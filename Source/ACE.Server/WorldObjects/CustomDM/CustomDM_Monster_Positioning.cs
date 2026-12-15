@@ -96,7 +96,7 @@ namespace ACE.Server.WorldObjects
 
             var skipping = currentUnixTime < SkipHoldUntil && ((Activity | RequestedActivities) & route) != 0;
 
-            if (currentUnixTime < NextFiringSpotCheckTime || AiImmobile || PhysicsObj == null || !CanRoute || !CanPlanRouteThisTick || Activity is not (MonsterActivity.None or route or MonsterActivity.Emote))
+            if (currentUnixTime < NextFiringSpotCheckTime || IsImmobile || PhysicsObj == null || !CanRoute || !CanPlanRouteThisTick || Activity is not (MonsterActivity.None or route or MonsterActivity.Emote))
                 return skipping;
 
             NextFiringSpotCheckTime = currentUnixTime + FiringSpotCheckInterval;
@@ -130,7 +130,7 @@ namespace ACE.Server.WorldObjects
         private bool TryMoveToFiringSpot(double currentUnixTime)
         {
             // a wander under way, or asked for, is not replaced
-            if (AiImmobile || !CanRoute || !CanPlanRouteThisTick || currentUnixTime < NoFiringSpotUntil || ((Activity | RequestedActivities) & MonsterActivity.Wander) != 0)
+            if (IsImmobile || !CanRoute || !CanPlanRouteThisTick || currentUnixTime < NoFiringSpotUntil || ((Activity | RequestedActivities) & MonsterActivity.Wander) != 0)
                 return false;
 
             if (!TryFindFiringSpot(out var spot))

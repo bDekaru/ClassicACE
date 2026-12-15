@@ -1003,6 +1003,9 @@ namespace ACE.Server.WorldObjects
 
                 damage *= damageRatingMod * damageResistRatingMod;
 
+                if (targetPlayer != null)
+                    damage *= targetPlayer.GetTechniqueIncomingDamageMod(ProjectileSource);
+
                 percent = damage / target.Health.MaxValue;
 
                 //Console.WriteLine($"Damage rating: " + Creature.ModToRating(damageRatingMod));

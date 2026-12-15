@@ -283,15 +283,8 @@ namespace ACE.Server.Entity
 
                 if (attackerTechniqueId == TacticAndTechniqueType.Reckless)
                 {
-                    if (defender.GetEquippedWand() == null && (CombatType == CombatType.Melee || attacker.GetDistance(defender) < 3)) // Make sure we're close to each other.
-                    {
-                        CreatureSkill attackerMeleeDef = playerAttacker.GetCreatureSkill(Skill.MeleeDefense);
-                        CreatureSkill defenderMeleeDef = defender.GetCreatureSkill(Skill.MeleeDefense);
-
-                        var activationChance = SkillCheck.GetSkillChance(attackerMeleeDef.Current, (uint)(defenderMeleeDef.Current * 0.75f));
-                        if (activationChance > ThreadSafeRandom.Next(0.0f, 1.0f))
-                            RecklessnessMod = 1.20f; // Extra damage dealt while attacking with the Reckless technique.
-                    }
+                    if (CombatType == CombatType.Melee || attacker.GetDistance(defender) < 3)
+                        RecklessnessMod = 1.0f + Player.RecklessDamageBonus;
                 }
 
                 if (attackerTechniqueId == TacticAndTechniqueType.Cleave && CombatType == CombatType.Melee)
@@ -348,7 +341,7 @@ namespace ACE.Server.Entity
                         }
                         else if (attackerTechniqueId == TacticAndTechniqueType.Opportunist)
                         {
-                            CriticalChance += 0.10f + playerAttacker.ScaleWithPowerAccuracyBar(0.10f); // Extra critical chance while using the Opportunist technique.
+                            CriticalChance += 0.05f + playerAttacker.ScaleWithPowerAccuracyBar(0.05f); // Extra critical chance while using the Opportunist technique.
 
                             var currentTime = Time.GetUnixTime();
                             var chance = 0.2f + playerAttacker.ScaleWithPowerAccuracyBar(0.2f);
@@ -558,6 +551,9 @@ namespace ACE.Server.Entity
 
             // calculate final output damage
             Damage = damageBeforeShieldMod * ShieldMod;
+
+            if (playerDefender != null)
+                Damage *= playerDefender.GetTechniqueIncomingDamageMod(attacker);
 
             if (attacker == defender)
                 Damage *= 1.33f; // Self-damage does extra damage.
@@ -780,12 +776,11 @@ namespace ACE.Server.Entity
                 if (IsAttackFromSneaking)
                     EffectiveAttackSkill = (uint)Math.Round(EffectiveAttackSkill * 1.25f);
 
+                if (attacker == defender)
+                    return 0.0f;
+
                 if (playerDefender != null)
                 {
-                    var defenderTechnique = playerDefender.GetEquippedTrinket();
-                    if (defenderTechnique != null && defenderTechnique.TacticAndTechniqueId == (int)TacticAndTechniqueType.Reckless)
-                        return 0.0f; // No evasion while using Reckless technique.
-
                     var evadeMod = 1.0f;
                     if ((playerDefender.CombatMode == CombatMode.Melee || playerDefender.CombatMode == CombatMode.Missile) && playerDefender.AttackHeight == AttackHeight.Low) // While using low height attacks players get an extra defence skill bonus.
                         evadeMod += 0.1f;
@@ -794,7 +789,8 @@ namespace ACE.Server.Entity
                 }
 
                 // Evasion penalty for receiving too many attacks per second.
-                if (defender.attacksReceivedPerSecond > 0.0f && Defender.AttackTarget != attacker) // But we still have full evasion chance against our attack target.
+                if (defender.attacksReceivedPerSecond > 0.0f && Defender.AttackTarget != attacker
+                    && (playerDefender == null || playerDefender.GetEquippedTechnique() != TacticAndTechniqueType.Defensive)) // But we still have full evasion chance against our attack target.
                     EffectiveDefenseSkill = (uint)Math.Round(EffectiveDefenseSkill * (1.0f - Math.Min(1.0f, defender.attacksReceivedPerSecond / 20.0f)));
             }
 
