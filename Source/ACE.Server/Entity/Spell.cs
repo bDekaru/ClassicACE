@@ -179,7 +179,7 @@ namespace ACE.Server.Entity
                 }
 
                 var wand = player.GetEquippedWand();
-                if (wand != null && wand.ActiveCasterEffect == WorldObjects.CasterEffect.LowerCompBurnChanceAllSpells && wand.MatchesCasterEffectSpell(this))
+                if (wand != null && wand.ActiveCasterEffect == WorldObjects.CasterEffect.LessManaUsage && wand.MatchesCasterEffectSpell(this))
                     componentBurnChanceMod *= WorldObject.CasterEffectLowerCompBurnMod;
             }
 

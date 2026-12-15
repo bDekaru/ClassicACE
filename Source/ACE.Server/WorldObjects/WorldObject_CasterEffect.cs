@@ -13,23 +13,22 @@ namespace ACE.Server.WorldObjects
         ExtraSpellIntensity = 1,
         LessManaUsage = 2,
         MirrorSpell = 3,
-        CastExtraSpellOther = 4,
-        CastExtraSpellSelf = 5,
-        LowerFizzleChance = 6,
-        LowerCompBurnChanceAllSpells = 7,
-        LowerResistChance = 8,
+        CastExtraSpellSelf = 4,
+        LowerFizzleChance = 5,
+        LowerResistChance = 6,
     }
 
     partial class WorldObject
     {
-        public const double CasterEffectTriggerInterval = 10.0;
-        public const float CasterEffectIntensityMod = 1.15f;
-        public const float CasterEffectLessManaMod = 0.75f;
+        public const double CasterEffectTriggerInterval = 8.0;
+        public const float CasterEffectIntensityMod = 1.12f;
+        public const float CasterEffectLessManaMod = 0.70f;
         public const float CasterEffectLowerFizzleMod = 1.25f;
+        public const float CasterEffectCastSpeedMod = 1.08f;
         public const float CasterEffectLowerResistMod = 0.75f;
         public const float CasterEffectLowerCompBurnMod = 0.50f;
-        public const double CasterEffectMirrorChance = 0.25;
-        public const double CasterEffectExtraSpellChance = 0.25;
+        public const double CasterEffectMirrorChance = 0.30;
+        public const double CasterEffectExtraSpellChance = 0.30;
 
         public int? CasterEffectSchool
         {
@@ -93,17 +92,6 @@ namespace ACE.Server.WorldObjects
                     procLevel1SpellId = SpellLevelProgression.GetLevel1SpellId((SpellId)spell.Id);
                     return procLevel1SpellId != SpellId.Undef;
 
-                case CasterEffect.CastExtraSpellOther:
-                    if (target == null)
-                        return false;
-                    procLevel1SpellId = (SpellId)(CasterEffectCastSpellId ?? 0);
-                    if (procLevel1SpellId == SpellId.Undef)
-                        return false;
-                    var extraOther = new Spell(procLevel1SpellId);
-                    if (extraOther.NotFound)
-                        return false;
-                    return extraOther.IsHarmful ? spell.IsHarmful : (spell.IsBeneficial && !spell.IsSelfTargeted);
-
                 case CasterEffect.CastExtraSpellSelf:
                     if (spell.MetaSpellType != SpellType.Projectile &&
                         spell.MetaSpellType != SpellType.LifeProjectile &&
@@ -140,22 +128,16 @@ namespace ACE.Server.WorldObjects
                     return $"Spell Resonance: +{(int)Math.Round((CasterEffectIntensityMod - 1.0f) * 100)}% spell intensity on {scope}.";
 
                 case CasterEffect.LessManaUsage:
-                    return $"Spell Efficiency: -{(int)Math.Round((1.0f - CasterEffectLessManaMod) * 100)}% mana cost on {scope}.";
+                    return $"Spell Efficiency: -{(int)Math.Round((1.0f - CasterEffectLessManaMod) * 100)}% mana cost and -{(int)Math.Round((1.0f - CasterEffectLowerCompBurnMod) * 100)}% component burn chance on {scope}.";
 
                 case CasterEffect.MirrorSpell:
                     return $"Spell Echo: {procChance}% chance on {scope} to cast a lower-level copy ({CasterEffectTriggerInterval:0}s cooldown).";
-
-                case CasterEffect.CastExtraSpellOther:
-                    return $"Spell Surge: {procChance}% chance on {scope} to cast a lower-level {GetCasterEffectSpellBaseName()} on your target ({CasterEffectTriggerInterval:0}s cooldown).";
 
                 case CasterEffect.CastExtraSpellSelf:
                     return $"Spell Ward: {procChance}% chance on {scope} to cast a lower-level {GetCasterEffectSpellBaseName()} on yourself ({CasterEffectTriggerInterval:0}s cooldown).";
 
                 case CasterEffect.LowerFizzleChance:
-                    return $"Spell Focus: +{(int)Math.Round((CasterEffectLowerFizzleMod - 1.0f) * 100)}% cast success chance on {scope}.";
-
-                case CasterEffect.LowerCompBurnChanceAllSpells:
-                    return $"Component Conservation: -{(int)Math.Round((1.0f - CasterEffectLowerCompBurnMod) * 100)}% component burn chance on {scope}.";
+                    return $"Spell Focus: +{(int)Math.Round((CasterEffectLowerFizzleMod - 1.0f) * 100)}% cast success chance and +{(int)Math.Round((CasterEffectCastSpeedMod - 1.0f) * 100)}% cast speed on {scope}.";
 
                 case CasterEffect.LowerResistChance:
                     return $"Spell Penetration: -{(int)Math.Round((1.0f - CasterEffectLowerResistMod) * 100)}% target resist chance on {scope}.";

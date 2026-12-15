@@ -1097,6 +1097,12 @@ namespace ACE.Server.WorldObjects
             CastSpeed = 2.0f;
             if (spell.IsQuickcastSpell)
                 CastSpeed *= 2;
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !isWeaponSpell)
+            {
+                var wand = GetEquippedWand();
+                if (wand != null && wand.ActiveCasterEffect == CasterEffect.LowerFizzleChance && wand.MatchesCasterEffectSpell(spell))
+                    CastSpeed *= WorldObject.CasterEffectCastSpeedMod;
+            }
 
             // do wind-up gestures: fastcast has no windup (creature enchantments)
             DoWindupGestures(spell, isWeaponSpell, spellChain);

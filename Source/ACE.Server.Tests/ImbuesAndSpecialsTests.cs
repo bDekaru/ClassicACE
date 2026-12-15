@@ -362,5 +362,46 @@ namespace ACE.Server.Tests
             Assert.IsTrue(RecipeManager.IsFreeTinkerMaterial(MaterialType.Ivory));
             Assert.IsFalse(RecipeManager.IsUtilityTinkerMaterial(MaterialType.Iron));
         }
+
+        [TestMethod]
+        public void CasterEffectsSixEffectRosterAndSafeSelfWardPool()
+        {
+            var expectedCount = System.Enum.GetValues(typeof(CasterEffect)).Length;
+            Assert.AreEqual(7, expectedCount); // None + 6 active effects
+
+            var allowedSelfSpells = new HashSet<uint>
+            {
+                (uint)SpellId.HealSelf1,
+                (uint)SpellId.RevitalizeSelf1,
+                (uint)SpellId.ManaBoostSelf1,
+                (uint)SpellId.AblativeArmorSelf1,
+            };
+
+            var wand = CreateStubItem(120);
+            wand.ItemType = ItemType.Caster;
+            wand.W_DamageType = DamageType.Fire;
+
+            for (int i = 0; i < 40; i++)
+            {
+                Factories.LootGenerationFactory.ApplyCasterEffect(wand, CasterEffect.CastExtraSpellSelf);
+                Assert.IsTrue(wand.CasterEffectCastSpellId.HasValue && allowedSelfSpells.Contains(wand.CasterEffectCastSpellId.Value));
+                Assert.AreEqual(WorldObject.CasterEffectExtraSpellChance, wand.CasterEffectTriggerChance);
+            }
+
+            Factories.LootGenerationFactory.ApplyCasterEffect(wand, CasterEffect.LessManaUsage);
+            StringAssert.Contains(wand.GetCasterEffectAppraiseText(), "-30% mana cost");
+            StringAssert.Contains(wand.GetCasterEffectAppraiseText(), "-50% component burn");
+
+            Factories.LootGenerationFactory.ApplyCasterEffect(wand, CasterEffect.LowerFizzleChance);
+            StringAssert.Contains(wand.GetCasterEffectAppraiseText(), "+25% cast success");
+            StringAssert.Contains(wand.GetCasterEffectAppraiseText(), "+8% cast speed");
+
+            Factories.LootGenerationFactory.ApplyCasterEffect(wand, CasterEffect.ExtraSpellIntensity);
+            StringAssert.Contains(wand.GetCasterEffectAppraiseText(), "+12% spell intensity");
+
+            Factories.LootGenerationFactory.ApplyCasterEffect(wand, CasterEffect.MirrorSpell);
+            StringAssert.Contains(wand.GetCasterEffectAppraiseText(), "30% chance");
+            StringAssert.Contains(wand.GetCasterEffectAppraiseText(), "8s cooldown");
+        }
     }
 }

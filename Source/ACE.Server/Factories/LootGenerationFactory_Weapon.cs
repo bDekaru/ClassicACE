@@ -163,69 +163,10 @@ namespace ACE.Server.Factories
             return false;
         }
 
-        private static readonly SpellId[] CasterEffectAllWarOffensiveSpells =
-        {
-            SpellId.FlameBolt1, SpellId.FrostBolt1, SpellId.AcidStream1, SpellId.ShockWave1,
-            SpellId.LightningBolt1, SpellId.ForceBolt1, SpellId.WhirlingBlade1,
-            SpellId.AcidStreak1, SpellId.FlameStreak1, SpellId.ForceStreak1, SpellId.FrostStreak1,
-            SpellId.LightningStreak1, SpellId.ShockwaveStreak1, SpellId.WhirlingBladeStreak1,
-            SpellId.AcidArc1, SpellId.ForceArc1, SpellId.FrostArc1, SpellId.LightningArc1,
-            SpellId.FlameArc1, SpellId.ShockArc1, SpellId.BladeArc1,
-            SpellId.HarmOther1, SpellId.DrainHealth1, SpellId.HealthBolt1,
-        };
-
-        private static readonly SpellId[] CasterEffectLifeOtherSpells =
-        {
-            SpellId.HealOther1, SpellId.RevitalizeOther1,
-            SpellId.InfuseHealth1, SpellId.InfuseStamina1, SpellId.InfuseMana1,
-            SpellId.DispelLifeBadOther1, SpellId.DispelCreatureBadOther1,
-            SpellId.HarmOther1, SpellId.DrainHealth1, SpellId.DrainStamina1, SpellId.DrainMana1, SpellId.HealthBolt1,
-        };
-
         private static readonly SpellId[] CasterEffectBeneficialSelfSpells =
         {
-            SpellId.HealSelf1, SpellId.RevitalizeSelf1, SpellId.ManaBoostSelf1,
-            SpellId.HealthToManaSelf1, SpellId.AblativeArmorSelf1,
-            SpellId.DispelLifeBadSelf1, SpellId.DispelCreatureBadSelf1,
+            SpellId.HealSelf1, SpellId.RevitalizeSelf1, SpellId.ManaBoostSelf1, SpellId.AblativeArmorSelf1,
         };
-
-        private static readonly SpellId[] CasterEffectAcidOffensiveSpells =
-            { SpellId.AcidStream1, SpellId.AcidStreak1, SpellId.AcidArc1, SpellId.HarmOther1, SpellId.DrainHealth1, SpellId.HealthBolt1 };
-        private static readonly SpellId[] CasterEffectFireOffensiveSpells =
-            { SpellId.FlameBolt1, SpellId.FlameStreak1, SpellId.FlameArc1, SpellId.HarmOther1, SpellId.DrainHealth1, SpellId.HealthBolt1 };
-        private static readonly SpellId[] CasterEffectColdOffensiveSpells =
-            { SpellId.FrostBolt1, SpellId.FrostStreak1, SpellId.FrostArc1, SpellId.HarmOther1, SpellId.DrainHealth1, SpellId.HealthBolt1 };
-        private static readonly SpellId[] CasterEffectElectricOffensiveSpells =
-            { SpellId.LightningBolt1, SpellId.LightningStreak1, SpellId.LightningArc1, SpellId.HarmOther1, SpellId.DrainHealth1, SpellId.HealthBolt1 };
-        private static readonly SpellId[] CasterEffectBludgeonOffensiveSpells =
-            { SpellId.ShockWave1, SpellId.ShockwaveStreak1, SpellId.ShockArc1, SpellId.HarmOther1, SpellId.DrainHealth1, SpellId.HealthBolt1 };
-        private static readonly SpellId[] CasterEffectPierceOffensiveSpells =
-            { SpellId.ForceBolt1, SpellId.ForceStreak1, SpellId.ForceArc1, SpellId.HarmOther1, SpellId.DrainHealth1, SpellId.HealthBolt1 };
-        private static readonly SpellId[] CasterEffectSlashOffensiveSpells =
-            { SpellId.WhirlingBlade1, SpellId.WhirlingBladeStreak1, SpellId.BladeArc1, SpellId.HarmOther1, SpellId.DrainHealth1, SpellId.HealthBolt1 };
-
-        private static SpellId[] GetElementalOffensiveSpells(DamageType damageType)
-        {
-            switch (damageType)
-            {
-                case DamageType.Acid:
-                    return CasterEffectAcidOffensiveSpells;
-                case DamageType.Fire:
-                    return CasterEffectFireOffensiveSpells;
-                case DamageType.Cold:
-                    return CasterEffectColdOffensiveSpells;
-                case DamageType.Electric:
-                    return CasterEffectElectricOffensiveSpells;
-                case DamageType.Bludgeon:
-                    return CasterEffectBludgeonOffensiveSpells;
-                case DamageType.Pierce:
-                    return CasterEffectPierceOffensiveSpells;
-                case DamageType.Slash:
-                    return CasterEffectSlashOffensiveSpells;
-                default:
-                    return CasterEffectAllWarOffensiveSpells;
-            }
-        }
 
         public static void ApplyCasterEffect(WorldObject wo, CasterEffect effect, SpellId? castSpellId = null)
         {
@@ -243,19 +184,6 @@ namespace ACE.Server.Factories
             {
                 case CasterEffect.MirrorSpell:
                     wo.CasterEffectTriggerChance = WorldObject.CasterEffectMirrorChance;
-                    break;
-
-                case CasterEffect.CastExtraSpellOther:
-                    wo.CasterEffectTriggerChance = WorldObject.CasterEffectExtraSpellChance;
-                    if (castSpellId.HasValue)
-                        wo.CasterEffectCastSpellId = (uint)castSpellId.Value;
-                    else
-                    {
-                        var pool = school == MagicSchool.LifeMagic
-                            ? CasterEffectLifeOtherSpells
-                            : (wo.W_DamageType != DamageType.Undef ? GetElementalOffensiveSpells(wo.W_DamageType) : CasterEffectAllWarOffensiveSpells);
-                        wo.CasterEffectCastSpellId = (uint)pool[ThreadSafeRandom.Next(0, pool.Length - 1)];
-                    }
                     break;
 
                 case CasterEffect.CastExtraSpellSelf:
