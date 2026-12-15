@@ -892,6 +892,63 @@ namespace ACE.Server.Managers
             return (ImbuedEffectType)imbuedEffects;
         }
 
+        private static readonly HashSet<MaterialType> UtilityTinkerMaterials = new HashSet<MaterialType>()
+        {
+            MaterialType.Silver,
+            MaterialType.Copper,
+            MaterialType.Pyreal,
+            MaterialType.Moonstone,
+            MaterialType.Amber,
+            MaterialType.Linen,
+            MaterialType.Pine,
+            MaterialType.Gold,
+            MaterialType.Teak,
+            MaterialType.Ebony,
+            MaterialType.Porcelain,
+            MaterialType.Silk,
+            MaterialType.Emerald,
+            MaterialType.WhiteSapphire,
+            MaterialType.Aquamarine,
+            MaterialType.Jet,
+            MaterialType.RedGarnet,
+            MaterialType.BlackGarnet,
+            MaterialType.ImperialTopaz,
+        };
+
+        private static readonly HashSet<uint> UtilityTinkerMutations = new HashSet<uint>()
+        {
+            0x38000019, // Linen
+            0x3800001E, // Pine
+            0x3800001F, // Gold
+            0x3800002F, // Moonstone
+            0x38000034, // Silver
+            0x38000035, // Copper
+            0x38000036, // Silk
+            0x3800003A, // Emerald
+            0x3800003B, // White Sapphire
+            0x3800003C, // Aquamarine
+            0x3800003D, // Jet
+            0x3800003E, // Red Garnet
+            0x3800003F, // Black Garnet
+            0x38000040, // Imperial Topaz
+            0x38000042, // Teak / Porcelain / Ebony
+            0x38000103, // Pyreal
+            0x38000104, // Amber
+        };
+
+        public const float CustomDMIronDamagePercent = 0.12f;
+        public const int CustomDMIronMinSingleStrike = 2;
+        public const int CustomDMIronMinMultiStrike = 1;
+
+        public static bool IsFreeTinkerMaterial(MaterialType? material) =>
+            material is MaterialType.Ivory or MaterialType.Leather or MaterialType.Sandstone;
+
+        public static bool IsUtilityTinkerMaterial(MaterialType? material) =>
+            material.HasValue && UtilityTinkerMaterials.Contains(material.Value);
+
+        public static bool IsUtilityTinkerMutation(uint dataId) =>
+            UtilityTinkerMutations.Contains(dataId);
+
         public static bool VerifyRequirements(Recipe recipe, Player player, WorldObject source, WorldObject target)
         {
             if (!VerifyUse(player, source, target))
@@ -933,10 +990,21 @@ namespace ACE.Server.Managers
 
             if (recipe.IsTinkering() && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                if (target.NumTimesTinkered >= target.MaxTinkerCount && source.MaterialType != MaterialType.Ivory && source.MaterialType != MaterialType.Leather) // Ivory and leather do not consume tinker slots.
+                if (!IsFreeTinkerMaterial(source.MaterialType))
                 {
-                    player.Session.Network.EnqueueSend(new GameMessageSystemChat($"The {target.NameWithMaterial} cannot be tinkered{(target.NumTimesTinkered > 0 ? " any further." : ".")}", ChatMessageType.Broadcast));
-                    return false;
+                    if (IsUtilityTinkerMaterial(source.MaterialType))
+                    {
+                        if (target.UtilityTinkerCount >= target.MaxUtilityTinkerCount)
+                        {
+                            player.Session.Network.EnqueueSend(new GameMessageSystemChat($"The {target.NameWithMaterial} cannot receive any more utility tinkers.", ChatMessageType.Broadcast));
+                            return false;
+                        }
+                    }
+                    else if (target.NumTimesTinkered >= target.MaxTinkerCount)
+                    {
+                        player.Session.Network.EnqueueSend(new GameMessageSystemChat($"The {target.NameWithMaterial} cannot be tinkered{(target.NumTimesTinkered > 0 ? " any further." : ".")}", ChatMessageType.Broadcast));
+                        return false;
+                    }
                 }
 
                 if(Math.Floor(source.Workmanship ?? 0) < target.MinSalvageQualityForTinkering)
@@ -1848,15 +1916,13 @@ namespace ACE.Server.Managers
                     {
                         skipMutateScript = true;
 
-                        var currentDmgPerSwing = target.Damage ?? 0;
-
+                        var currentDamage = target.Damage ?? 0;
                         var numStrikes = target.GetWeaponMaxStrikes();
+                        var isSingleStrike = numStrikes == 1 || (target.IsTwoHanded && !target.W_AttackType.IsMultiStrike());
+                        var minBonus = isSingleStrike ? CustomDMIronMinSingleStrike : CustomDMIronMinMultiStrike;
+                        var bonus = Math.Max(minBonus, (int)Math.Round(currentDamage * CustomDMIronDamagePercent, MidpointRounding.AwayFromZero));
 
-                        if (numStrikes == 1 || (target.IsTwoHanded && !target.W_AttackType.IsMultiStrike()))
-                            target.Damage += 4;
-                        else
-                            target.Damage += 2;
-
+                        target.Damage = currentDamage + bonus;
                         target.NumTimesTinkered++;
                         result = true;
                     }
@@ -1873,7 +1939,6 @@ namespace ACE.Server.Managers
 
                         target.Value = newValue;
                         target.OriginalValue += newValue - currentValue;
-                        target.NumTimesTinkered++;
                         result = true;
                     }
                     break;
@@ -1888,7 +1953,6 @@ namespace ACE.Server.Managers
                             newMana = currentMana + 500;
 
                         target.ItemMaxMana = newMana;
-                        target.NumTimesTinkered++;
                         result = true;
                     }
                     break;
@@ -1935,7 +1999,6 @@ namespace ACE.Server.Managers
                             target.ItemDifficulty = Math.Max(target.ItemDifficulty.Value - 10, 0);
                         target.ManaRate *= 2.0f;
 
-                        target.NumTimesTinkered++;
                         result = true;
                     }
                     break;
@@ -1948,7 +2011,6 @@ namespace ACE.Server.Managers
                         if(target.ItemDifficulty.HasValue)
                             target.ItemDifficulty = Math.Max(target.ItemDifficulty.Value - 5, 0);
 
-                        target.NumTimesTinkered++;
                         result = true;
                     }
                     break;
@@ -1960,7 +2022,6 @@ namespace ACE.Server.Managers
 
                         target.ManaRate *= 0.5f;
 
-                        target.NumTimesTinkered++;
                         result = true;
                     }
                     break;
@@ -1977,7 +2038,6 @@ namespace ACE.Server.Managers
                         else
                             target.ExtraSpellsMaxOverride = slotCount + 2;
 
-                        target.NumTimesTinkered++;
                         result = true;
                     }
                     break;
@@ -1996,7 +2056,11 @@ namespace ACE.Server.Managers
                 result = mutationScript.TryMutate(target);
             }
 
-            if (numTimesTinkered != target.NumTimesTinkered)
+            var isCustomDMUtility = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && IsUtilityTinkerMutation(dataId);
+            if (isCustomDMUtility && target.NumTimesTinkered != numTimesTinkered)
+                target.NumTimesTinkered = numTimesTinkered;
+
+            if (numTimesTinkered != target.NumTimesTinkered || (isCustomDMUtility && result))
                 HandleTinkerLog(source, target);
 
             modified.Add(target.Guid.Full);
@@ -2006,6 +2070,9 @@ namespace ACE.Server.Managers
 
         private static void HandleTinkerLog(WorldObject source, WorldObject target)
         {
+            if (source == null)
+                return;
+
             if (target.TinkerLog != null)
                 target.TinkerLog += ",";
 

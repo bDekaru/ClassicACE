@@ -37,9 +37,9 @@ namespace ACE.Server.Factories.Tables.Wcids
             ( WeenieClassName.materialarmoredillohide,  1.00f ), // Armor Acid Resist + 1.0
             ( WeenieClassName.materialdiamond,          1.00f ), // Shield Block Chance + 5%
 
-            ( WeenieClassName.materialiron,             1.00f ), // Weapon Damage + 4 for regular weapons and + 2 for multi-strike weapons
+            ( WeenieClassName.materialiron,             1.00f ), // Weapon Damage + 12% (min +2 regular / +1 multi-strike)
             ( WeenieClassName.materialmahogany,         1.00f ), // Missile Weapon Mod + 16%
-            ( WeenieClassName.materialgreengarnet,      1.00f ), // Caster Damage + 4%
+            ( WeenieClassName.materialgreengarnet,      1.00f ), // Caster Damage + 8% PvE / + 4% PvP
 
             ( WeenieClassName.materialgranite,          1.00f ), // Weapon Variance - 50%
             ( WeenieClassName.materialoak,              1.00f ), // Weapon Speed - 50
@@ -47,9 +47,9 @@ namespace ACE.Server.Factories.Tables.Wcids
             ( WeenieClassName.materialvelvet,           1.00f ), // Weapon Attack Skill + 5%
             ( WeenieClassName.materialopal,             1.00f ), // Mana Conversion + 5%
 
-            ( WeenieClassName.materialperidot,          0.50f ), // Melee Defense + 3
-            ( WeenieClassName.materialyellowtopaz,      0.50f ), // Missile Defense + 3
-            ( WeenieClassName.materialzircon,           0.50f ), // Magic Defense + 3
+            ( WeenieClassName.materialperidot,          0.50f ), // Melee Defense + 4 per covered area
+            ( WeenieClassName.materialyellowtopaz,      0.50f ), // Missile Defense + 4 per covered area
+            ( WeenieClassName.materialzircon,           0.50f ), // Magic Defense + 4 per covered area
 
             ( WeenieClassName.materialcarnelian,        0.50f ), // Minor Strength
             ( WeenieClassName.materialsmokyquartz,      0.50f ), // Minor Coordination
@@ -129,9 +129,9 @@ namespace ACE.Server.Factories.Tables.Wcids
             { WeenieClassName.materialarmoredillohide,  1.25f }, // Armor Acid Resist + 1.0
             { WeenieClassName.materialdiamond,          1.50f }, // Shield Block Chance + 5%
 
-            { WeenieClassName.materialiron,             2.00f }, // Weapon Damage + 4 for regular weapons and + 2 for multi-strike weapons
+            { WeenieClassName.materialiron,             2.00f }, // Weapon Damage + 12% (min +2 regular / +1 multi-strike)
             { WeenieClassName.materialmahogany,         2.00f }, // Missile Weapon Mod + 16%
-            { WeenieClassName.materialgreengarnet,      2.00f }, // Wand Damage + 8%
+            { WeenieClassName.materialgreengarnet,      2.00f }, // Caster Damage + 8% PvE / + 4% PvP
 
             { WeenieClassName.materialgranite,          1.25f }, // Weapon Variance - 50%
             { WeenieClassName.materialoak,              1.25f }, // Weapon Speed - 50
@@ -139,9 +139,9 @@ namespace ACE.Server.Factories.Tables.Wcids
             { WeenieClassName.materialvelvet,           1.50f }, // Weapon Attack Skill + 5%
             { WeenieClassName.materialopal,             1.50f }, // Mana Conversion + 5%
 
-            { WeenieClassName.materialperidot,          2.00f }, // Melee Defense + 3
-            { WeenieClassName.materialyellowtopaz,      2.00f }, // Missile Defense + 3
-            { WeenieClassName.materialzircon,           2.00f }, // Magic Defense + 3
+            { WeenieClassName.materialperidot,          2.00f }, // Melee Defense + 4 per covered area
+            { WeenieClassName.materialyellowtopaz,      2.00f }, // Missile Defense + 4 per covered area
+            { WeenieClassName.materialzircon,           2.00f }, // Magic Defense + 4 per covered area
 
             { WeenieClassName.materialcarnelian,        1.50f }, // Minor Strength
             { WeenieClassName.materialsmokyquartz,      1.50f }, // Minor Coordination

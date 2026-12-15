@@ -281,5 +281,86 @@ namespace ACE.Server.Tests
             Assert.IsTrue(ExtraMutationEffects.GetArmorCleavingChanceForTier(1) < ExtraMutationEffects.GetArmorCleavingChanceForTier(6));
             Assert.IsTrue(ExtraMutationEffects.GetCasterEffectChanceForTier(1) < ExtraMutationEffects.GetCasterEffectChanceForTier(6));
         }
+
+        [TestMethod]
+        public void IronTinkerScalesByPercentageWithMinimums()
+        {
+            var modified = new HashSet<uint>();
+            var ironBag = CreateStubItem(100);
+            ironBag.MaterialType = MaterialType.Iron;
+
+            // T1 single-strike sword (12 -> +2 min = 14)
+            var t1Sword = CreateStubItem(101);
+            t1Sword.ItemType = ItemType.MeleeWeapon;
+            t1Sword.Damage = 12;
+            Assert.IsTrue(RecipeManager.TryMutate(null, ironBag, t1Sword, null, 0x3800001A, modified));
+            Assert.AreEqual(14, t1Sword.Damage);
+            Assert.AreEqual(1, t1Sword.NumTimesTinkered);
+
+            // T6 single-strike sword (46 -> +6 = 52)
+            var t6Sword = CreateStubItem(102);
+            t6Sword.ItemType = ItemType.MeleeWeapon;
+            t6Sword.Damage = 46;
+            Assert.IsTrue(RecipeManager.TryMutate(null, ironBag, t6Sword, null, 0x3800001A, modified));
+            Assert.AreEqual(52, t6Sword.Damage);
+
+            // T2 3-strike dagger (4 -> +1 min = 5) and T6 3-strike dagger (13 -> +2 = 15)
+            var t2Dagger = CreateStubItem(103);
+            t2Dagger.ItemType = ItemType.MeleeWeapon;
+            t2Dagger.W_AttackType = AttackType.TripleThrust;
+            t2Dagger.Damage = 4;
+            Assert.IsTrue(RecipeManager.TryMutate(null, ironBag, t2Dagger, null, 0x3800001A, modified));
+            Assert.AreEqual(5, t2Dagger.Damage);
+
+            var t6Dagger = CreateStubItem(104);
+            t6Dagger.ItemType = ItemType.MeleeWeapon;
+            t6Dagger.W_AttackType = AttackType.TripleThrust;
+            t6Dagger.Damage = 13;
+            Assert.IsTrue(RecipeManager.TryMutate(null, ironBag, t6Dagger, null, 0x3800001A, modified));
+            Assert.AreEqual(15, t6Dagger.Damage);
+        }
+
+        [TestMethod]
+        public void MainAndUtilityTinkerSlotsTrackSeparately()
+        {
+            var weapon = CreateStubItem(110);
+            weapon.ItemType = ItemType.MeleeWeapon;
+            weapon.ItemWorkmanship = 10;
+            Assert.AreEqual(4, weapon.MaxTinkerCount);
+            Assert.AreEqual(3, weapon.MaxUtilityTinkerCount);
+
+            var jewelry = CreateStubItem(111);
+            jewelry.ItemType = ItemType.Jewelry;
+            jewelry.ItemWorkmanship = 9;
+            Assert.AreEqual(1, jewelry.MaxTinkerCount);
+            Assert.AreEqual(3, jewelry.MaxUtilityTinkerCount);
+
+            var lowWkWeapon = CreateStubItem(112);
+            lowWkWeapon.ItemType = ItemType.MeleeWeapon;
+            lowWkWeapon.ItemWorkmanship = 3;
+            Assert.AreEqual(1, lowWkWeapon.MaxTinkerCount);
+            Assert.AreEqual(1, lowWkWeapon.MaxUtilityTinkerCount);
+
+            // Applying utility tinkers (Amber, Pyreal) does not consume NumTimesTinkered and increments UtilityTinkerCount
+            var modified = new HashSet<uint>();
+            var amberBag = CreateStubItem(113);
+            amberBag.MaterialType = MaterialType.Amber;
+            var pyrealBag = CreateStubItem(114);
+            pyrealBag.MaterialType = MaterialType.Pyreal;
+            weapon.ManaRate = -0.05;
+
+            Assert.IsTrue(RecipeManager.TryMutate(null, amberBag, weapon, null, 0x38000104, modified));
+            Assert.IsTrue(RecipeManager.TryMutate(null, pyrealBag, weapon, null, 0x38000103, modified));
+            Assert.AreEqual(0, weapon.NumTimesTinkered);
+            Assert.AreEqual(2, weapon.UtilityTinkerCount);
+
+            // Classification checks: element gems are utility; Leather/Ivory/Sandstone are free
+            Assert.IsTrue(RecipeManager.IsUtilityTinkerMaterial(MaterialType.RedGarnet));
+            Assert.IsTrue(RecipeManager.IsUtilityTinkerMaterial(MaterialType.Emerald));
+            Assert.IsTrue(RecipeManager.IsFreeTinkerMaterial(MaterialType.Sandstone));
+            Assert.IsTrue(RecipeManager.IsFreeTinkerMaterial(MaterialType.Leather));
+            Assert.IsTrue(RecipeManager.IsFreeTinkerMaterial(MaterialType.Ivory));
+            Assert.IsFalse(RecipeManager.IsUtilityTinkerMaterial(MaterialType.Iron));
+        }
     }
 }

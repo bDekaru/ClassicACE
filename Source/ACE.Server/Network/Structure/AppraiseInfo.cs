@@ -778,7 +778,8 @@ namespace ACE.Server.Network.Structure
                     {
                         if (hasExtraPropertiesText)
                             extraPropertiesText += "\n";
-                        extraPropertiesText += $"Tinkering Count: {wo.NumTimesTinkered}/{maxTinkers}.\n";
+                        extraPropertiesText += $"Main Tinkers: {wo.NumTimesTinkered}/{maxTinkers}.\n";
+                        extraPropertiesText += $"Utility Tinkers: {wo.UtilityTinkerCount}/{wo.MaxUtilityTinkerCount}.\n";
                         extraPropertiesText += $"Minimum Salvage Workmanship: {wo.MinSalvageQualityForTinkering}.";
                         hasExtraPropertiesText = true;
                     }
@@ -789,6 +790,19 @@ namespace ACE.Server.Network.Structure
                         extraPropertiesText += $"This item cannot be tinkered.";
                         hasExtraPropertiesText = true;
                     }
+                }
+
+                if (wo.ItemType == ItemType.TinkeringMaterial && wo.MaterialType.HasValue &&
+                    !string.IsNullOrEmpty(useText) && !useText.Contains("no apparent use", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (hasExtraPropertiesText)
+                        extraPropertiesText += "\n";
+
+                    var slotLabel = RecipeManager.IsFreeTinkerMaterial(wo.MaterialType) ? "Free (does not consume a tinker slot)"
+                        : RecipeManager.IsUtilityTinkerMaterial(wo.MaterialType) ? "Utility Tinker"
+                        : "Main Tinker";
+                    extraPropertiesText += $"Tinker Slot: {slotLabel}.";
+                    hasExtraPropertiesText = true;
                 }
 
                 if (wo.TinkerLog != null)

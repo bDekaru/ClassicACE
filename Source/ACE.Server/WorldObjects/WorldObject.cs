@@ -1371,6 +1371,9 @@ namespace ACE.Server.WorldObjects
                     return Math.Max(TinkerMaxCountOverride.Value, 0);
                 else if (ItemWorkmanship > 0 && (ItemType & (ItemType.WeaponOrCaster | ItemType.Vestements | ItemType.Jewelry)) != 0)
                 {
+                    if (ItemType == ItemType.Jewelry)
+                        return 1;
+
                     var workmanship = ItemWorkmanship ?? 0;
                     var maxTinkerCount = (int)Math.Floor(workmanship / 3.1f) + 1;
                     if (HasArmorLevel())
@@ -1379,6 +1382,35 @@ namespace ACE.Server.WorldObjects
                 }
                 else
                     return 0;
+            }
+        }
+
+        public int MaxUtilityTinkerCount
+        {
+            get
+            {
+                if (MaxTinkerCount <= 0)
+                    return 0;
+
+                var workmanship = ItemWorkmanship ?? 0;
+                return Math.Clamp((int)Math.Floor(workmanship / 3.1f) + 1, 1, 3);
+            }
+        }
+
+        public int UtilityTinkerCount
+        {
+            get
+            {
+                if (string.IsNullOrEmpty(TinkerLog))
+                    return 0;
+
+                var count = 0;
+                foreach (var entry in TinkerLog.Split(','))
+                {
+                    if (uint.TryParse(entry, out var id) && RecipeManager.IsUtilityTinkerMaterial((MaterialType)id))
+                        count++;
+                }
+                return count;
             }
         }
 
