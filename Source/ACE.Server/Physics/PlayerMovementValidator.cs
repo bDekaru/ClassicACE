@@ -1313,6 +1313,38 @@ namespace ACE.Server.Physics
             return true;
         }
 
+        /// <summary>
+        /// The counterpart of TryAcceptMove for a sample that only turned or stood still.
+        /// Returns false after rolling the player back.
+        /// </summary>
+        public bool TryAcceptStationary(Player player, ACE.Entity.Position newPosition, double now, bool clientContact)
+        {
+            // A jump that lands on the spot it left sends no moved sample to end it. The reported position is probed (the
+            // simulated one may still be falling), and not before the apex, while the character may not have left the ground.
+            var landed = false;
+            if (IsAirborne || HasActiveJump)
+            {
+                if (clientContact && (!HasActiveJump || now - JumpStartTime > JumpVz / (-PhysicsGlobals.Gravity)))
+                {
+                    var cell = LScape.get_landcell(newPosition.Cell);
+                    landed = cell != null && DetermineSupport(player.PhysicsObj, cell, newPosition.PhysPosition(), null) == SupportKind.Walkable;
+                }
+
+                if (!CheckVerticalAndSupport(player, newPosition, now, landed ? SupportKind.Walkable : SupportKind.None, out var reason))
+                {
+                    Rollback(player, useGroundPosition: true, reason, now);
+                    return false;
+                }
+            }
+
+            RecordStationarySample(player, newPosition, now);
+
+            if (landed)
+                CommitAcceptedMove(player, newPosition, now, TimeDebt, SupportKind.Walkable, clientContact);
+
+            return true;
+        }
+
         public void RecordStationarySample(Player player, ACE.Entity.Position newPosition, double now)
         {
             var dt = Math.Clamp(now - LastSampleTime, 0.0, 10.0);

@@ -638,17 +638,8 @@ namespace ACE.Server.WorldObjects
                     else
                     {
                         PhysicsObj.Position.Frame.Orientation = newPosition.Rotation;
-                        if (enforcing)
-                        {
-                            if ((MovementValidator.IsAirborne || MovementValidator.HasActiveJump) &&
-                                !MovementValidator.CheckVerticalAndSupport(this, newPosition, currentTime, SupportKind.None, out var hoverReason))
-                            {
-                                MovementValidator.Rollback(this, useGroundPosition: true, hoverReason, currentTime);
-                                return false;
-                            }
-
-                            MovementValidator.RecordStationarySample(this, newPosition, currentTime);
-                        }
+                        if (enforcing && !MovementValidator.TryAcceptStationary(this, newPosition, currentTime, clientContact))
+                            return false;
 
                         if (!Teleporting && !forceUpdate)
                             MovementValidator.ProcessStationarySampleForRunWalkInference(this, newPosition, currentTime, clientContact, isAutonomousPosition);
