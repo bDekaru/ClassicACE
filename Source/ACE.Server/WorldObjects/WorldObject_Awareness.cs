@@ -99,7 +99,7 @@ namespace ACE.Server.WorldObjects
                     {
                         if (entry.Value < currentUnixTime)
                         {
-                            var player = CurrentLandblock.GetObject(entry.Key) as Player;
+                            var player = CurrentLandblock.GetObject(entry.Key) as Player ?? PhysicsObj?.ObjMaint?.GetKnownPlayersValuesAsPlayer().Find(p => p.Guid == entry.Key);
                             if (player != null)
                             {
                                 var distSquared = Location.SquaredDistanceTo(player.Location);

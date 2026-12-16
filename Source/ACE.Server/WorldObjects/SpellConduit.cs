@@ -80,7 +80,9 @@ namespace ACE.Server.WorldObjects
                 {
                     var target = player.GetQueryTarget(Guid.Full);
 
-                    if (target != null && target != player)
+                    if (target == null)
+                        player.SendTransientError("You must select a target for this spell.");
+                    else if (target != player)
                         player.HandleActionCastTargetedSpell(target.Guid.Full, spell.Id, this, true);
                     else
                         player.SendTransientError("Cannot cast this spell upon yourself");
@@ -101,6 +103,12 @@ namespace ACE.Server.WorldObjects
 
         public void AttuneSpell(Player player, Spell spell)
         {
+            if (IsDestroyed || SpellDID.HasValue || player.FindObject(Guid.Full, Player.SearchLocations.MyInventory) == null)
+            {
+                player.SpellConduitToAttune = null;
+                return;
+            }
+
             var validLevel = Level ?? 0;
             var spellLevel = spell.Level;
             if (validLevel != 0 && spellLevel != validLevel)

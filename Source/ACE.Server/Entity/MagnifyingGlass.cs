@@ -204,11 +204,21 @@ namespace ACE.Server.Entity
                     return;
                 }
 
-                if (!target.OriginalValue.HasValue)
+                if (!target.OriginalValue.HasValue || target.Retained)
                 {
                     if (!fromVendorSell)
                     {
                         player.Session.Network.EnqueueSend(new GameMessageSystemChat("You can't appraise that.", ChatMessageType.Broadcast));
+                        player.SendUseDoneEvent();
+                    }
+                    return;
+                }
+
+                if (target.OriginalValue == target.Value)
+                {
+                    if (!fromVendorSell)
+                    {
+                        player.Session.Network.EnqueueSend(new GameMessageSystemChat($"The {target.NameWithMaterial} has already been appraised.", ChatMessageType.Broadcast));
                         player.SendUseDoneEvent();
                     }
                     return;

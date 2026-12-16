@@ -162,7 +162,7 @@ namespace ACE.Server.WorldObjects
 
                             player.EnqueueBroadcast(new GameMessageUpdateObject(target));
 
-                            player.TryConsumeFromInventoryWithNetworking(source); // Consume the scroll.
+                            player.TryConsumeFromInventoryWithNetworking(source, 1); // Consume the scroll.
                             BroadcastSpellTransfer(player, data.SpellToAdd.Name, target);
                         });
 
@@ -304,7 +304,7 @@ namespace ACE.Server.WorldObjects
                     if (player.TryCreateInInventoryWithNetworking(newScroll))
                     {
                         player.TryConsumeFromInventoryWithNetworking(source, 1);
-                        player.TryConsumeFromInventoryWithNetworking(target);
+                        player.TryConsumeFromInventoryWithNetworking(target, 1);
                         BroadcastSpellExtraction(player, spellName, target);
                     }
                     else
@@ -492,7 +492,7 @@ namespace ACE.Server.WorldObjects
             var extraSpells = data.Target.ExtraSpellsList != null ? data.Target.ExtraSpellsList.Split(",").ToList() : new List<string>();
 
             Spell spellToReplace = null;
-            if (data.IsGem && data.Target.SpellDID != null)
+            if (data.IsGem && data.Target.SpellDID != null && data.Target.SpellDID != 0)
                 spellToReplace = new Spell(data.Target.SpellDID ?? 0);
 
             foreach (var spellOnItemId in spellsOnItem)

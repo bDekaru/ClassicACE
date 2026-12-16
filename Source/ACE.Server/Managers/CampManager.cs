@@ -183,7 +183,7 @@ namespace ACE.Server.Managers
         public CharacterPropertiesCampRegistry Decrement(uint campId, uint amount = 1)
         {
             var camp = GetCamp(campId);
-            Decrement(camp);
+            Decrement(camp, amount);
 
             return camp;
         }
@@ -312,18 +312,23 @@ namespace ACE.Server.Managers
 
             if (amountToDecay > 0)
             {
-                camp.LastDecayTime = currentTime;
-
                 if (camp.NumInteractions >= amountToDecay)
                     camp.NumInteractions -= amountToDecay;
                 else
                     camp.NumInteractions = 0;
+
+                if (isInteraction || camp.NumInteractions == 0)
+                    camp.LastDecayTime = currentTime;
+                else
+                    camp.LastDecayTime = Math.Min(currentTime, camp.LastDecayTime + (uint)(amountToDecay * decayRate));
 
                 if (Debug)
                     Console.WriteLine($"{Name}.CampManager.CheckDecay({camp.CampId}): updated camp interactions to ({camp.NumInteractions})");
 
                 Player.CharacterChangesDetected = true;
             }
+            else if (isInteraction)
+                camp.LastDecayTime = currentTime;
 
         }
 
@@ -396,7 +401,7 @@ namespace ACE.Server.Managers
                 var typeCamp = GetOrCreateCamp(typeCampId, out _);
                 if (typeCamp != null)
                 {
-                    CheckDecay(typeCamp, true);
+                    CheckDecay(typeCamp, incrementAmount > 0);
                     typeCampBonus = 1.0f - ((float)typeCamp.NumInteractions / GetMaxInteractions(typeCamp.CampId));
                     if(incrementAmount > 0)
                         Increment(typeCamp, incrementAmount);
@@ -422,7 +427,7 @@ namespace ACE.Server.Managers
                     var areaCamp = GetOrCreateCamp(areaCampId, out _);
                     if (areaCamp != null)
                     {
-                        CheckDecay(areaCamp, true);
+                        CheckDecay(areaCamp, incrementAmount > 0);
                         areaCampBonus = 1.0f - ((float)areaCamp.NumInteractions / GetMaxInteractions(areaCamp.CampId));
                         if (incrementAmount > 0)
                             Increment(areaCamp, incrementAmount);
@@ -433,7 +438,7 @@ namespace ACE.Server.Managers
             var restCamp = GetOrCreateCamp(0, out _);
             if (restCamp != null)
             {
-                CheckDecay(restCamp, true);
+                CheckDecay(restCamp, incrementAmount > 0);
                 restCampBonus = 1.0f - ((float)restCamp.NumInteractions / GetMaxInteractions(restCamp.CampId));
                 if (incrementAmount > 0)
                     Increment(restCamp, incrementAmount);

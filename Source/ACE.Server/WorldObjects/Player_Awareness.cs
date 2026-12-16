@@ -66,11 +66,17 @@ namespace ACE.Server.WorldObjects
             {
                 actionChain.AddAction(this, () =>
                 {
+                    if (IsSneaking)
+                        return;
+
                     EnqueueBroadcast(new GameMessageScript(Guid, PlayScript.SneakingEnd));
                 });
             }
             actionChain.AddAction(this, () =>
             {
+                if (IsSneaking)
+                    return;
+
                 var propertiesEnchantmentRegistry = EnchantmentManager.GetEnchantment((uint)SpellId.Sneaking, null);
                 if (propertiesEnchantmentRegistry != null)
                 {
@@ -103,7 +109,7 @@ namespace ACE.Server.WorldObjects
             if (creature == null || creature.PlayerKillerStatus == PlayerKillerStatus.RubberGlue || creature.PlayerKillerStatus == PlayerKillerStatus.Protected || distanceSquared > creature.VisualAwarenessRangeSq || !creature.IsDirectVisible(this))
                 return true;
 
-            var difficulty = (uint)(EnterSneakingDifficulty + creature.Level ?? 1);
+            var difficulty = (uint)(EnterSneakingDifficulty + (creature.Level ?? 1));
 
             var angle = Math.Abs(creature.GetAngle(this));
             if (angle < 70)
@@ -214,7 +220,7 @@ namespace ACE.Server.WorldObjects
 
                 if (GetDistance(creature) < 20 && creature.IsDirectVisible(this))
                 {
-                    var difficulty = (uint)(EnterSneakingDifficulty + creature.Level ?? 1);
+                    var difficulty = (uint)(EnterSneakingDifficulty + (creature.Level ?? 1));
                     if (TestSneaking(difficulty, $"{creature.Name} sees you! You stop sneaking."))
                         creature.TurnTo(Location);
                     else

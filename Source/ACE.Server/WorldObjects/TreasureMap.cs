@@ -255,6 +255,9 @@ namespace ACE.Server.WorldObjects
                 }
                 else
                 {
+                    if (player.IsBusy)
+                        return;
+
                     if (player.attacksReceivedPerSecond > 0)
                     {
                         player.Session.Network.EnqueueSend(new GameMessageSystemChat($"You cannot dig for treasure while in combat!", ChatMessageType.Broadcast));
@@ -265,6 +268,8 @@ namespace ACE.Server.WorldObjects
 
                     if (!Damage.HasValue)
                         Damage = 0;
+
+                    player.IsBusy = true;
 
                     if (Damage < 7)
                     {
@@ -282,6 +287,7 @@ namespace ACE.Server.WorldObjects
                         actionChain.AddDelaySeconds(animTime);
                         actionChain.AddAction(player, () =>
                         {
+                            player.IsBusy = false;
                             player.EnqueueBroadcast(new GameMessageSound(player.Guid, Sound.HitLeather1, 1.0f));
                             player.EnqueueBroadcastMotion(new Motion(player.CurrentMotionState.Stance));
 
@@ -305,17 +311,21 @@ namespace ACE.Server.WorldObjects
                         actionChain.AddDelaySeconds(animTime);
                         actionChain.AddAction(player, () =>
                         {
+                            player.IsBusy = false;
                             player.EnqueueBroadcast(new GameMessageSound(player.Guid, Sound.HitPlate1, 1.0f));
                             player.EnqueueBroadcastMotion(new Motion(player.CurrentMotionState.Stance));
-
-                            var level = Math.Min(player.Level ?? 1, Level ?? 1);
-                            player.EarnXP(-level - 1000, XpType.Exploration, null, null, 0, null, ShareType.Fellowship, "You unearth a treasure chest!", (PropertyManager.GetDouble("exploration_bonus_xp").Item + 0.5) * 3);
 
                             var tier = RollTier(Tier ?? 1);
                             var treasureChest = WorldObjectFactory.CreateNewWorldObject(TreasureChests[tier - 1]);
 
                             if (treasureChest == null)
                                 return;
+
+                            if (!player.TryConsumeFromInventoryWithNetworking(this, 1))
+                            {
+                                treasureChest.Destroy();
+                                return;
+                            }
 
                             treasureChest.Location = player.Location.InFrontOf(1, false);
 
@@ -327,16 +337,14 @@ namespace ACE.Server.WorldObjects
 
                             treasureChest.Generator = player;
 
-                            if (treasureChest.EnterWorld())
+                            if (!treasureChest.EnterWorld())
                             {
-                                if (!player.TryConsumeFromInventoryWithNetworking(this, 1))
-                                {
-                                    if (treasureChest != null)
-                                        treasureChest.Destroy();
-                                }
-                            }
-                            else if (treasureChest != null)
                                 treasureChest.Destroy();
+                                return;
+                            }
+
+                            var level = Math.Min(player.Level ?? 1, Level ?? 1);
+                            player.EarnXP(-level - 1000, XpType.Exploration, null, null, 0, null, ShareType.Fellowship, "You unearth a treasure chest!", (PropertyManager.GetDouble("exploration_bonus_xp").Item + 0.5) * 3);
                         });
                         actionChain.EnqueueChain();
                     }

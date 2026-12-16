@@ -56,12 +56,13 @@ namespace ACE.Server.WorldObjects
                     sourcePlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"With {sourceMessage} you infuse {targetName} with {totalAmount:N0} points of periodic {vitalTypeString}.", messageType));
             }
 
-            if (targetPlayer != null && targetPlayer != sourcePlayer)
+            if (targetPlayer != null && targetPlayer != source)
             {
-                if (combatType != CombatType.Magic || sourceMessage == null || sourceMessage == "")
-                    targetPlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"{sourcePlayer.Name} infuses you with {totalAmount:N0} points of periodic {vitalTypeString}.", messageType));
+                var sourceName = source?.Name ?? "Something";
+                if (combatType != CombatType.Magic || string.IsNullOrEmpty(sourceMessage))
+                    targetPlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"{sourceName} infuses you with {totalAmount:N0} points of periodic {vitalTypeString}.", messageType));
                 else
-                    targetPlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"{sourcePlayer.Name} casts {sourceMessage} and infuses you with {totalAmount:N0} points of periodic {vitalTypeString}.", messageType));
+                    targetPlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"{sourceName} casts {sourceMessage} and infuses you with {totalAmount:N0} points of periodic {vitalTypeString}.", messageType));
             }
         }
 
@@ -110,10 +111,10 @@ namespace ACE.Server.WorldObjects
             var messageType = ChatMessageType.Magic;
             var damageTypeString = damageType.GetName().ToLower();
 
-            if (sourcePlayer != null || sourceMessage == "")
+            if (sourcePlayer != null)
             {
                 var targetName = source == this ? "yourself" : Name;
-                if (sourceMessage == null)
+                if (string.IsNullOrEmpty(sourceMessage))
                     sourcePlayer.SendMessage($"{critMsg}Your attack adds {totalAmount:N0} points of periodic {damageTypeString} damage to {targetName}.", messageType);
                 else
                     sourcePlayer.SendMessage($"{critMsg}Your {sourceMessage} adds {totalAmount:N0} points of periodic {damageTypeString} damage to {targetName}.", messageType);
@@ -121,10 +122,11 @@ namespace ACE.Server.WorldObjects
 
             if (targetPlayer != null && targetPlayer != source)
             {
-                if (sourceMessage == null || sourceMessage == "")
-                    targetPlayer.SendMessage($"{critMsg}{source.Name}'s attack adds {totalAmount:N0} points of periodic {damageTypeString} damage to you.", messageType);
+                var sourceName = source?.Name ?? "Something";
+                if (string.IsNullOrEmpty(sourceMessage))
+                    targetPlayer.SendMessage($"{critMsg}{sourceName}'s attack adds {totalAmount:N0} points of periodic {damageTypeString} damage to you.", messageType);
                 else
-                    targetPlayer.SendMessage($"{critMsg}{source.Name}'s {sourceMessage} adds {totalAmount:N0} points of periodic {damageTypeString} damage to you.", messageType);
+                    targetPlayer.SendMessage($"{critMsg}{sourceName}'s {sourceMessage} adds {totalAmount:N0} points of periodic {damageTypeString} damage to you.", messageType);
             }
         }
 
@@ -173,6 +175,8 @@ namespace ACE.Server.WorldObjects
                             tickAmount = Health.Current - totalTickAmount;
                             isDead = true;
                         }
+
+                        totalTickAmount += tickAmount;
 
                         var elementTotalTickAmount = 0.0f;
                         Dictionary<WorldObject, float> elementDamagers = null;
@@ -428,7 +432,15 @@ namespace ACE.Server.WorldObjects
                 if (isPvP)
                     Player.UpdatePKTimers(sourcePlayer, targetPlayer);
 
-                TakeDamage(null, damageType, damage);
+                if (targetPlayer != null)
+                {
+                    damage *= targetPlayer.GetTechniqueIncomingDamageMod(source);
+                    targetPlayer.ApplyManaShield(ref damage, source, damageType);
+                    if (source != targetPlayer && damage > 0 && targetPlayer.IsSneaking)
+                        targetPlayer.EndSneaking();
+                }
+
+                TakeDamage(source, damageType, damage);
 
                 // splatter effects
                 var hitSound = new GameMessageSound(Guid, Sound.HitFlesh1, 0.5f);
