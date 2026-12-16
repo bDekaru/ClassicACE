@@ -315,7 +315,7 @@ namespace ACE.Server.WorldObjects
                     break;
             }
 
-            double hitpointsXp = hitpoints / 10 * baseXp / 35;
+            double hitpointsXp = hitpoints / 10.0 * baseXp / 35;
 
             double xp = baseXp + hitpointsXp;
 

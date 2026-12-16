@@ -58,7 +58,7 @@ namespace ACE.Server.WorldObjects
                     return;
                 }
 
-                short landblockId = (short)(CurrentLandblock.Id.Raw >> 16);
+                ushort landblockId = (ushort)(CurrentLandblock.Id.Raw >> 16);
                 var siteLevel = CurrentLandblock.ExplorationSiteLevel;
                 var level = siteLevel != null ? Math.Min(siteLevel.Value, player.Level ?? 1) : player.Level;
                 if (player.Exploration1LandblockId == landblockId)

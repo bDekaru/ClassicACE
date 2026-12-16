@@ -578,6 +578,8 @@ namespace ACE.Server.Entity
             // https://asheron.fandom.com/wiki/Announcements_-_2002/02_-_Fever_Dreams#Letter_to_the_Players_1
 
             var fellowshipMembers = GetLikeFellowshipMembers(player); // Split fellowship xp sharing between hardcore and non-hardcore members.
+            if (fellowshipMembers.Count == 0)
+                return;
 
             shareType &= ~ShareType.Fellowship;
 

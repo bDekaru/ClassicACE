@@ -76,24 +76,20 @@ namespace ACE.Server.WorldObjects
                     Session.Network.EnqueueSend(new GameMessageSystemChat("Your experience reward has been reduced because your level is not high enough!", ChatMessageType.System));
                 }
 
-                float totalXP = GetCreatureDeathXP(xpSourceLevel.Value, 0, false, false, formulaVersion);
-
-                if (xpSourceId.HasValue && xpSourceId != 0)
-                {
-                    var typeCampBonus = xpSourceCampValue / 100f;
-
-                    totalXP = totalXP * typeCampBonus;
-
-                    if(xpSourceCampValue < 100)
-                        xpMessage = $"T: {xpSourceCampValue.ToString("0")}%";
-                }
-
-                amount = (long)Math.Round(totalXP);
+                amount = GetCreatureDeathXP(xpSourceLevel.Value, 0, false, false, formulaVersion);
             }
             else if (amount < 0)
             {
                 SpendXP(-amount);
                 return;
+            }
+
+            if (xpType == XpType.Quest && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && xpSourceId.HasValue && xpSourceId != 0)
+            {
+                amount = (long)Math.Round(amount * (xpSourceCampValue / 100.0));
+
+                if (xpSourceCampValue < 100)
+                    xpMessage = $"{xpMessage}{(xpMessage.Length > 0 ? " " : "")}T: {xpSourceCampValue:0}%";
             }
             else if (xpType == XpType.Kill && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
@@ -187,7 +183,7 @@ namespace ACE.Server.WorldObjects
                         modifier *= PropertyManager.GetDouble("xp_modifier_kill_tier6").Item;
                 }
             }
-            else if (xpType == XpType.Quest && xpSourceLevel != null)
+            else if ((xpType == XpType.Quest || xpType == XpType.Exploration) && xpSourceLevel != null)
             {
                 if (usesRewardByLevelSystem)
                 {
@@ -429,6 +425,8 @@ namespace ACE.Server.WorldObjects
                 amount = xpLeft;
             }
 
+            var suppressMaxLevelMessage = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && Level >= maxLevel && !allowXpAtMaxLevel;
+
             if (Level != maxLevel || allowXpAtMaxLevel)
             {
                 var addAmount = amount;
@@ -451,6 +449,9 @@ namespace ACE.Server.WorldObjects
 
                 CheckForLevelup();
             }
+
+            if (suppressMaxLevelMessage)
+                return;
 
             if (xpMessage != "")
                 xpMessage = $" {xpMessage.Trim()}";
@@ -977,7 +978,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// Raise the available XP by a percentage of the current level XP or a maximum
         /// </summary>
-        public void GrantLevelProportionalXp(double percent, long min, long max)
+        public void GrantLevelProportionalXp(double percent, long min, long max, uint? xpSourceId = null, uint xpSourceCampValue = 100)
         {
             var nextLevelXP = GetXPBetweenLevels(Level.Value, Level.Value + 1);
 
@@ -990,7 +991,7 @@ namespace ACE.Server.WorldObjects
                 scaledXP = Math.Max(scaledXP, min);
 
             // apply xp modifiers?
-            EarnXP(scaledXP, XpType.Quest, Level, null, 0, null, ShareType.Allegiance);
+            EarnXP(scaledXP, XpType.Quest, Level, xpSourceId, xpSourceCampValue, null, ShareType.Allegiance);
         }
 
         /// <summary>

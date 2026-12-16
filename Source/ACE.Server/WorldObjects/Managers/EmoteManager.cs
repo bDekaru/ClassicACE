@@ -130,7 +130,13 @@ namespace ACE.Server.WorldObjects.Managers
                     max = emote.Max64 ?? emote.Max ?? 0;
 
                     if (player != null)
-                        player.GrantLevelProportionalXp(emote.Percent ?? 0, min, max);
+                    {
+                        uint? sourceId = null;
+                        if (rootEmoteSet != null && rootEmoteSet.Category == EmoteCategory.Give && rootEmoteSet.WeenieClassId != 0)
+                            sourceId = rootEmoteSet.WeenieClassId;
+
+                        player.GrantLevelProportionalXp(emote.Percent ?? 0, min, max, sourceId, (uint)(Math.Round(campBonus, 2) * 100f));
+                    }
                     break;
 
                 case EmoteType.AwardLuminance:
