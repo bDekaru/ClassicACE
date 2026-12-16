@@ -1299,14 +1299,15 @@ namespace ACE.Server.WorldObjects
         {
             // Destroy all items
             var inventory = GetAllPossessions();
+            var itemsToKeep = new List<WorldObject>();
             var inventoryToDelete = new List<WorldObject>();
+            var containersToDelete = new List<WorldObject>();
 
             foreach (var item in inventory)
             {
                 if (keepHousing && item.WeenieType == WeenieType.Deed) // Keep houses
                 {
-                    if (item.CurrentWieldedLocation != null || item.Container != this)
-                        HandleActionPutItemInContainer(item.Guid.Full, Guid.Full);
+                    itemsToKeep.Add(item);
                     continue;
                 }
 
@@ -1315,18 +1316,27 @@ namespace ACE.Server.WorldObjects
                     && item.WeenieClassId != (int)Factories.Enum.WeenieClassName.ringHardcore
                     && item.WeenieClassId != (uint)Factories.Enum.WeenieClassName.explorationContract)
                 {
-                    if(item.CurrentWieldedLocation != null || item.Container != this)
-                        HandleActionPutItemInContainer(item.Guid.Full, Guid.Full);
+                    itemsToKeep.Add(item);
                     continue;
                 }
 
-                inventoryToDelete.Add(item);
+                if (item is Container)
+                    containersToDelete.Add(item);
+                else
+                    inventoryToDelete.Add(item);
             }
 
             foreach (var item in inventoryToDelete)
-            {
                 item.DeleteObject(this);
+
+            foreach (var item in itemsToKeep)
+            {
+                if (item.CurrentWieldedLocation != null || item.Container != this)
+                    HandleActionPutItemInContainer(item.Guid.Full, Guid.Full);
             }
+
+            foreach (var container in containersToDelete)
+                container.DeleteObject(this);
 
             if (ChargenClothing != null)
             {
@@ -1421,11 +1431,12 @@ namespace ACE.Server.WorldObjects
                 }
             }
 
-            var ranksForSkillPointAttr1 = (int)Math.Ceiling((float)formula.Z / formula.X);
+            var ranksForSkillPointAttr1 = 0;
             var xpToSkillUpAttr1 = uint.MaxValue;
             CreatureAttribute attribute1 = null;
-            if (formula.Attr1 != 0)
+            if (formula.Attr1 != 0 && formula.X > 0)
             {
+                ranksForSkillPointAttr1 = (int)Math.Ceiling((float)formula.Z / formula.X);
                 attribute1 = Attributes[(PropertyAttribute)formula.Attr1];
                 if (!attribute1.IsMaxRank)
                 {
@@ -1437,11 +1448,12 @@ namespace ACE.Server.WorldObjects
                 }
             }
 
-            var ranksForSkillPointAttr2 = (int)Math.Ceiling((float)formula.Z / formula.Y);
+            var ranksForSkillPointAttr2 = 0;
             var xpToSkillUpAttr2 = uint.MaxValue;
             CreatureAttribute attribute2 = null;
-            if (formula.Attr2 != 0)
+            if (formula.Attr2 != 0 && formula.Y > 0)
             {
+                ranksForSkillPointAttr2 = (int)Math.Ceiling((float)formula.Z / formula.Y);
                 attribute2 = Attributes[(PropertyAttribute)formula.Attr2];
                 if (!attribute2.IsMaxRank)
                 {
@@ -1596,7 +1608,7 @@ namespace ACE.Server.WorldObjects
                         var skill = skillPriority.Item2.Skill;
                         var skillXPTable = GetSkillXPTable(skill.AdvancementClass);
 
-                        if (skill.AdvancementClass <= SkillAdvancementClass.Untrained)
+                        if (skill.AdvancementClass <= SkillAdvancementClass.Untrained || skill.IsSecondary)
                             continue;
 
                         var xpToNextRank = GetXpToNextRank(skill) ?? uint.MaxValue;
@@ -1608,7 +1620,8 @@ namespace ACE.Server.WorldObjects
                             if (AvailableExperience < xpToNextRank)
                                 continue;
 
-                            SpendSkillXp(skill, xpToNextRank, false);
+                            if (!SpendSkillXp(skill, xpToNextRank, false))
+                                continue;
                             totalExperienceSpent += xpToNextRank;
 
                             spentMapSkill.TryGetValue(skill.Skill, out var timesRaised);

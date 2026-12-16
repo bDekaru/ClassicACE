@@ -132,7 +132,7 @@ namespace ACE.Server.WorldObjects
                     Session.Network.EnqueueSend(new GameEventWeenieError(Session, WeenieError.YouHaveMovedTooFar));
                     return;
                 }
-                Teleport(House.GetRecallDestination());
+                Teleport(house.GetRecallDestination());
             });
 
             actionChain.EnqueueChain();
@@ -704,7 +704,7 @@ namespace ACE.Server.WorldObjects
             var newPosition = new Position(_newPosition);
 
             if(newPosition.PositionX == 0 && newPosition.PositionY == 0 && newPosition.Cell == 0) // Trying to catch invalid position.
-                newPosition = new Position(Sanctuary) ?? new Position(Instantiation) ?? new Position(0xA9B00015, 60.108139f, 103.333549f, 64.402885f, 0.000000f, 0.000000f, -0.381155f, -0.924511f);
+                newPosition = new Position(Sanctuary ?? Instantiation ?? new Position(0xA9B00015, 60.108139f, 103.333549f, 64.402885f, 0.000000f, 0.000000f, -0.381155f, -0.924511f));
 
             //newPosition.PositionZ += 0.005f;
             newPosition.PositionZ += 0.005f * (ObjScale ?? 1.0f);
@@ -878,7 +878,7 @@ namespace ACE.Server.WorldObjects
                         var minZ = building.GetMinZ();
 
                         if (minZ > destination.PositionZ && minZ < float.MaxValue)
-                            destination.PositionZ += minZ;
+                            destination.PositionZ = minZ;
 
                         destination.LandblockId = new LandblockId(destination.GetCell());
                     }
@@ -966,7 +966,7 @@ namespace ACE.Server.WorldObjects
             destination = new Position(destination);
 
             if (destination.PositionX == 0 && destination.PositionY == 0 && destination.Cell == 0) // Trying to catch invalid position.
-                destination = new Position(Sanctuary) ?? new Position(Instantiation) ?? new Position(0xA9B00015, 60.108139f, 103.333549f, 64.402885f, 0.000000f, 0.000000f, -0.381155f, -0.924511f);
+                destination = new Position(Sanctuary ?? Instantiation ?? new Position(0xA9B00015, 60.108139f, 103.333549f, 64.402885f, 0.000000f, 0.000000f, -0.381155f, -0.924511f));
 
             if (!AdjustBlinkDestination(destination))
             {

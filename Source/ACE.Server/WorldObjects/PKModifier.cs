@@ -59,7 +59,11 @@ namespace ACE.Server.WorldObjects
             }
 
             if (PkLevelModifier >= 10)
+            {
+                if (player.Teleporting || player.IsBusy)
+                    return new ActivationResult(false);
                 return new ActivationResult(true);
+            }
             else if(player.IsHardcore)
             {
                 player.Session.Network.EnqueueSend(new GameMessageSystemChat("Hardcore characters may not interact with that.", ChatMessageType.Broadcast));
@@ -84,7 +88,7 @@ namespace ACE.Server.WorldObjects
                 return new ActivationResult(false);
             }
 
-            if (player.PkLevel == PKLevel.PK && !PropertyManager.GetBool("allow_PKs_to_go_NPK").Item)
+            if (IsNPKSwitch && player.PkLevel == PKLevel.PK && !PropertyManager.GetBool("allow_PKs_to_go_NPK").Item)
             {
                 player.Session.Network.EnqueueSend(new GameMessageSystemChat("This server does not allow Player Killers to go back to being Non-Player Killers.", ChatMessageType.Broadcast));
 
@@ -184,7 +188,7 @@ namespace ACE.Server.WorldObjects
                     setStarterLocation = false;
                     break;
                 case 101: // Update starting template skills
-                    var heritageGroup = DatManager.PortalDat.CharGen.HeritageGroups[(uint)(Heritage ?? 1)];
+                    var heritageGroup = DatManager.PortalDat.CharGen.HeritageGroups[(uint)(player.Heritage ?? 1)];
                     var availableSkillCredits = (int)heritageGroup.SkillCredits;
 
                     var trainedSkills = new List<int>();

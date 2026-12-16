@@ -732,24 +732,25 @@ namespace ACE.Server.WorldObjects
                 return false;
             }
 
+            var oldEncumbrance = stack.EncumbranceVal ?? 0;
             stack.SetStackSize(stack.StackSize + amount);
+
+            int encumbranceDelta;
+            if (itemWasEquipped && (stack.WeenieType == WeenieType.Ammunition || stack.WeenieType == WeenieType.Missile) && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                encumbranceDelta = (int)Math.Ceiling((stack.EncumbranceVal ?? 0) / 2.0f) - (int)Math.Ceiling(oldEncumbrance / 2.0f);
+            else
+                encumbranceDelta = (stack.StackUnitEncumbrance ?? 0) * amount;
 
             if (container != null)
             {
                 // We add to these values because amount will be negative if we're subtracting from a stack, so we want to add a negative number.
-                if (itemWasEquipped && (stack.WeenieType == WeenieType.Ammunition || stack.WeenieType == WeenieType.Missile) && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                    container.EncumbranceVal += (int)Math.Ceiling((stack.StackUnitEncumbrance ?? 0) * amount / 2.0f);
-                else
-                    container.EncumbranceVal += (stack.StackUnitEncumbrance ?? 0) * amount;
+                container.EncumbranceVal += encumbranceDelta;
                 container.Value += (stack.StackUnitValue ?? 0) * amount;
             }
 
             if (rootContainer != null && rootContainer != container)
             {
-                if (itemWasEquipped && (stack.WeenieType == WeenieType.Ammunition || stack.WeenieType == WeenieType.Missile) && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                    rootContainer.EncumbranceVal += (int)Math.Ceiling((stack.StackUnitEncumbrance ?? 0) * amount / 2.0f);
-                else
-                    rootContainer.EncumbranceVal += (stack.StackUnitEncumbrance ?? 0) * amount;
+                rootContainer.EncumbranceVal += encumbranceDelta;
                 rootContainer.Value += (stack.StackUnitValue ?? 0) * amount;
             }
 
@@ -2396,7 +2397,7 @@ namespace ACE.Server.WorldObjects
             if (allowedWielder != null && (allowedWielder != Guid.Full))
                 return WeenieError.YouDoNotOwnThatItem; // Unsure of the exact message
 
-            if (item.MinLevel.HasValue && ((Level ?? 1) <= item.MinLevel.Value))
+            if (item.MinLevel.HasValue && ((Level ?? 1) < item.MinLevel.Value))
                 return WeenieError.LevelTooLow;
             else if (item.MaxLevel.HasValue && (Level ?? 1) > item.MaxLevel.Value)
                 return WeenieError.LevelTooHigh;
@@ -2424,7 +2425,7 @@ namespace ACE.Server.WorldObjects
         {
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                var dequipItems = EquippedObjects.Values.Where(i => i.MaxLevel < Level);
+                var dequipItems = EquippedObjects.Values.Where(i => i.MaxLevel < Level).ToList();
 
                 foreach (var wielded in dequipItems)
                     HandleActionPutItemInContainer(wielded.Guid.Full, Guid.Full);
@@ -3332,7 +3333,7 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            if (sourceStack.GameplayMode != GameplayModes.InitialMode || targetStack.GameplayMode != GameplayMode)
+            if (sourceStack.GameplayMode != GameplayModes.InitialMode || targetStack.GameplayMode != GameplayModes.InitialMode)
             {
                 if (sourceStack.GameplayMode != targetStack.GameplayMode)
                 {
@@ -3907,7 +3908,11 @@ namespace ACE.Server.WorldObjects
                     if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !acceptAll && item.MaxStructure.HasValue && item.Structure < item.MaxStructure)
                     {
                         if (item.ItemType == ItemType.TinkeringMaterial)
-                            Session.Network.EnqueueSend(new GameMessageSystemChat($"{target.Name} is not interested in partial bags of {item.NameWithMaterial.Substring(0, item.NameWithMaterial.LastIndexOf(' '))}.", ChatMessageType.Broadcast));
+                        {
+                            var lastSpace = item.NameWithMaterial.LastIndexOf(' ');
+                            var materialName = lastSpace > 0 ? item.NameWithMaterial.Substring(0, lastSpace) : item.NameWithMaterial;
+                            Session.Network.EnqueueSend(new GameMessageSystemChat($"{target.Name} is not interested in partial bags of {materialName}.", ChatMessageType.Broadcast));
+                        }
                         else
                             Session.Network.EnqueueSend(new GameMessageSystemChat($"{target.Name} is not interested in the {item.NameWithMaterial} as it is partially used up.", ChatMessageType.Broadcast));
                         Session.Network.EnqueueSend(new GameEventInventoryServerSaveFailed(Session, item.Guid.Full, WeenieError.TradeAiRefuseEmote));
@@ -4379,7 +4384,7 @@ namespace ACE.Server.WorldObjects
             // fixes any 'invisible' equipped items, where CurrentWieldedLocation is None
             // not sure how items could have gotten into this state, possibly from legacy bugs
 
-            var dequipItems = EquippedObjects.Values.Where(i => i.CurrentWieldedLocation == EquipMask.None || i.MaxLevel < Level);
+            var dequipItems = EquippedObjects.Values.Where(i => i.CurrentWieldedLocation == EquipMask.None || i.MaxLevel < Level).ToList();
 
             foreach (var dequipItem in dequipItems)
             {

@@ -489,7 +489,8 @@ namespace ACE.Server.Factories
 
                         if (grantedWeenies.Contains(item.WeenieId))
                         {
-                            var existingItem = player.Inventory.Values.FirstOrDefault(i => i.WeenieClassId == item.WeenieId);
+                            var existingItem = player.Inventory.Values.FirstOrDefault(i => i.WeenieClassId == item.WeenieId)
+                                ?? container?.Inventory.Values.FirstOrDefault(i => i.WeenieClassId == item.WeenieId);
                             if (existingItem == null || (existingItem.MaxStackSize ?? 1) <= 1)
                                 continue;
 
@@ -553,7 +554,8 @@ namespace ACE.Server.Factories
 
                             if (grantedWeenies.Contains(item.WeenieId))
                             {
-                                var existingItem = player.Inventory.Values.FirstOrDefault(i => i.WeenieClassId == item.WeenieId);
+                                var existingItem = player.Inventory.Values.FirstOrDefault(i => i.WeenieClassId == item.WeenieId)
+                                    ?? container?.Inventory.Values.FirstOrDefault(i => i.WeenieClassId == item.WeenieId);
                                 if (existingItem == null || (existingItem.MaxStackSize ?? 1) <= 1)
                                     continue;
 

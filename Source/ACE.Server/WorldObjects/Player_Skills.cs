@@ -83,7 +83,7 @@ namespace ACE.Server.WorldObjects
             if(creatureSkill.IsSecondary)
             {
                 Session.Network.EnqueueSend(new GameMessageSystemChat($"You cannot raise your {creatureSkill.Skill.ToSentence()} skill directly as it's set as a secondary skill of your {creatureSkill.SecondaryTo.ToSentence()} skill.", ChatMessageType.Advancement));
-                return true;
+                return false;
             }
 
             var skillXPTable = GetSkillXPTable(creatureSkill.AdvancementClass);

@@ -128,9 +128,9 @@ namespace ACE.Server.WorldObjects
                                 if (chance > ThreadSafeRandom.Next(0.0f, 1.0f) && GetDistance(creatureAttacker) < 3)
                                 {
                                     // Chance of striking back at the target when successfully evading an attack while using the Riposte technique.
+                                    NextTechniqueActivationTime = currentTime + TechniqueActivationInterval;
                                     Session.Network.EnqueueSend(new GameMessageSystemChat($"You see an opening and quickly strike back at the {attacker.Name}!", ChatMessageType.CombatSelf));
                                     DamageTarget(creatureAttacker, GetEquippedMeleeWeapon());
-                                    NextTechniqueActivationTime = currentTime + TechniqueActivationInterval;
                                 }
                             }
                         }
@@ -145,13 +145,13 @@ namespace ACE.Server.WorldObjects
                             if (chance > ThreadSafeRandom.Next(0.0f, 1.0f) && GetDistance(creatureAttacker) < 3)
                             {
                                 // Chance of striking back at the target while dual wielding when receiving an attack.
+                                NextDualWieldRiposteActivationTime = currentTime + DualWieldRiposteActivationInterval;
                                 Session.Network.EnqueueSend(new GameMessageSystemChat($"You see an opening and quickly strike back at the {attacker.Name} with your offhand!", ChatMessageType.CombatSelf));
                                 var lightWeapon = GetDualWieldWeapon();
                                 var mainWeapon = GetEquippedMeleeWeapon();
                                 if (lightWeapon == null || !lightWeapon.IsLightWeapon)
                                     lightWeapon = mainWeapon;
                                 DamageTarget(creatureAttacker, lightWeapon);
-                                NextDualWieldRiposteActivationTime = currentTime + DualWieldRiposteActivationInterval;
                             }
                         }
                     }

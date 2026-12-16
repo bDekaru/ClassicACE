@@ -196,10 +196,10 @@ namespace ACE.Server.WorldObjects
                         {
                             var last = namesList.TakeLast(1).FirstOrDefault();
                             var others = namesList.SkipLast(1);
-                            globalPKDe += $" {(lastDamagerPlayer.Gender != 2 ? "She" : "He")} was helped by {string.Join(",", others)} and {last}!";
+                            globalPKDe += $" {(lastDamagerPlayer.Gender == 2 ? "She" : "He")} was helped by {string.Join(",", others)} and {last}!";
                         }
                         else if (namesList.Count > 0)
-                            globalPKDe += $" {(lastDamagerPlayer.Gender != 2 ? "She" : "He")} was helped by {namesList.First()}!";
+                            globalPKDe += $" {(lastDamagerPlayer.Gender == 2 ? "She" : "He")} was helped by {namesList.First()}!";
 
                         string webhookMsg = new String(globalPKDe);
 
@@ -389,7 +389,10 @@ namespace ACE.Server.WorldObjects
             dieChain.AddAction(this, () =>
             {
                 foreach (var player in nearbyPlayers)
-                    player.TrackObject(this); // Re-add to tracked list in case we respawn close enough that we're still visible. I expected this to happen automatically but it does not.
+                {
+                    if (player != null && !player.IsDestroyed && player.Session != null && !player.IsLoggingOut && CurrentLandblock != null && CurrentLandblock.CurrentLandblockGroup == player.CurrentLandblock?.CurrentLandblockGroup && Location.SquaredDistanceTo(player.Location) <= 192 * 192)
+                        player.TrackObject(this); // Re-add to tracked list in case we respawn close enough that we're still visible. I expected this to happen automatically but it does not.
+                }
             });
 
             dieChain.EnqueueChain();
@@ -739,7 +742,11 @@ namespace ACE.Server.WorldObjects
                 var time = Time.GetUnixTime() - 300;
                 inventory = inventory.Where(i => i.SoldTimestamp > time).ToList();
 
-                dropItems.AddRange(inventory);
+                foreach (var item in inventory)
+                {
+                    if (TryRemoveFromInventoryWithNetworking(item.Guid, out _, RemoveFromInventoryAction.ToCorpseOnDeath) || TryDequipObjectWithNetworking(item.Guid, out _, DequipObjectAction.ToCorpseOnDeath))
+                        dropItems.Add(item);
+                }
             }
 
             if (IsHardcore || !onNoDropLandblock)
@@ -779,11 +786,11 @@ namespace ACE.Server.WorldObjects
                     }
                 }
 
+                // handle items with BondedStatus.Destroy
+                destroyedItems = HandleDestroyBonded();
+
                 if(dropAllItems)
                 {
-                    // handle items with BondedStatus.Destroy
-                    destroyedItems = HandleDestroyBonded();
-
                     var inventory = Inventory.Values.Where(i => (i.GetProperty(PropertyInt.Bonded) ?? 0) == 0 || (IsHardcore && i.ItemType == ItemType.PromissoryNote)).OrderByDescending(i => i.PlacementPosition).ToList(); // Filter bonded items
                     var wieldedItems = EquippedObjects.Values.Where(i => (i.GetProperty(PropertyInt.Bonded) ?? 0) == 0).ToList(); // Filter bonded items
 
@@ -838,7 +845,10 @@ namespace ACE.Server.WorldObjects
 
                     List<WorldObject> tradeNotes = null;
                     if (dropAllTradeNotes)
+                    {
                         tradeNotes = inventory.Where(i => i.ItemType == ItemType.PromissoryNote).OrderByDescending(i => i.WeenieClassId).ToList();
+                        inventory = inventory.Where(i => i.ItemType != ItemType.PromissoryNote).ToList();
+                    }
 
                     // exclude wielded items if < level 35 or if we're dropping them all
                     if (!canDropWielded || dropAllWielded)
@@ -846,9 +856,6 @@ namespace ACE.Server.WorldObjects
 
                     // exclude bonded items
                     inventory = inventory.Where(i => (i.GetProperty(PropertyInt.Bonded) ?? 0) == 0).ToList();
-
-                    // handle items with BondedStatus.Destroy
-                    destroyedItems = HandleDestroyBonded();
 
                     if (dropAllWielded && wieldedItems != null)
                     {
@@ -1024,7 +1031,8 @@ namespace ACE.Server.WorldObjects
 
             // take augments into consideration?
 
-            if (ConfigManager.Config.Server.WorldRuleset == Ruleset.CustomDM && !IsPKDeath(corpse.KillerId))
+            var isHardcorePKDeath = GameplayMode == GameplayModes.HardcorePK && IsPKLiteDeath(corpse.KillerId);
+            if (ConfigManager.Config.Server.WorldRuleset == Ruleset.CustomDM && !IsPKDeath(corpse.KillerId) && !isHardcorePKDeath)
                 return 0;
 
             var level = Level ?? 1;
@@ -1048,7 +1056,7 @@ namespace ACE.Server.WorldObjects
             // augmentation three times you will no longer drop any items (except half of your Pyreals and all Rares except if you're a PK).
             // If you drop no items, you will not leave a corpse.
 
-            if (!IsPKDeath(corpse.KillerId) && AugmentationLessDeathItemLoss > 0)
+            if (!IsPKDeath(corpse.KillerId) && !isHardcorePKDeath && AugmentationLessDeathItemLoss > 0)
             {
                 numItemsDropped = Math.Max(0, numItemsDropped - AugmentationLessDeathItemLoss * 5);
             }
