@@ -126,6 +126,8 @@ namespace ACE.Server.WorldObjects
         public DateTime PrevLeaderboardSSFCommandRequestTimestamp;
         public DateTime PrevLeaderboardXPCommandRequestTimestamp;
         public DateTime PrevLeaderboardPvPCommandRequestTimestamp;
+        public DateTime PrevLeaderboardTopNPCCommandRequestTimestamp;
+        public DateTime PrevLeaderboardHCTopNPCCommandRequestTimestamp;
 
         public float CurrentRadarRange => Location.Indoors ? MaxRadarRange_Indoors : MaxRadarRange_Outdoors;
 

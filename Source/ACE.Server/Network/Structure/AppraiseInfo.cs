@@ -146,7 +146,7 @@ namespace ACE.Server.Network.Structure
                 if (PropertiesInt.ContainsKey(PropertyInt.EncumbranceVal))
                     PropertiesInt.Remove(PropertyInt.EncumbranceVal);
 
-                PropertiesString.Add(PropertyString.ShortDesc, wo.Active ? "Status: Armed" : "Status: Disarmed");
+                PropertiesString[PropertyString.ShortDesc] = wo.Active ? "Status: Armed" : "Status: Disarmed";
             }
             else if (wo is Door || wo is Chest)
             {
@@ -909,10 +909,13 @@ namespace ACE.Server.Network.Structure
                 }
 
                 if (wo is Corpse corpse && !corpse.IsMonster)
-                    PropertiesString[PropertyString.LongDesc] += $"\n\nContains {corpse.VitaeCpPool} Vitae.\n";
+                {
+                    var existingLongDesc = PropertiesString.TryGetValue(PropertyString.LongDesc, out var desc) ? desc : "";
+                    PropertiesString[PropertyString.LongDesc] = $"{existingLongDesc}\n\nContains {corpse.VitaeCpPool} Vitae.\n";
+                }
 
-                if (wo.ImbuedEffect == ImbuedEffectType.ResistanceRending)
-                    PropertiesInt[PropertyInt.ImbuedEffect] = (int)ImbuedEffectType.NetherRending; // The client has been modified to read "Resistance Rending" instead.
+                if (wo.HasImbuedEffect(ImbuedEffectType.ResistanceRending))
+                    PropertiesInt[PropertyInt.ImbuedEffect] = (int)((wo.ImbuedEffect & ~ImbuedEffectType.ResistanceRending) | ImbuedEffectType.NetherRending); // The client has been modified to read "Resistance Rending" instead.
 
                 var defenseImbueName = wo.HasImbuedEffect(ImbuedEffectType.MeleeDefense) ? "Melee Defense"
                     : wo.HasImbuedEffect(ImbuedEffectType.MissileDefense) ? "Missile Defense"

@@ -885,7 +885,7 @@ namespace ACE.Server.Command.Handlers
             }
         }
 
-        [CommandHandler("tar", AccessLevel.Player, CommandHandlerFlag.None, 0, "Show current T.A.R. experience multipliers", "<creatureType>")]
+        [CommandHandler("tar", AccessLevel.Player, CommandHandlerFlag.RequiresWorld, 0, "Show current T.A.R. experience multipliers", "<creatureType>")]
         public static void HandleRest(Session session, params string[] parameters)
         {
             if (parameters.Length > 0 && Enum.TryParse(parameters[0], true, out CreatureType creatureType))
@@ -1145,9 +1145,9 @@ namespace ACE.Server.Command.Handlers
             }
             else if (param0 == "off")
             {
-                if (!session.Player.UseSmartSalvageSystem)
+                if (session.Player.UseSmartSalvageSystem)
                 {
-                    session.Player.UseSmartSalvageSystem = true;
+                    session.Player.UseSmartSalvageSystem = false;
                     CommandHandlerHelper.WriteOutputInfo(session, $"Smart salvage is now disabled.", ChatMessageType.Broadcast);
                 }
                 else
@@ -1174,9 +1174,9 @@ namespace ACE.Server.Command.Handlers
                 }
                 else if (param1 == "off")
                 {
-                    if (session.Player.UseSmartSalvageSystem)
+                    if (session.Player.SmartSalvageAvoidInscripted)
                     {
-                        session.Player.UseSmartSalvageSystem = false;
+                        session.Player.SmartSalvageAvoidInscripted = false;
                         CommandHandlerHelper.WriteOutputInfo(session, $"Smart salvage will no longer avoid salvaging inscripted items.", ChatMessageType.Broadcast);
                     }
                     else
@@ -1596,21 +1596,21 @@ namespace ACE.Server.Command.Handlers
         {
             if (session != null)
             {
-                if (session.AccessLevel == AccessLevel.Player && DateTime.UtcNow - session.Player.PrevLeaderboardHCXPCommandRequestTimestamp < TimeSpan.FromMinutes(1))
+                if (session.AccessLevel == AccessLevel.Player && DateTime.UtcNow - session.Player.PrevLeaderboardTopNPCCommandRequestTimestamp < TimeSpan.FromMinutes(1))
                 {
                     session.Network.EnqueueSend(new GameMessageSystemChat("You have used this command too recently!", ChatMessageType.Broadcast));
                     return;
                 }
-                session.Player.PrevLeaderboardHCXPCommandRequestTimestamp = DateTime.UtcNow;
+                session.Player.PrevLeaderboardTopNPCCommandRequestTimestamp = DateTime.UtcNow;
             }
 
             int minLevel = 1;
-            if (parameters.Length > 0)
-                int.TryParse(parameters[0], out minLevel);
+            if (parameters.Length > 0 && int.TryParse(parameters[0], out var parsedMinLevel))
+                minLevel = parsedMinLevel;
 
             int maxLevel = 275;
-            if (parameters.Length > 1)
-                int.TryParse(parameters[1], out maxLevel);
+            if (parameters.Length > 1 && int.TryParse(parameters[1], out var parsedMaxLevel))
+                maxLevel = parsedMaxLevel;
 
             ulong discordChannel = 0;
             if (parameters.Length > 3 && parameters[2] == "discord")
@@ -1660,21 +1660,21 @@ namespace ACE.Server.Command.Handlers
         {
             if (session != null)
             {
-                if (session.AccessLevel == AccessLevel.Player && DateTime.UtcNow - session.Player.PrevLeaderboardHCXPCommandRequestTimestamp < TimeSpan.FromMinutes(1))
+                if (session.AccessLevel == AccessLevel.Player && DateTime.UtcNow - session.Player.PrevLeaderboardHCTopNPCCommandRequestTimestamp < TimeSpan.FromMinutes(1))
                 {
                     session.Network.EnqueueSend(new GameMessageSystemChat("You have used this command too recently!", ChatMessageType.Broadcast));
                     return;
                 }
-                session.Player.PrevLeaderboardHCXPCommandRequestTimestamp = DateTime.UtcNow;
+                session.Player.PrevLeaderboardHCTopNPCCommandRequestTimestamp = DateTime.UtcNow;
             }
 
             int minLevel = 1;
-            if (parameters.Length > 0)
-                int.TryParse(parameters[0], out minLevel);
+            if (parameters.Length > 0 && int.TryParse(parameters[0], out var parsedMinLevel))
+                minLevel = parsedMinLevel;
 
             int maxLevel = 275;
-            if (parameters.Length > 1)
-                int.TryParse(parameters[1], out maxLevel);
+            if (parameters.Length > 1 && int.TryParse(parameters[1], out var parsedMaxLevel))
+                maxLevel = parsedMaxLevel;
 
             ulong discordChannel = 0;
             if (parameters.Length > 3 && parameters[2] == "discord")

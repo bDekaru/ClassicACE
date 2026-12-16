@@ -39,19 +39,26 @@ namespace ACE.Server.Network
             if (string.IsNullOrWhiteSpace(PropertyManager.GetString("discord_login_token").Item) || PropertyManager.GetLong("discord_channel_id").Item == 0)
                 return;
 
-            var config = new DiscordSocketConfig();
-            config.GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.MessageContent;
-            config.GatewayIntents ^= GatewayIntents.GuildScheduledEvents | GatewayIntents.GuildInvites;
+            try
+            {
+                var config = new DiscordSocketConfig();
+                config.GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.MessageContent;
+                config.GatewayIntents ^= GatewayIntents.GuildScheduledEvents | GatewayIntents.GuildInvites;
 
-            DiscordClient = new DiscordSocketClient(config);
+                DiscordClient = new DiscordSocketClient(config);
 
-            DiscordClient.Log += DiscordLogMessageReceived;
-            DiscordClient.MessageReceived += DiscordMessageReceived;
+                DiscordClient.Log += DiscordLogMessageReceived;
+                DiscordClient.MessageReceived += DiscordMessageReceived;
 
-            await DiscordClient.LoginAsync(TokenType.Bot, PropertyManager.GetString("discord_login_token").Item);
-            await DiscordClient.StartAsync();
+                await DiscordClient.LoginAsync(TokenType.Bot, PropertyManager.GetString("discord_login_token").Item);
+                await DiscordClient.StartAsync();
 
-            IsRunning = true;
+                IsRunning = true;
+            }
+            catch (Exception ex)
+            {
+                log.LogError($"DiscordChatBridge.Start failed: {ex}");
+            }
         }
 
         public static async void Stop()
@@ -59,10 +66,19 @@ namespace ACE.Server.Network
             if (!IsRunning || DiscordClient == null)
                 return;
 
-            await DiscordClient.LogoutAsync();
-            await DiscordClient.StopAsync();
-
-            IsRunning = false;
+            try
+            {
+                await DiscordClient.LogoutAsync();
+                await DiscordClient.StopAsync();
+            }
+            catch (Exception ex)
+            {
+                log.LogError($"DiscordChatBridge.Stop failed: {ex}");
+            }
+            finally
+            {
+                IsRunning = false;
+            }
         }
 
         public static Task SendMessage(ulong channelId, string message)
@@ -139,9 +155,7 @@ namespace ACE.Server.Network
                                 }
                                 PrevLeaderboardSSFCommandRequestTimestamp = DateTime.UtcNow;
 
-                                parameters = splitString.Skip(1).ToArray();
-                                parameters = parameters.AddToArray("discord");
-                                parameters = parameters.AddToArray(message.Channel.Id.ToString());
+                                parameters = new[] { "discord", message.Channel.Id.ToString() };
 
                                 PlayerCommands.HandleLeaderboardSSF(null, parameters);
                                 return Task.CompletedTask;
@@ -154,9 +168,7 @@ namespace ACE.Server.Network
                                 }
                                 PrevLeaderboardXPCommandRequestTimestamp = DateTime.UtcNow;
 
-                                parameters = splitString.Skip(1).ToArray();
-                                parameters = parameters.AddToArray("discord");
-                                parameters = parameters.AddToArray(message.Channel.Id.ToString());
+                                parameters = new[] { "discord", message.Channel.Id.ToString() };
 
                                 PlayerCommands.HandleLeaderboardLevel(null, parameters);
                                 return Task.CompletedTask;
@@ -169,9 +181,7 @@ namespace ACE.Server.Network
                                 }
                                 PrevLeaderboardPvPCommandRequestTimestamp = DateTime.UtcNow;
 
-                                parameters = splitString.Skip(1).ToArray();
-                                parameters = parameters.AddToArray("discord");
-                                parameters = parameters.AddToArray(message.Channel.Id.ToString());
+                                parameters = new[] { "discord", message.Channel.Id.ToString() };
 
                                 PlayerCommands.HandleLeaderboardPvP(null, parameters);
                                 return Task.CompletedTask;

@@ -319,22 +319,21 @@ namespace ACE.Server.Network.Handlers
                     var transientMsg = new GameEventCommunicationTransientString(session, msg);
 
                     session.Network.EnqueueSend(popupMsg, chatMsg, transientMsg, dddErrorMsg);
-                    if (PropertyManager.GetBool("enforce_player_movement").Item && session.Player.SnapPos != null)
+                    if (session.Player != null)
                     {
-                        if (session != null && session.Player != null)
+                        if (PropertyManager.GetBool("enforce_player_movement").Item && session.Player.SnapPos != null)
                         {
                             log.LogError($"DDD_RequestDataMessage received for {session.Player.Name}, relocating to {session.Player.SnapPos.ToLOCString()}");
                             WorldManager.ThreadSafeTeleport(session.Player, session.Player.SnapPos);
                         }
-                    }
-                    else
-                    {
-                        // send to lifestone, or fallback location
-                        var fixLoc = session.Player.Sanctuary ?? new Position(0xA9B40019, 84, 7.1f, 94, 0, 0, -0.0784591f, 0.996917f);
+                        else
+                        {
+                            // send to lifestone, or fallback location
+                            var fixLoc = session.Player.Sanctuary ?? new Position(0xA9B40019, 84, 7.1f, 94, 0, 0, -0.0784591f, 0.996917f);
 
-                        log.LogError($"DDD_RequestDataMessage received for {session.Player.Name}, relocating to {fixLoc.ToLOCString()}");
-                        if (session != null && session.Player != null)
+                            log.LogError($"DDD_RequestDataMessage received for {session.Player.Name}, relocating to {fixLoc.ToLOCString()}");
                             WorldManager.ThreadSafeTeleport(session.Player, fixLoc);
+                        }
                     }
                 }
 

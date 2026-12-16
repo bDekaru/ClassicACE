@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using System.Net;
 using System.IO;
@@ -48,45 +49,48 @@ namespace ACE.Server.Network
                 return null;
             }
 
-            var url = $"https://proxycheck.io/v2/{ip}?vpn=1&asn=1";
-            if (!string.IsNullOrWhiteSpace(ApiKey))
-                url += "&key=" + ApiKey;
-            var task = HttpClient.GetStringAsync(url);
-            if (!(await Task.WhenAny(task, Task.Delay(3000)) == task))
+            try
             {
-                log.LogWarning($"VPNDetection.CheckVPN task timed out for ip = {ip}");
-                return null; //timed out
-            }
-            var data = task.Result;
-            var options = new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true,
-            };
+                var url = $"https://proxycheck.io/v2/{ip}?vpn=1&asn=1";
+                if (!string.IsNullOrWhiteSpace(ApiKey))
+                    url += "&key=" + ApiKey;
+                var task = HttpClient.GetStringAsync(url);
+                if (await Task.WhenAny(task, Task.Delay(3000)) != task)
+                {
+                    log.LogWarning($"VPNDetection.CheckVPN task timed out for ip = {ip}");
+                    return null;
+                }
+                var data = await task;
+                var root = Newtonsoft.Json.Linq.JObject.Parse(data);
+                if (root[ip] is not Newtonsoft.Json.Linq.JObject d)
+                    return null;
 
-            var d1 = Newtonsoft.Json.JsonConvert.DeserializeObject<dynamic>(data);
-            var d = d1[ip];
-            var ispinfo = new ISPInfo()
-            {
-                ASN = d["asn"],
-                Provider = d["provider"],
-                City = d["city"],
-                Continent = d["continent"],
-                Country = d["country"],
-                IsoCode = d["isocode"],
-                Latitude = d["latitude"],
-                Longitude = d["longitude"],
-                Proxy = d["proxy"],
-                Region = d["region"],
-                RegionCode = d["regioncode"],
-                Type = d["type"]
-            };
+                var ispinfo = new ISPInfo()
+                {
+                    ASN = (string)d["asn"],
+                    Provider = (string)d["provider"],
+                    City = (string)d["city"],
+                    Continent = (string)d["continent"],
+                    Country = (string)d["country"],
+                    IsoCode = (string)d["isocode"],
+                    Latitude = float.TryParse((string)d["latitude"], NumberStyles.Float, CultureInfo.InvariantCulture, out var lat) ? lat : 0f,
+                    Longitude = float.TryParse((string)d["longitude"], NumberStyles.Float, CultureInfo.InvariantCulture, out var lon) ? lon : 0f,
+                    Proxy = (string)d["proxy"],
+                    Region = (string)d["region"],
+                    RegionCode = (string)d["regioncode"],
+                    Type = (string)d["type"]
+                };
 
-            if(!string.IsNullOrEmpty(ispinfo.Proxy) && ispinfo.Proxy.ToLower().Equals("yes"))
-            {
-                log.LogDebug($"VPN detected for ip = {ip} with ISPInfo = {ispinfo.ToString()}");
+                if (!string.IsNullOrEmpty(ispinfo.Proxy) && ispinfo.Proxy.Equals("yes", StringComparison.OrdinalIgnoreCase))
+                    log.LogDebug($"VPN detected for ip = {ip} with ISPInfo = {ispinfo}");
+
+                return ispinfo;
             }
-            //Console.WriteLine($"VPNDetection.CheckVPN returning ISPInfo = {ispinfo.ToString()}");
-            return ispinfo;
+            catch (Exception ex)
+            {
+                log.LogWarning($"VPNDetection.CheckVPN failed for ip = {ip}: {ex.Message}");
+                return null;
+            }
         }
     }
 }

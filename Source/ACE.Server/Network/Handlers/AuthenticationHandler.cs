@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -30,33 +31,9 @@ namespace ACE.Server.Network.Handlers
         private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
         private static readonly ILogger packetLog = LogManager.GetLogger("Packets");
         
-        private static List<string> _vpnBlockedIPs = null;
-        public static List<string> VpnBlockedIPs
-        {
-            get
-            {
-                if (_vpnBlockedIPs == null)
-                {
-                    _vpnBlockedIPs = new List<string>();
-                }
+        public static ConcurrentDictionary<string, byte> VpnBlockedIPs { get; } = new ConcurrentDictionary<string, byte>();
 
-                return _vpnBlockedIPs;
-            }
-        }
-
-        private static List<string> _vpnApprovedIPs = null;
-        public static List<string> VpnApprovedIPs
-        {
-            get
-            {
-                if (_vpnApprovedIPs == null)
-                {
-                    _vpnApprovedIPs = new List<string>();
-                }
-
-                return _vpnApprovedIPs;
-            }
-        }
+        public static ConcurrentDictionary<string, byte> VpnApprovedIPs { get; } = new ConcurrentDictionary<string, byte>();
 
         public static void HandleLoginRequest(ClientPacket packet, Session session)
         {
@@ -226,11 +203,11 @@ namespace ACE.Server.Network.Handlers
 
                 //Disallow VPN connections
                 bool isAccountVpnWhitelisted = false;
-                var whitelist = PropertyManager.GetString("vpn_account_whitelist").Item.Split(",");
-                if(whitelist != null && whitelist.Length > 0)
+                var whitelistRaw = PropertyManager.GetString("vpn_account_whitelist").Item;
+                if (!string.IsNullOrWhiteSpace(whitelistRaw))
                 {
-                    var match = whitelist.FirstOrDefault(account.AccountName);
-                    if (match != null)
+                    var whitelist = whitelistRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    if (whitelist.Any(w => w.Equals(account.AccountName, StringComparison.OrdinalIgnoreCase)))
                         isAccountVpnWhitelisted = true;
                 }
 
@@ -240,30 +217,31 @@ namespace ACE.Server.Network.Handlers
                     {
                         var currIp = session.EndPointC2S.Address.ToString();
                         bool isVpn = false;
-                        if (!VpnApprovedIPs.Contains(currIp))
+                        if (!VpnApprovedIPs.ContainsKey(currIp))
                         {
-                            if (VpnBlockedIPs.Contains(currIp))
+                            if (VpnBlockedIPs.ContainsKey(currIp))
                             {
                                 isVpn = true;
                             }
                             else
                             {
                                 //The IP isn't on the block list or on the cleared list, so check against API to see if its a VPN
-                                isVpn = CheckForVpn(currIp);
-                                if (isVpn)
+                                var vpnResult = CheckForVpn(currIp);
+                                if (vpnResult == true)
                                 {
-                                    VpnBlockedIPs.Add(currIp);
+                                    isVpn = true;
+                                    VpnBlockedIPs.TryAdd(currIp, 0);
                                 }
-                                else
+                                else if (vpnResult == false)
                                 {
-                                    VpnApprovedIPs.Add(currIp);
+                                    VpnApprovedIPs.TryAdd(currIp, 0);
                                 }
                             }
                         }
 
                         if (isVpn)
                         {
-                            log.LogInformation($"Blocked login attempt for account {session.Account} from IP {currIp} due to VPN detection");
+                            log.LogInformation($"Blocked login attempt for account {account.AccountName} from IP {currIp} due to VPN detection");
                             string bootMsg = " Connections from VPN / proxy disallowed by server policy";
                             session.Terminate(SessionTerminationReason.AccountBooted, new GameMessageBootAccount(bootMsg), null, bootMsg);
                             return;
@@ -271,7 +249,7 @@ namespace ACE.Server.Network.Handlers
                     }
                     catch (Exception ex)
                     {
-                        log.LogError($"Exception during VPN detection check for account = {session.Account}.  Ex: {ex}");
+                        log.LogError($"Exception during VPN detection check for account = {account.AccountName}.  Ex: {ex}");
                     }
                 }
 
@@ -367,36 +345,33 @@ namespace ACE.Server.Network.Handlers
             session.Network.EnqueueSend(dddInterrogation);
         }
 
-        private static bool CheckForVpn(string ip)
+        private static bool? CheckForVpn(string ip)
         {
-            if(ip.Equals("127.0.0.1"))
-            {
+            if (ip.Equals("127.0.0.1"))
                 return false;
-            }
-
-            bool isVpn = false;
-            //Console.WriteLine("In AuthenticationHandler.CheckForVpn");            
 
             try
             {
-                var task = VPNDetection.CheckVPN(ip.ToString());
+                var task = VPNDetection.CheckVPN(ip);
                 task.Wait();
                 var ispInfo = task.Result;
+                if (ispInfo == null)
+                    return null;
 
-                if (ispInfo != null && !String.IsNullOrEmpty(ispInfo.Proxy) && ispInfo.Proxy.Equals("yes"))
+                if (!string.IsNullOrEmpty(ispInfo.Proxy) && ispInfo.Proxy.Equals("yes", StringComparison.OrdinalIgnoreCase))
                 {
-                    Console.WriteLine($"ISPInfo = {(ispInfo == null ? "NULL" : ispInfo.ToString())}");
-                    log.LogWarning($"VPN detected with ISPInfo = {ispInfo.ToString()}");
-                    isVpn = true;
+                    Console.WriteLine($"ISPInfo = {ispInfo}");
+                    log.LogWarning($"VPN detected with ISPInfo = {ispInfo}");
+                    return true;
                 }
+
+                return false;
             }
             catch (Exception ex)
             {
                 log.LogError($"Exception in AuthenticationHandler.CheckForVPN. Ex: {ex}");
+                return null;
             }
-
-            //Console.WriteLine($"AuthenticationHandler.CheckForVpn returning isVpn = {isVpn}");
-            return isVpn;
         }
 
         public static void ClearVpnBlockedIPs()
@@ -406,10 +381,7 @@ namespace ACE.Server.Network.Handlers
 
         public static void RemoveIpFromVpnBlockList(string ip)
         {
-            if(VpnBlockedIPs.Contains(ip))
-            {
-                VpnBlockedIPs.Remove(ip);
-            }
+            VpnBlockedIPs.TryRemove(ip, out _);
         }
     }
 }
