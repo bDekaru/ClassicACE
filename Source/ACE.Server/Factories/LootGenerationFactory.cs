@@ -750,11 +750,15 @@ namespace ACE.Server.Factories
             wo.Tier = treasureDeath.Tier;
 
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && wo.MaxStackSize > 1)
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && treasureRoll.ItemType == TreasureItemType.SpecialItem_Unmutated)
             {
-                if (treasureRoll.ItemType == TreasureItemType.SpecialItem_Unmutated)
-                    wo.SetStackSize(SpecialItemsWcids.GetAmount(wo.WeenieClassId));
-                else if (treasureRoll.WeaponType == TreasureWeaponType.Thrown)
+                var amount = SpecialItemsWcids.GetAmount(wo.WeenieClassId);
+                if (amount > 1)
+                    wo.SetStackSize(amount);
+            }
+            else if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && wo.MaxStackSize > 1)
+            {
+                if (treasureRoll.WeaponType == TreasureWeaponType.Thrown)
                     wo.SetStackSize(Math.Min(30, (int)(wo.MaxStackSize ?? 1)));
                 else if (treasureRoll.ItemType == TreasureItemType.Consumable)
                     wo.SetStackSize(Math.Min(3, (int)(wo.MaxStackSize ?? 1)));

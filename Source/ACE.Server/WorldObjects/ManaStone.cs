@@ -82,7 +82,7 @@ namespace ACE.Server.WorldObjects
                 target = invTarget;
             }
 
-            if (!ItemCurMana.HasValue)
+            if (!ItemCurMana.HasValue || ItemCurMana.Value <= 0)
             {
                 if (target == player)
                     useResult = WeenieError.ActionCancelled;
@@ -180,14 +180,7 @@ namespace ACE.Server.WorldObjects
                         var msg = $"The Mana Stone gives {itemsGivenMana.Values.Sum():N0} points of mana to the following items: {itemsGivenMana.Select(c => c.Key.NameWithMaterial).Aggregate((a, b) => a + ", " + b)}.{additionalManaText}";
                         player.Session.Network.EnqueueSend(new GameMessageSystemChat(msg, ChatMessageType.Broadcast));
 
-                        if (!DoDestroyDiceRoll(player) && !UnlimitedUse)
-                        {
-                            ItemCurMana = null;
-                            SetUiEffect(player, ACE.Entity.Enum.UiEffects.Undef);
-                        }
-
-                        if (UnlimitedUse && ItemMaxMana.HasValue)
-                            ItemCurMana = ItemMaxMana;
+                        FinishManaTransfer(player);
 
                         foreach (var item in itemsGivenMana)
                         {
@@ -263,14 +256,7 @@ namespace ACE.Server.WorldObjects
                             var msg = $"The Mana Stone gives {itemsGivenMana.Values.Sum():N0} points of mana to the following items: {itemsGivenMana.Select(c => c.Key.NameWithMaterial).Aggregate((a, b) => a + ", " + b)}.{additionalManaText}";
                             player.Session.Network.EnqueueSend(new GameMessageSystemChat(msg, ChatMessageType.Broadcast));
 
-                            if (!DoDestroyDiceRoll(player) && !UnlimitedUse)
-                            {
-                                ItemCurMana = null;
-                                SetUiEffect(player, ACE.Entity.Enum.UiEffects.Undef);
-                            }
-
-                            if (UnlimitedUse && ItemMaxMana.HasValue)
-                                ItemCurMana = ItemMaxMana;
+                            FinishManaTransfer(player);
                         }
                     }
                 }
@@ -290,22 +276,24 @@ namespace ACE.Server.WorldObjects
 
                         var targetManaNeeded = target.ItemMaxMana.Value - targetItemCurMana;
                         var manaToPour = Math.Min(targetManaNeeded, ItemCurMana.Value);
+                        var stoneManaUsed = manaToPour;
 
                         if (player.LumAugItemManaGain != 0)
                         {
                             manaToPour = (int)Math.Round(manaToPour * Creature.GetPositiveRatingMod(player.LumAugItemManaGain * 5));
-                            manaToPour = Math.Min(targetManaNeeded, manaToPour);
+                            if (manaToPour > targetManaNeeded)
+                            {
+                                stoneManaUsed = Math.Max(0, stoneManaUsed - (manaToPour - targetManaNeeded));
+                                manaToPour = targetManaNeeded;
+                            }
                         }
 
+                        ItemCurMana -= stoneManaUsed;
                         target.ItemCurMana = targetItemCurMana + manaToPour;
                         var msg = $"The Mana Stone gives {manaToPour:N0} points of mana to the {target.NameWithMaterial}.";
                         player.Session.Network.EnqueueSend(new GameMessageSystemChat(msg, ChatMessageType.Broadcast));
 
-                        if (!DoDestroyDiceRoll(player) && !UnlimitedUse)
-                        {
-                            ItemCurMana = null;
-                            SetUiEffect(player, ACE.Entity.Enum.UiEffects.Undef);
-                        }
+                        FinishManaTransfer(player);
 
                         // For items that were out of mana this forces the item to recheck it's activation requirements in the next Player.ManaConsumersTick().
                         if (!target.IsAffecting)
@@ -319,6 +307,23 @@ namespace ACE.Server.WorldObjects
             }
 
             player.Session.Network.EnqueueSend(new GameEventUseDone(player.Session, useResult));
+        }
+
+        private void FinishManaTransfer(Player player)
+        {
+            if (!DoDestroyDiceRoll(player) && !UnlimitedUse)
+            {
+                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && (ItemCurMana ?? 0) > 0)
+                    player.Session.Network.EnqueueSend(new GameMessageSystemChat($"The {NameWithMaterial} has {ItemCurMana:N0} points of mana remaining.", ChatMessageType.Broadcast));
+                else
+                {
+                    ItemCurMana = null;
+                    SetUiEffect(player, ACE.Entity.Enum.UiEffects.Undef);
+                }
+            }
+
+            if (UnlimitedUse && ItemMaxMana.HasValue)
+                ItemCurMana = ItemMaxMana;
         }
 
         private bool DoDestroyDiceRoll(Player player)

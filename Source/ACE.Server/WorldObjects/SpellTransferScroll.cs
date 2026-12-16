@@ -120,8 +120,8 @@ namespace ACE.Server.WorldObjects
                         player.SendUseDoneEvent();
                         return;
                     case InjectSpellResult.TargetCannotContainMoreSpells:
-                        if(data.Target.MaxExtraSpellsCount == 0)
-                            player.Session.Network.EnqueueSend(new GameMessageSystemChat($"The {data.Target.NameWithMaterial} cannot receive spell tranfers.", ChatMessageType.Craft));
+                        if (data.Target.MaxExtraSpellsCount == 0)
+                            player.Session.Network.EnqueueSend(new GameMessageSystemChat($"The {data.Target.NameWithMaterial} cannot receive spell transfers.", ChatMessageType.Craft));
                         else
                             player.Session.Network.EnqueueSend(new GameMessageSystemChat($"The {data.Target.NameWithMaterial} cannot contain any more spells.", ChatMessageType.Craft));
                         player.SendUseDoneEvent();
@@ -279,38 +279,39 @@ namespace ACE.Server.WorldObjects
                         return;
                     }
 
-                    var spellName = "a spell";
                     var spellToExtractRoll = ThreadSafeRandom.Next(0, spellCount - 1);
                     var spellToExtractId = spells[spellToExtractRoll];
 
-                    if (player.TryConsumeFromInventoryWithNetworking(source, 1)) // Consume the scroll
+                    var spell = new Spell(spellToExtractId);
+                    var spellName = spell.Name;
+
+                    var newScroll = WorldObjectFactory.CreateNewWorldObject(50130); // Spell Transfer Scroll
+                    newScroll.SpellDID = (uint)spellToExtractId;
+                    newScroll.Name += spellName;
+
+                    var spellScrollBlankWeenie = DatabaseManager.World.GetScrollWeenie((uint)spellToExtractId);
+                    if (spellScrollBlankWeenie != null)
                     {
-                        Spell spell = new Spell(spellToExtractId);
-                        spellName = spell.Name;
-
-                        var newScroll = WorldObjectFactory.CreateNewWorldObject(50130); // Spell Transfer Scroll
-                        newScroll.SpellDID = (uint)spellToExtractId;
-                        newScroll.Name += spellName;
-
-                        var spellScrollBlankWeenie =  DatabaseManager.World.GetScrollWeenie((uint)spellToExtractId);
-                        if (spellScrollBlankWeenie != null)
+                        Database.Models.World.Weenie spellScrollWeenie = DatabaseManager.World.GetWeenie(spellScrollBlankWeenie.WeenieClassId);
+                        if (spellScrollWeenie != null)
                         {
-                            Database.Models.World.Weenie spellScrollWeenie = DatabaseManager.World.GetWeenie(spellScrollBlankWeenie.WeenieClassId);
-                            if (spellScrollWeenie != null)
-                            {
-                                var scrollIconId = spellScrollWeenie.GetProperty(ACE.Entity.Enum.Properties.PropertyDataId.Icon);
-                                if (scrollIconId.HasValue && scrollIconId != 0)
-                                    newScroll.IconId = scrollIconId.Value;
-                            }
+                            var scrollIconId = spellScrollWeenie.GetProperty(ACE.Entity.Enum.Properties.PropertyDataId.Icon);
+                            if (scrollIconId.HasValue && scrollIconId != 0)
+                                newScroll.IconId = scrollIconId.Value;
                         }
-
-                        if (player.TryCreateInInventoryWithNetworking(newScroll)) // Create the transfer scroll
-                            player.TryConsumeFromInventoryWithNetworking(target); // Destroy the item
-                        else
-                            newScroll.Destroy(); // Clean up on creation failure
                     }
 
-                    BroadcastSpellExtraction(player, spellName, target);
+                    if (player.TryCreateInInventoryWithNetworking(newScroll))
+                    {
+                        player.TryConsumeFromInventoryWithNetworking(source, 1);
+                        player.TryConsumeFromInventoryWithNetworking(target);
+                        BroadcastSpellExtraction(player, spellName, target);
+                    }
+                    else
+                    {
+                        newScroll.Destroy();
+                        player.Session.Network.EnqueueSend(new GameMessageSystemChat("You do not have enough inventory space to extract that spell.", ChatMessageType.Craft));
+                    }
                 });
 
                 player.EnqueueMotion(actionChain, MotionCommand.Ready);
@@ -449,12 +450,13 @@ namespace ACE.Server.WorldObjects
             data.SpellToAdd = new Spell(spellToAddId);
 
             data.IsGem = false;
-            if (data.SpellToAdd.School == MagicSchool.ItemEnchantment && data.Target.ResistMagic >= 9999)
+            if (data.SpellToAdd.MetaSpellType != SpellType.Enchantment || data.SpellToAdd.IsHarmful)
             {
                 data.Result = InjectSpellResult.TargetCannotContainSpell;
                 return data;
             }
-            else if (data.Target.ItemType == ItemType.Gem)
+
+            if (data.Target.ItemType == ItemType.Gem)
             {
                 data.IsGem = true;
                 if (data.SpellToAdd.IsCantrip || data.SpellToAdd.School == MagicSchool.ItemEnchantment)
@@ -463,23 +465,13 @@ namespace ACE.Server.WorldObjects
                     return data;
                 }
             }
-            else if (data.SpellToAdd.MetaSpellType != SpellType.Enchantment || data.SpellToAdd.IsHarmful)
+            else if (data.SpellToAdd.School == MagicSchool.ItemEnchantment)
             {
-                data.Result = InjectSpellResult.TargetCannotContainSpell;
-                return data;
-            }
-            else if (data.Target.ItemType == ItemType.MeleeWeapon || data.Target.ItemType == ItemType.MissileWeapon || data.Target.ItemType == ItemType.Caster)
-            {
-                if (data.SpellToAdd.IsImpenBaneType)
+                if (data.Target.ResistMagic >= 9999 || !CanItemContainItemEnchantment(data.Target, data.SpellToAdd))
                 {
                     data.Result = InjectSpellResult.TargetCannotContainSpell;
                     return data;
                 }
-            }
-            else if (data.SpellToAdd.IsWeaponTargetType)
-            {
-                data.Result = InjectSpellResult.TargetCannotContainSpell;
-                return data;
             }
 
             var spellsOnItem = data.Target.Biota.GetKnownSpellsIds(data.Target.BiotaDatabaseLock).Select(i => (SpellId)i).ToList();
@@ -608,7 +600,9 @@ namespace ACE.Server.WorldObjects
 
             var newMaxBaseMana = LootGenerationFactory.GetMaxBaseMana(data.Target);
             var newManaRate = LootGenerationFactory.CalculateManaRate(newMaxBaseMana);
-            var newMaxMana = (int)data.SpellToAdd.BaseMana * 15;
+            var workmanshipMod = WorkmanshipChance.GetModifier((data.Target.ItemWorkmanship ?? data.Target.TinkerWorkmanshipOverride ?? 1) - 1);
+            var manaMultiplier = data.Target.ItemType == ItemType.Jewelry ? 16 : 10;
+            var newMaxMana = (int)Math.Ceiling(data.SpellToAdd.BaseMana * workmanshipMod * manaMultiplier);
 
             if (data.Target.TinkerLog != null)
             {
@@ -662,8 +656,10 @@ namespace ACE.Server.WorldObjects
                 {
                     data.Target.ItemMaxMana = newMaxMana;
                     data.Target.ItemCurMana = Math.Clamp(data.Target.ItemCurMana ?? 0, 0, data.Target.ItemMaxMana ?? 0);
+                }
+
+                if (!data.Target.ManaRate.HasValue || newManaRate < data.Target.ManaRate.Value)
                     data.Target.ManaRate = newManaRate;
-                }                    
 
                 data.Target.LongDesc = LootGenerationFactory.GetLongDesc(data.Target);
             }
@@ -679,6 +675,23 @@ namespace ACE.Server.WorldObjects
 
             data.Result = InjectSpellResult.Success;
             return data;
+        }
+
+        public static bool CanItemContainItemEnchantment(WorldObject target, Spell spell)
+        {
+            if ((spell.NonComponentTargetType & target.ItemType) == 0)
+                return false;
+
+            if (spell.Category == SpellCategory.BlockModRaising || spell.Category == SpellCategory.ExtraBlockModRaising)
+                return target.IsShield;
+
+            if (spell.Category == SpellCategory.ExtraManaConversionBonus)
+                return target.ItemType == ItemType.Caster;
+
+            if (spell.NonComponentTargetType == (ItemType.Armor | ItemType.Clothing))
+                return target.HasArmorLevel();
+
+            return true;
         }
 
         private static void HandleExtraSpellList(WorldObject target, SpellId newSpellId, SpellId replacementForSpellId = 0)

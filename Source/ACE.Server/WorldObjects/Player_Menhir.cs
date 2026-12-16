@@ -24,7 +24,24 @@ namespace ACE.Server.WorldObjects
         private static readonly int[] MenhirManaCaps = { 250, 600, 1200, 2500, 6000, 15000 };
 
         private const int MenhirTicksPerCap = 20;
-        private const double MenhirStoneBenchmarkEfficiency = 3.0; // Major Mana Stone fills up to the full tier cap
+
+        public static int GetMenhirStoneCap(int tier, double efficiency)
+        {
+            if (tier < 1 || tier > MenhirManaCaps.Length || efficiency <= 0)
+                return 0;
+
+            var stoneCap = efficiency switch
+            {
+                <= 0.15 => 150,
+                <= 0.40 => 400,
+                <= 0.90 => 1000,
+                <= 1.60 => 2500,
+                <= 2.50 => 6000,
+                _ => 15000
+            };
+
+            return Math.Min(MenhirManaCaps[tier - 1], stoneCap);
+        }
 
         public void RechargeAtMenhirRing(Hotspot manaField)
         {
@@ -47,12 +64,12 @@ namespace ACE.Server.WorldObjects
             foreach (var manaStone in manaStones)
             {
                 // a ManaStone with a max mana is a single use Mana Charge
-                if (manaStone.ItemMaxMana != null)
+                if (manaStone.ItemMaxMana != null || manaStone.UnlimitedUse)
                     continue;
 
                 var efficiency = manaStone.GetProperty(PropertyFloat.ItemEfficiency) ?? 0;
                 var currentMana = manaStone.ItemCurMana ?? 0;
-                var missingMana = (int)Math.Round(Math.Min(tierCap, tierCap * efficiency / MenhirStoneBenchmarkEfficiency)) - currentMana;
+                var missingMana = GetMenhirStoneCap(tier, efficiency) - currentMana;
                 if (missingMana <= 0)
                     continue;
 
