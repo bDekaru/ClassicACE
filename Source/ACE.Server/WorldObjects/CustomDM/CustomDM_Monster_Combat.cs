@@ -146,7 +146,7 @@ namespace ACE.Server.WorldObjects
 
                     EnqueueMotion_Force(innerChain, MotionStance.NonCombat, MotionCommand.Ready, (MotionCommand)CurrentMotionState.Stance);
 
-                    innerChain.AddAction(this, () =>
+                    AddSwitchAction(innerChain, CustomDM_EndSwitchWeapons, () =>
                     {
                         if (IsDead)
                         {

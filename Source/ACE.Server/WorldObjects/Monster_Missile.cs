@@ -372,7 +372,7 @@ namespace ACE.Server.WorldObjects
 
                     EnqueueMotion_Force(innerChain, MotionStance.NonCombat, MotionCommand.Ready, (MotionCommand)CurrentMotionState.Stance);
 
-                    innerChain.AddAction(this, () =>
+                    AddSwitchAction(innerChain, EndSwitchWeapons, () =>
                     {
                         if (IsDead)
                         {
@@ -424,6 +424,26 @@ namespace ACE.Server.WorldObjects
                 }
             });
             actionChain.EnqueueChain();
+        }
+
+        /// <summary>
+        /// Queues the delayed part of a weapon switch: nothing above the action queue catches, and the switch has to end either way
+        /// </summary>
+        private void AddSwitchAction(ActionChain chain, Action endSwitch, Action action)
+        {
+            chain.AddAction(this, () =>
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception e)
+                {
+                    log.LogError($"[Monster_Missile] 0x{Guid.Full:X8} {Name}: failed to finish a weapon switch: {e}");
+
+                    endSwitch();
+                }
+            });
         }
 
         private void SwitchToMissileAttack()
@@ -490,7 +510,7 @@ namespace ACE.Server.WorldObjects
 
                     EnqueueMotion_Force(innerChain, MotionStance.NonCombat, MotionCommand.Ready, (MotionCommand)CurrentMotionState.Stance);
 
-                    innerChain.AddAction(this, () =>
+                    AddSwitchAction(innerChain, EndSwitchWeapons, () =>
                     {
                         if (IsDead)
                         {
