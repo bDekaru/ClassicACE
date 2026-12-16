@@ -429,17 +429,17 @@ namespace ACE.Server.WorldObjects
             if (isPvP && critRate > defaultMagicCritFrequency)
             {
                 // Biting Strike
-                critRate *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_crit_chance", "", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
+                critRate *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_crit_chance", "pvp_dmg_mod_high_crit_chance", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
                 switch (skill.Skill)
                 {
                     case Skill.WarMagic:
-                        critRate *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_war_crit_chance", "", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
+                        critRate *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_war_crit_chance", "pvp_dmg_mod_high_war_crit_chance", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
                         break;
                     case Skill.LifeMagic:
-                        critRate *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_life_crit_chance", "", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
+                        critRate *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_life_crit_chance", "pvp_dmg_mod_high_life_crit_chance", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
                         break;
                     case Skill.VoidMagic:
-                        critRate *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_void_crit_chance", "", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
+                        critRate *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_void_crit_chance", "pvp_dmg_mod_high_void_crit_chance", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
                         break;
                 }
             }

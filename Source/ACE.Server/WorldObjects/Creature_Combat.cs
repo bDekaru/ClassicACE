@@ -1035,7 +1035,7 @@ namespace ACE.Server.WorldObjects
             effectiveLevel *= shieldArmorLevelMod;
 
             if (isPvP)
-                effectiveLevel *= (float)PropertyManager.GetInterpolatedDouble(attacker.Level ?? 1, "pvp_dmg_mod_low_shield_level", "pvp_dmg_mod_high_shield_level", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
+                effectiveLevel *= (float)PropertyManager.GetInterpolatedDouble(Level ?? 1, "pvp_dmg_mod_low_shield_level", "pvp_dmg_mod_high_shield_level", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
 
             // SL is multiplied by existing AL
             var shieldMod = SkillFormula.CalcArmorMod(effectiveLevel);

@@ -552,6 +552,9 @@ namespace ACE.Server.Entity
             // calculate final output damage
             Damage = damageBeforeShieldMod * ShieldMod;
 
+            if (ShieldMod != 1.0f && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                DamageBlocked = damageBeforeShieldMod - Damage;
+
             if (playerDefender != null)
                 Damage *= playerDefender.GetTechniqueIncomingDamageMod(attacker);
 
@@ -701,8 +704,6 @@ namespace ACE.Server.Entity
             }
 
             DamageMitigated = DamageBeforeMitigation - Damage;
-            if (ShieldMod != 1.0f && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-                DamageBlocked = damageBeforeShieldMod - Damage;
 
             var ablativeArmor = defender.EnchantmentManager.GetAblativeArmor();
             if (ablativeArmor != null)
