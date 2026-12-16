@@ -150,10 +150,12 @@ namespace ACE.DatBuilder
 
                     foreach (var step in recipe.RecordSteps)
                     {
-                        var context = new DatRecordContext(writer, sourceDats, step);
-                        step.Run(context);
-                        result.RecordLog.Add($"  record step '{step.Name}' ({step.Date})");
-                        result.RecordLog.AddRange(context.Log.Select(l => "    " + l));
+                        using (var context = new DatRecordContext(writer, sourceDats, step))
+                        {
+                            step.Run(context);
+                            result.RecordLog.Add($"  record step '{step.Name}' ({step.Date})");
+                            result.RecordLog.AddRange(context.Log.Select(l => "    " + l));
+                        }
                     }
 
                     if (recipe.TablesDate != null && tables != null)

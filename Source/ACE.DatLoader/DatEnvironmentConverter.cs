@@ -124,10 +124,10 @@ namespace ACE.DatLoader
                 }
                 else
                 {
-                    _out.WriteByte((byte)(0xC0 | (v >> 24)));
+                    _out.WriteByte((byte)(0xC0 | ((v >> 24) & 0x3F)));
                     _out.WriteByte((byte)(v >> 16));
-                    _out.WriteByte((byte)(v >> 8));
                     _out.WriteByte((byte)v);
+                    _out.WriteByte((byte)(v >> 8));
                 }
 
                 return v;

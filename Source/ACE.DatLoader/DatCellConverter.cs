@@ -211,7 +211,7 @@ namespace ACE.DatLoader
             };
         }
 
-        private class PortalChecker
+        private class PortalChecker : IDisposable
         {
             private readonly DatDatabase portal;
             private readonly Dictionary<uint, ACE.DatLoader.FileTypes.Environment> environments = new Dictionary<uint, ACE.DatLoader.FileTypes.Environment>();
@@ -220,6 +220,8 @@ namespace ACE.DatLoader
             {
                 portal = new DatDatabase(portalDat, true);
             }
+
+            public void Dispose() => portal.Dispose();
 
             /// <summary>The cell structure's portal polygon ids in the target portal dat, or null when the environment or structure is not there.</summary>
             private List<ushort> PortalPolygons(uint environmentId, ushort structure)
@@ -339,49 +341,50 @@ namespace ACE.DatLoader
 
         private static void ConvertRecords(string retailCellDat, IReadOnlyDictionary<ushort, ushort> surfaceMap, string portalDat, DatCellConversionReport report, Action<uint, byte[]> emit)
         {
-            var checker = portalDat == null ? null : new PortalChecker(portalDat);
-            var source = new DatDatabase(retailCellDat, true);
-
-            foreach (var id in source.AllFiles.Keys.OrderBy(k => k))
+            using (var checker = portalDat == null ? null : new PortalChecker(portalDat))
+            using (var source = new DatDatabase(retailCellDat, true))
             {
-                var low = id & 0xFFFF;
-                var data = source.GetReaderForFile(id).Buffer;
+                foreach (var id in source.AllFiles.Keys.OrderBy(k => k))
+                {
+                    var low = id & 0xFFFF;
+                    var data = source.GetReaderForFile(id).Buffer;
 
-                if (data == null || data.Length == 0)
-                {
-                    report.Skipped.Add($"{id:X8}: empty record");
-                    continue;
-                }
-
-                if (low == 0xFFFF)
-                {
-                    emit(id, data);
-                    report.LandBlocks++;
-                }
-                else if (low == 0xFFFE)
-                {
-                    emit(id, data);
-                    report.LandBlockInfos++;
-                }
-                else if (low >= 0x100 && (id >> 16) != 0xFFFF)
-                {
-                    try
+                    if (data == null || data.Length == 0)
                     {
-                        var converted = ConvertEnvCell(id, data, surfaceMap, s => report.UnmappedSurfaces[s] = report.UnmappedSurfaces.TryGetValue(s, out var n) ? n + 1 : 1);
-
-                        if (checker != null)
-                            CheckPortals(id, converted, checker, report);
-
-                        emit(id, converted);
-                        report.EnvCells++;
+                        report.Skipped.Add($"{id:X8}: empty record");
+                        continue;
                     }
-                    catch (InvalidDataException ex)
+
+                    if (low == 0xFFFF)
                     {
-                        report.BadCells.Add($"{id:X8}: {ex.Message}");
+                        emit(id, data);
+                        report.LandBlocks++;
                     }
+                    else if (low == 0xFFFE)
+                    {
+                        emit(id, data);
+                        report.LandBlockInfos++;
+                    }
+                    else if (low >= 0x100 && (id >> 16) != 0xFFFF)
+                    {
+                        try
+                        {
+                            var converted = ConvertEnvCell(id, data, surfaceMap, s => report.UnmappedSurfaces[s] = report.UnmappedSurfaces.TryGetValue(s, out var n) ? n + 1 : 1);
+
+                            if (checker != null)
+                                CheckPortals(id, converted, checker, report);
+
+                            emit(id, converted);
+                            report.EnvCells++;
+                        }
+                        catch (InvalidDataException ex)
+                        {
+                            report.BadCells.Add($"{id:X8}: {ex.Message}");
+                        }
+                    }
+                    else
+                        report.Skipped.Add($"{id:X8}: not a landblock, landblock info or cell id");
                 }
-                else
-                    report.Skipped.Add($"{id:X8}: not a landblock, landblock info or cell id");
             }
         }
     }

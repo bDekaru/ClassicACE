@@ -29,7 +29,7 @@ namespace ACE.DatBuilder
     }
 
     /// <summary>What a record step can read and write: the dat being built, the source dats folder, and the data files of the recipes. Every record goes through a ClassicACE file type, never through hand-made byte handling.</summary>
-    public class DatRecordContext
+    public class DatRecordContext : IDisposable
     {
         private readonly Dictionary<string, DatDatabase> _sources = new Dictionary<string, DatDatabase>(StringComparer.OrdinalIgnoreCase);
 
@@ -50,6 +50,13 @@ namespace ACE.DatBuilder
             Writer = writer;
             SourceDats = sourceDats;
             Step = step;
+        }
+
+        public void Dispose()
+        {
+            foreach (var database in _sources.Values)
+                database.Dispose();
+            _sources.Clear();
         }
 
         /// <summary>The raw record of a source dat.</summary>

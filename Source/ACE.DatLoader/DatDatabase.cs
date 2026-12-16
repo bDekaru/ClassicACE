@@ -10,7 +10,7 @@ using ACE.DatLoader.FileTypes;
 
 namespace ACE.DatLoader
 {
-    public class DatDatabase
+    public class DatDatabase : IDisposable
     {
         private static readonly ILogger log = LogManager.GetLogger(typeof(DatDatabase));
 
@@ -24,7 +24,7 @@ namespace ACE.DatLoader
 
         public int Iteration { get { return GetTotalIterations(); } }
 
-        private FileStream stream { get; }
+        private FileStream stream;
 
         private static readonly object streamMutex = new object();
 
@@ -195,6 +195,18 @@ namespace ACE.DatLoader
             {
                 log.LogError("Unable to read iteration from {FilePath}", FilePath);
                 return 0;
+            }
+        }
+
+        public void Dispose()
+        {
+            if (stream != null)
+            {
+                lock (streamMutex)
+                {
+                    stream?.Dispose();
+                    stream = null;
+                }
             }
         }
     }

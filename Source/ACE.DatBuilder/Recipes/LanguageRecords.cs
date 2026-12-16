@@ -48,43 +48,15 @@ namespace ACE.DatBuilder
             return new[] { ChargenHeritageUi(date), ChargenText(date, CustomDMChargenTextFile), TextStringEdits(date, CustomDMTextStringsFile), OptionStringEdits(date), HungerTicks(date) }.Concat(TreasureMapTab.Steps(date)).ToArray();
         }
 
-        /// <summary>The bucket counts the client's hash tables are sized from; the size byte of a dat table is an index into this list.</summary>
-        private static readonly uint[] HashBucketCounts =
-        {
-            11, 23, 47, 89, 191, 383, 761, 1531, 3067, 6143, 12287, 24571, 49139, 98299, 196597, 393209, 786431, 1572859, 3145721, 6291449, 12582893, 25165811, 50331599
-        };
-
         /// <summary>A layout's elements or properties as the client's packed hash table needs them: it rejects the record when one is not in bucket order, like a string table.</summary>
         public static Dictionary<uint, T> InBucketOrder<T>(IEnumerable<T> entries, Func<T, uint> id, byte sizeByte)
         {
-            var buckets = HashBucketCounts[sizeByte];
+            var buckets = ACE.DatLoader.DatTables.HashBucketCounts[sizeByte];
             return entries.OrderBy(e => id(e) % buckets).ToDictionary(id);
         }
 
         /// <summary>The client adds the entries of a record to its hash table in file order and rejects the whole record when an entry's bucket is lower than the previous one's, so new entries go in at their bucket position, not at the end.</summary>
-        public static void InsertInBucketOrder(StringTable table, StringTableData entry)
-        {
-            if (table.Unknown >= HashBucketCounts.Length)
-                throw new InvalidDataException($"String table size byte {table.Unknown} is not a known bucket count index.");
-
-            var buckets = HashBucketCounts[table.Unknown];
-            var entries = table.StringTableData;
-
-            for (var i = 1; i < entries.Count; i++)
-                if (entries[i].Id % buckets < entries[i - 1].Id % buckets)
-                    throw new InvalidDataException($"String table {table.Id:X8} is not in bucket order at entry {i}.");
-
-            if (entries.Any(e => e.Id == entry.Id))
-                throw new InvalidDataException($"String {entry.Id:X8} already exists in {table.Id:X8}.");
-
-            var bucket = entry.Id % buckets;
-            var position = entries.Count;
-
-            while (position > 0 && entries[position - 1].Id % buckets > bucket)
-                position--;
-
-            entries.Insert(position, entry);
-        }
+        public static void InsertInBucketOrder(StringTable table, StringTableData entry) => ACE.DatLoader.DatTables.InsertInBucketOrder(table, entry);
 
         private static DatRecordStep ChargenHeritageUi(string date)
         {

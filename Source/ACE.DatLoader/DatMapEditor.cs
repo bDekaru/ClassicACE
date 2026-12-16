@@ -193,6 +193,9 @@ namespace ACE.DatLoader
 
         private void ReplaceLandblockInfo(uint landblockId, uint newLandblockId, DatCellStore from, bool objects, bool cells, bool createOnly)
         {
+            if (!objects && !cells)
+                return;
+
             var infoId = LandblockInfoId(landblockId);
             var newInfoId = LandblockInfoId(newLandblockId);
             var existsOnDestination = _store.TryGet(newInfoId, out var toData);
@@ -263,7 +266,7 @@ namespace ACE.DatLoader
 
                 var to = FileTypes.LandblockInfo.Parse(toData);
 
-                if (!objects)
+                if (cells)
                 {
                     to.NumCells = 0;
                     to.PackMask = 0;
@@ -274,7 +277,7 @@ namespace ACE.DatLoader
                     foreach (var id in _store.CellsOf(newLandblockId))
                         _store.Remove(id);
                 }
-                else if (!cells)
+                else if (objects)
                 {
                     to.Objects.Clear();
                     _store.Set(newInfoId, to.Pack());

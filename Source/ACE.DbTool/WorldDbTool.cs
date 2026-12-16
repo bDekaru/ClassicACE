@@ -421,9 +421,14 @@ namespace ACE.DbTool
                     sb.Append('\'');
                     break;
                 case byte[] bytes:
-                    sb.Append("0x");
-                    foreach (var b in bytes)
-                        sb.Append(b.ToString("X2", CultureInfo.InvariantCulture));
+                    if (bytes.Length == 0)
+                        sb.Append("X''");
+                    else
+                    {
+                        sb.Append("0x");
+                        foreach (var b in bytes)
+                            sb.Append(b.ToString("X2", CultureInfo.InvariantCulture));
+                    }
                     break;
                 case string s:
                     AppendEscapedString(sb, s);
