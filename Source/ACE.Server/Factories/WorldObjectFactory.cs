@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 
 using Microsoft.Extensions.Logging;
 
 using ACE.Common.Extensions;
 using ACE.Common.Logging;
 using ACE.Database;
+using ACE.Database.Models.Shard;
 using ACE.Entity;
 using ACE.Entity.Enum;
+using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
 using ACE.Server.Managers;
 using ACE.Server.WorldObjects;
@@ -338,14 +341,64 @@ namespace ACE.Server.Factories
 
             foreach (var group in orphanedPartialBiotas.GroupBy(b => b.WeenieClassId))
             {
-                if (group.Count() != 1)
+                // biotas kept from earlier loads don't make a newly orphaned one ambiguous
+                var matches = group.Where(b => b.GetProperty(PropertyFloat.OrphanedSinceTimestamp) == null).ToList();
+                if (matches.Count == 0)
+                    matches = group.ToList();
+
+                if (matches.Count != 1)
                     continue;
 
                 if (unmatchedInstancesByWcid.TryGetValue(group.Key, out var candidates) && candidates.Count == 1)
-                    rematchedByGuid[candidates[0].Guid] = group.First();
+                    rematchedByGuid[candidates[0].Guid] = matches[0];
             }
 
             return (rematchedByGuid, orphanedPartialBiotas);
+        }
+
+        // orphaned partial biotas are kept this long, in case the world database was wrong or only temporarily changed
+        private const double OrphanedBiotaRetentionSeconds = 30 * 24 * 60 * 60;
+
+        /// <summary>
+        /// Copies a partial biota, stamped with the time it was found orphaned, for saving.
+        /// </summary>
+        internal static ACE.Entity.Models.Biota StampOrphanedPartialBiota(Biota databaseBiota, double orphanedSince)
+        {
+            var biota = ACE.Database.Adapter.BiotaConverter.ConvertToEntityBiota(databaseBiota);
+
+            biota.PropertiesFloat ??= new Dictionary<PropertyFloat, double>();
+            biota.PropertiesFloat[PropertyFloat.OrphanedSinceTimestamp] = orphanedSince;
+
+            // a partial save only keeps the listed properties, so every one the biota has is listed
+            biota.PartialPersitanceFilter =
+            [
+                .. biota.PropertiesBool?.Keys.Select(k => new PartialPersistanceEntry(k)) ?? [],
+                .. biota.PropertiesDID?.Keys.Select(k => new PartialPersistanceEntry(k)) ?? [],
+                .. biota.PropertiesFloat.Keys.Select(k => new PartialPersistanceEntry(k)),
+                .. biota.PropertiesIID?.Keys.Select(k => new PartialPersistanceEntry(k)) ?? [],
+                .. biota.PropertiesInt?.Keys.Select(k => new PartialPersistanceEntry(k)) ?? [],
+                .. biota.PropertiesInt64?.Keys.Select(k => new PartialPersistanceEntry(k)) ?? [],
+                .. biota.PropertiesString?.Keys.Select(k => new PartialPersistanceEntry(k)) ?? [],
+            ];
+
+            return biota;
+        }
+
+        private static void QuarantinePartialBiota(Biota biota)
+        {
+            var now = Common.Time.GetUnixTime();
+            var orphanedSince = biota.GetProperty(PropertyFloat.OrphanedSinceTimestamp);
+
+            if (orphanedSince == null)
+            {
+                log.LogWarning("CreateNewWorldObjects: Keeping orphaned partial biota 0x{Guid:X8} (WCID {WeenieClassId}) - no unambiguous matching instance in landblock.", biota.Id, biota.WeenieClassId);
+                DatabaseManager.Shard?.SaveBiota(StampOrphanedPartialBiota(biota, now), new ReaderWriterLockSlim(), null);
+            }
+            else if (now - orphanedSince >= OrphanedBiotaRetentionSeconds)
+            {
+                log.LogWarning("CreateNewWorldObjects: Discarding partial biota 0x{Guid:X8} (WCID {WeenieClassId}), orphaned since {Since}.", biota.Id, biota.WeenieClassId, Common.Time.GetDateTimeFromTimestamp(orphanedSince.Value));
+                DatabaseManager.Shard?.RemoveBiota(biota.Id, null);
+            }
         }
 
         /// <summary>
@@ -361,14 +414,21 @@ namespace ACE.Server.Factories
                 List<Biota> orphanedPartialBiotas;
                 (rematchedPartialBiotas, orphanedPartialBiotas) = ResolvePartialBiotas(sourceObjects, biotas);
 
-                // Enqueue all orphan removals before any rematched saves so FIFO execution handles GUID swaps and shifts cleanly.
-                var rematchedOldIds = rematchedPartialBiotas.Count > 0 ? new HashSet<uint>(rematchedPartialBiotas.Values.Select(b => b.Id)) : null;
+                // a biota is only moved to an instance that can still take it, otherwise it is kept
+                foreach (var (guid, biota) in rematchedPartialBiotas)
+                {
+                    if (DatabaseManager.World.GetCachedWeenie(biota.WeenieClassId)?.WeenieType != (WeenieType)biota.WeenieType)
+                        rematchedPartialBiotas.Remove(guid);
+                }
+
+                // Enqueue all removals of rematched biotas before any rematched saves so FIFO execution handles GUID swaps and shifts cleanly.
+                var rematchedOldIds = new HashSet<uint>(rematchedPartialBiotas.Values.Select(b => b.Id));
                 foreach (var orphan in orphanedPartialBiotas)
                 {
-                    if (rematchedOldIds == null || !rematchedOldIds.Contains(orphan.Id))
-                        log.LogWarning("CreateNewWorldObjects: Discarding orphaned partial biota 0x{Guid:X8} (WCID {WeenieClassId}) - no unambiguous matching instance in landblock.", orphan.Id, orphan.WeenieClassId);
-
-                    DatabaseManager.Shard?.RemoveBiota(orphan.Id, null);
+                    if (rematchedOldIds.Contains(orphan.Id))
+                        DatabaseManager.Shard?.RemoveBiota(orphan.Id, null);
+                    else
+                        QuarantinePartialBiota(orphan);
                 }
             }
 
@@ -478,16 +538,17 @@ namespace ACE.Server.Factories
                             // HousePermissions
 
                             if (isRematchedPartial)
-                            {
                                 log.LogInformation("CreateNewWorldObjects: Rematched partial biota 0x{OldGuid:X8} -> 0x{NewGuid:X8} for {Name} (WCID {WeenieClassId}).", biota.Id, instance.Guid, worldObject.Name, instance.WeenieClassId);
+
+                            // the save also drops the orphaned stamp of a biota that matches again
+                            if (isRematchedPartial || biota.GetProperty(PropertyFloat.OrphanedSinceTimestamp) != null)
                                 worldObject.SaveBiotaToDatabase();
-                            }
                         }
                         else
                         {
-                            log.LogWarning("CreateNewWorldObjects: Discarding partial biota 0x{Guid:X8} (WCID {WeenieClassId}) because {Name} is no longer partially persisted.", biota.Id, biota.WeenieClassId, worldObject.Name);
-                            if (!isRematchedPartial && rematchedPartialBiotas != null)
-                                DatabaseManager.Shard?.RemoveBiota(biota.Id, null);
+                            log.LogWarning("CreateNewWorldObjects: Ignoring partial biota 0x{Guid:X8} (WCID {WeenieClassId}) because {Name} is no longer partially persisted.", biota.Id, biota.WeenieClassId, worldObject.Name);
+                            if (rematchedPartialBiotas != null)
+                                QuarantinePartialBiota(biota);
                         }
                     }
                     else

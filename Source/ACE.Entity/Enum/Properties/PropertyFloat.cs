@@ -246,5 +246,6 @@ namespace ACE.Entity.Enum.Properties
         EWCoordinates                  = 10018,
         RolledSpellcraftMultiplier     = 10019,
         VitaeStartTimestamp            = 10020,
+        OrphanedSinceTimestamp         = 10021,
     }
 }

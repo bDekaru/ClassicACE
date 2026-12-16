@@ -395,6 +395,7 @@ namespace ACE.Server.Physics
         public bool ProcessPendingSamples(Player player)
         {
             var landblockUpdate = false;
+            var startLandblock = player.Location?.Landblock;
 
             while (TryDequeueSample(out var sample))
             {
@@ -413,7 +414,8 @@ namespace ACE.Server.Physics
                 }
             }
 
-            return landblockUpdate;
+            // a rollback can also change landblock, and inside the landblock tick only this result relocates the player
+            return landblockUpdate || player.Location?.Landblock != startLandblock;
         }
 
         public float UpdateEffectiveRunRate(float currentRunRate, double now)

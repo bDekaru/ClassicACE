@@ -163,6 +163,13 @@ namespace ACE.Server.WorldObjects
                     var updatedDamageOverTimeList = new List<DoTInfo>();
                     foreach (var dot in ActiveDamageOverTimeList)
                     {
+                        // the dots after a lethal tick are kept as they are, the damage can still be reduced or ignored
+                        if (isDead)
+                        {
+                            updatedDamageOverTimeList.Add(dot);
+                            continue;
+                        }
+
                         var tickAmount = (float)Math.Min(dot.TickAmount, dot.TotalAmount);
                         var totalAmountRemaining = Math.Max(dot.TotalAmount - dot.TickAmount, 0);
 
@@ -203,9 +210,6 @@ namespace ACE.Server.WorldObjects
                         }
 
                         totalTickAmountPerDamageType[dot.DamageType] = (elementTotalTickAmount, elementDamagers);
-
-                        if (isDead)
-                            break;
                     }
                     ActiveDamageOverTimeList = updatedDamageOverTimeList;
 

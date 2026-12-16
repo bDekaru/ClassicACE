@@ -289,7 +289,10 @@ namespace ACE.DbTool
             var orderList = string.Join(", ", orderCols.Select(EscapeId));
             var insertHeader = $"INSERT INTO {EscapeId(table)} ({colList}) VALUES";
 
-            using var cmd = new MySqlCommand($"SELECT {colList} FROM {EscapeId(table)} ORDER BY {orderList};", conn);
+            // the server sends FLOAT values with only 6 significant digits unless they are cast
+            var selectList = string.Join(", ", cols.Select(c => c.DataType == "float" ? $"CAST({EscapeId(c.Name)} AS DOUBLE)" : EscapeId(c.Name)));
+
+            using var cmd = new MySqlCommand($"SELECT {selectList} FROM {EscapeId(table)} ORDER BY {orderList};", conn);
             using var reader = cmd.ExecuteReader();
             using var writer = new StreamWriter(path, false, Utf8NoBom) { NewLine = "\n" };
 
@@ -389,6 +392,10 @@ namespace ACE.DbTool
                 sb.Append("b'").Append(Convert.ToString((long)bits, 2)).Append('\'');
                 return;
             }
+
+            // selected as double, written as the shortest text of the stored float
+            if (dataType == "float")
+                value = Convert.ToSingle(value, CultureInfo.InvariantCulture);
 
             switch (value)
             {

@@ -3,8 +3,10 @@ using System.Linq;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+using ACE.Database;
 using ACE.Database.Models.Shard;
 using ACE.Database.Models.World;
+using ACE.Entity.Enum.Properties;
 using ACE.Server.Factories;
 
 namespace ACE.Server.Tests
@@ -196,6 +198,38 @@ namespace ACE.Server.Tests
             Assert.AreEqual(0, rematched.Count);
             Assert.AreEqual(1, orphans.Count);
             Assert.AreSame(orphanPartial, orphans.Single());
+        }
+
+        [TestMethod]
+        public void KeptOrphan_DoesNotMakeANewOneAmbiguous()
+        {
+            var instances = new List<LandblockInstance>
+            {
+                Instance(0x70010003, 100),
+            };
+            var keptBiota = PartialBiota(0x70010001, 100);
+            keptBiota.SetProperty(PropertyFloat.OrphanedSinceTimestamp, 1000);
+            var newOrphan = PartialBiota(0x70010002, 100);
+
+            var (rematched, _) = WorldObjectFactory.ResolvePartialBiotas(instances, new List<Biota> { keptBiota, newOrphan });
+
+            Assert.AreSame(newOrphan, rematched[0x70010003]);
+        }
+
+        [TestMethod]
+        public void StampedOrphan_KeepsEveryPropertyThroughThePartialSave()
+        {
+            var orphan = PartialBiota(0x70010001, 100);
+            orphan.SetProperty(PropertyInt.MoneyIncome, 5);
+            orphan.SetProperty(PropertyFloat.VendorIncomeDecayTimestamp, 7);
+
+            var stamped = WorldObjectFactory.StampOrphanedPartialBiota(orphan, 1000);
+            new ShardDatabase().ProcessPartialSave(ref stamped);
+
+            Assert.IsTrue(stamped.IsPartiallyPersistant);
+            Assert.AreEqual(5, stamped.PropertiesInt[PropertyInt.MoneyIncome]);
+            Assert.AreEqual(7, stamped.PropertiesFloat[PropertyFloat.VendorIncomeDecayTimestamp]);
+            Assert.AreEqual(1000, stamped.PropertiesFloat[PropertyFloat.OrphanedSinceTimestamp]);
         }
 
         private static LandblockInstance Instance(uint guid, uint wcid, bool isLinkChild = false) => new()
