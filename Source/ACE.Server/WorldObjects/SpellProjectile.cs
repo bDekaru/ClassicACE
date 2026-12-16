@@ -409,7 +409,7 @@ namespace ACE.Server.WorldObjects
                     if (LandblockManager.CurrentlyTickingLandblockGroupsMultiThreaded)
                     {
                         // Ok... if we got here, we're likely in the parallel landblock physics processing.
-                        if (ProjectileSource.CurrentLandblock == null || ProjectileSource.CurrentLandblock == null || ProjectileSource.CurrentLandblock.CurrentLandblockGroup != target.CurrentLandblock.CurrentLandblockGroup)
+                        if (ProjectileSource.CurrentLandblock == null || target.CurrentLandblock == null || ProjectileSource.CurrentLandblock.CurrentLandblockGroup != target.CurrentLandblock.CurrentLandblockGroup)
                             threadSafe = false;
                     }
 
@@ -432,17 +432,17 @@ namespace ACE.Server.WorldObjects
                         // But, to keep it simple, we will just ignore it and not bother with TryProcEquippedItems for this particular impact.
                     }
                 }
+            }
 
-                // also called on resist
-                if (player != null && targetPlayer == null)
-                    player.OnAttackMonster(creatureTarget);
+            // also called on resist
+            if (player != null && targetPlayer == null)
+                player.OnAttackMonster(creatureTarget);
 
-                if (player == null && targetPlayer == null)
-                {
-                    // check for faction combat
-                    if (sourceCreature != null && creatureTarget != null && (sourceCreature.AllowFactionCombat(creatureTarget) || sourceCreature.PotentialFoe(creatureTarget)))
-                        sourceCreature.MonsterOnAttackMonster(creatureTarget);
-                }
+            if (player == null && targetPlayer == null)
+            {
+                // check for faction combat
+                if (sourceCreature != null && creatureTarget != null && (sourceCreature.AllowFactionCombat(creatureTarget) || sourceCreature.PotentialFoe(creatureTarget)))
+                    sourceCreature.MonsterOnAttackMonster(creatureTarget);
             }
         }
 
@@ -553,8 +553,8 @@ namespace ACE.Server.WorldObjects
             if (sourcePlayer != null && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
                 techniqueTrinket = sourcePlayer.GetEquippedTrinket();
-                if (techniqueTrinket != null)
-                    techniqueId = (TacticAndTechniqueType)techniqueTrinket.TacticAndTechniqueId;
+                if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId.HasValue)
+                    techniqueId = (TacticAndTechniqueType)techniqueTrinket.TacticAndTechniqueId.Value;
             }
 
             // critical hit
@@ -1120,8 +1120,8 @@ namespace ACE.Server.WorldObjects
                             {
                                 targetPlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"{(isPerfectBlock ? "Perfect Block! " : "")}Your shield blocks {damageBlocked:N0} points of {Spell.DamageType.GetName()} damage!", ChatMessageType.Magic));
 
-                                var blockSound = new GameMessageSound(Guid, Sound.HitLeather1, 1.0f);
-                                EnqueueBroadcast(blockSound);
+                                var blockSound = new GameMessageSound(targetPlayer.Guid, Sound.HitLeather1, 1.0f);
+                                targetPlayer.EnqueueBroadcast(blockSound);
                             }
                             else
                                 targetPlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your shield obstructs {damageBlocked:N0} points of {Spell.DamageType.GetName()} damage!", ChatMessageType.Magic));

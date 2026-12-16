@@ -53,6 +53,8 @@ namespace ACE.Server.WorldObjects
                         factor = CustomDMUnarmedMod;
                     else if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.Infiltration)
                         factor = UnarmedMod;
+                    else
+                        factor = DefaultMod;
                     break;
                 default:
                     factor = DefaultMod;

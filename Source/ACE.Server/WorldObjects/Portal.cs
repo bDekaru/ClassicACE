@@ -265,7 +265,8 @@ namespace ACE.Server.WorldObjects
 
             if (!player.IgnorePortalRestrictions && !player.VerifyGameplayMode(this))
             {
-                player.Session.Network.EnqueueSend(new GameEventCommunicationTransientString(player.Session, $"This item cannot be used, invalid gameplay mode!"));
+                if (!silent)
+                    player.Session.Network.EnqueueSend(new GameEventCommunicationTransientString(player.Session, $"This item cannot be used, invalid gameplay mode!"));
                 return silent ? new ActivationResult(false) : new ActivationResult(new GameEventWeenieError(player.Session, WeenieError.YouFailToTeleport));
             }
 

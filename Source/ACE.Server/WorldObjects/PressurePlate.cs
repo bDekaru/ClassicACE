@@ -123,13 +123,13 @@ namespace ACE.Server.WorldObjects
 
         public override void Heartbeat(double currentUnixTime)
         {
-            if(!Tier.HasValue)
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !Tier.HasValue)
                 DetermineTier();
 
             base.Heartbeat(currentUnixTime);
 
             if (NextRearm != 0 && NextRearm <= currentUnixTime)
-                Active = true;
+                Rearm();
         }
 
         public void DetermineTier()

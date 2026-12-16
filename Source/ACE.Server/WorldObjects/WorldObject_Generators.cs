@@ -213,7 +213,7 @@ namespace ACE.Server.WorldObjects
                     continue;
                 }
 
-                if (UsesWeightAsGeneratorProbabilities)
+                if (UsesWeightAsGeneratorProbabilities && GeneratorTotalWeight > 0)
                     probability = (float)Math.Round(lastProbability + (probability / GeneratorTotalWeight), 5);
 
                 //if (!profile.IsMaxed)
@@ -244,13 +244,14 @@ namespace ACE.Server.WorldObjects
             {
                 var probability = profile.Biota.Probability;
 
-                if (UsesWeightAsGeneratorProbabilities && probability != -1)
+                if (UsesWeightAsGeneratorProbabilities && probability != -1 && GeneratorTotalWeight > 0)
                     probability = (float)Math.Round(lastProbability + (probability / GeneratorTotalWeight), 5);
 
                 if (probability > maxProbability)
                     maxProbability = probability;
 
-                lastProbability = probability;
+                if (probability != -1)
+                    lastProbability = probability;
             }
             return maxProbability;
         }
@@ -285,7 +286,7 @@ namespace ACE.Server.WorldObjects
                 if (probability == -1)
                     continue;
 
-                if(UsesWeightAsGeneratorProbabilities)
+                if (UsesWeightAsGeneratorProbabilities && GeneratorTotalWeight > 0)
                     probability = (float)Math.Round(lastProbability + (probability / GeneratorTotalWeight), 5);
 
                 //if (!profile.IsMaxed)

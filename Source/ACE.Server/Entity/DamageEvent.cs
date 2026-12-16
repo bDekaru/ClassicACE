@@ -271,30 +271,36 @@ namespace ACE.Server.Entity
 
             var extraDamageMod = 1.0f;
 
-            if (playerAttacker != null && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                attackerTechniqueTrinket = attacker.GetEquippedTrinket();
-                if (attackerTechniqueTrinket != null)
-                    attackerTechniqueId = (TacticAndTechniqueType)attackerTechniqueTrinket.TacticAndTechniqueId;
-
                 defenderTechniqueTrinket = defender.GetEquippedTrinket();
-                if (defenderTechniqueTrinket != null)
-                    defenderTechniqueId = (TacticAndTechniqueType)defenderTechniqueTrinket.TacticAndTechniqueId;
+                if (defenderTechniqueTrinket != null && defenderTechniqueTrinket.TacticAndTechniqueId.HasValue)
+                    defenderTechniqueId = (TacticAndTechniqueType)defenderTechniqueTrinket.TacticAndTechniqueId.Value;
 
-                if (attackerTechniqueId == TacticAndTechniqueType.Reckless)
+                if (playerAttacker != null)
                 {
-                    if (CombatType == CombatType.Melee || attacker.GetDistance(defender) < 3)
-                        RecklessnessMod = 1.0f + Player.RecklessDamageBonus;
+                    attackerTechniqueTrinket = attacker.GetEquippedTrinket();
+                    if (attackerTechniqueTrinket != null && attackerTechniqueTrinket.TacticAndTechniqueId.HasValue)
+                        attackerTechniqueId = (TacticAndTechniqueType)attackerTechniqueTrinket.TacticAndTechniqueId.Value;
+
+                    if (attackerTechniqueId == TacticAndTechniqueType.Reckless)
+                    {
+                        if (CombatType == CombatType.Melee || attacker.GetDistance(defender) < 3)
+                            RecklessnessMod = 1.0f + Player.RecklessDamageBonus;
+                    }
+
+                    if (attackerTechniqueId == TacticAndTechniqueType.Cleave && CombatType == CombatType.Melee)
+                        extraDamageMod -= 0.15f;
+
+                    if (attackerTechniqueId == TacticAndTechniqueType.Ricochet && CombatType == CombatType.Missile)
+                        extraDamageMod -= Player.RicochetDamagePenalty;
+
+                    if (playerAttacker.AttackHeight == AttackHeight.High) // High height attacks give players an extra 10% damage bonus.
+                        extraDamageMod += 0.10f;
+
+                    if (IsAttackFromSneaking && playerDefender == null)
+                        SneakAttackMod = 3.0f;
                 }
-
-                if (attackerTechniqueId == TacticAndTechniqueType.Cleave && CombatType == CombatType.Melee)
-                    extraDamageMod -= 0.15f;
-
-                if (attackerTechniqueId == TacticAndTechniqueType.Ricochet && CombatType == CombatType.Missile)
-                    extraDamageMod -= Player.RicochetDamagePenalty;
-
-                if (playerAttacker.AttackHeight == AttackHeight.High) // High height attacks give players an extra 10% damage bonus.
-                    extraDamageMod += 0.10f;
             }
 
             DamageRatingMod = Creature.AdditiveCombine(DamageRatingBaseMod, RecklessnessMod, SneakAttackMod, HeritageMod, extraDamageMod);
@@ -334,10 +340,7 @@ namespace ACE.Server.Entity
                         {
                             CriticalChance = 1.0f;
                             if (playerDefender == null)
-                            {
-                                SneakAttackMod = 3.0f;
                                 DefenderStunned = true;
-                            }
                         }
                         else if (attackerTechniqueId == TacticAndTechniqueType.Opportunist)
                         {

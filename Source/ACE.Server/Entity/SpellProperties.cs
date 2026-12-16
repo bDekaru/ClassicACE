@@ -545,6 +545,9 @@ namespace ACE.Server.Entity
 
         public bool IsEnchainedSpell;
         public List<uint> EnchainedTargetGuids;
+        public int EnchainCount;
+
+        public bool PostCastMetaspellsApplied;
 
         public bool IsEmpoweredSpell;
         public bool IsQuickcastSpell;
@@ -562,6 +565,8 @@ namespace ACE.Server.Entity
         {
             IsEnchainedSpell = spell.IsEnchainedSpell;
             EnchainedTargetGuids = spell.EnchainedTargetGuids;
+            EnchainCount = spell.EnchainCount;
+            PostCastMetaspellsApplied = spell.PostCastMetaspellsApplied;
             IsEmpoweredSpell = spell.IsEmpoweredSpell;
             IsQuickcastSpell = spell.IsQuickcastSpell;
             IsExtendedSpell = spell.IsExtendedSpell;

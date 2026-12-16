@@ -359,20 +359,23 @@ namespace ACE.Server.WorldObjects
             if (!ignoreSelfOtherDistinction && spell.Flags.HasFlag(SpellFlags.SelfTargeted) && target != this)
                 return true;
 
+            var isCustomDMResurrection = false;
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
                 if (spell.IsResurrectionSpell)
                 {
+                    isCustomDMResurrection = true;
                     var targetCorpse = target as Corpse;
-                    if (targetCorpse == null || targetCorpse.VictimId.Value == Guid.Full || targetCorpse.IsMonster)
+                    if (targetCorpse == null || !targetCorpse.VictimId.HasValue || targetCorpse.VictimId.Value == Guid.Full || targetCorpse.IsMonster)
                         return true;
                 }
 
                 if ((spell.Id == (int)SpellId.Ensnare || spell.Id == (int)SpellId.Mesmerize) && target is Player)
                     return true;
             }
+
             // Invalidate non Item Enchantment spells cast against non Creatures or Players
-            else if (spell.School != MagicSchool.ItemEnchantment && targetCreature == null)
+            if (!isCustomDMResurrection && spell.School != MagicSchool.ItemEnchantment && targetCreature == null)
                 return true;
 
             // Invalidate beneficial spells against Creature/Non-player targets

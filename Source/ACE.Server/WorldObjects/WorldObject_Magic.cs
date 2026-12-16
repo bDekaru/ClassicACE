@@ -56,6 +56,9 @@ namespace ACE.Server.WorldObjects
 
                 var fellows = targetPlayer.Fellowship.GetFellowshipMembers();
 
+                if (showMsg && !fromProc && this is Creature)
+                    ApplyPostCastMetaspells(ref spell);
+
                 foreach (var fellow in fellows.Values)
                     TryCastSpell_Inner(spell, fellow, itemCaster, weapon, isWeaponSpell, fromProc, tryResist, showMsg, sourceOverride);
             }
@@ -600,12 +603,6 @@ namespace ACE.Server.WorldObjects
                     break;
             }
 
-            if(spell.IsExtendedSpell && addResult.Enchantment != null)
-            {
-                spell.Duration *= 2;
-                addResult.Enchantment.Duration = spell.Duration;
-            }
-
             if (aetheriaProc)
             {
                 var message = new GameMessageSystemChat($"Aetheria surges on {target.Name} with the power of {spell.Name}!", ChatMessageType.Spellcasting);
@@ -915,9 +912,10 @@ namespace ACE.Server.WorldObjects
                         targetPlayer.SendWeenieError(WeenieError.ConfirmationInProgress);
                     return;
                 }
-                else if (player != null && showMsg)
+                else
                 {
-                    player.SendChatMessage(player, $"{targetPlayer.Name} has already received a resurrection attempt recently.", ChatMessageType.Magic);
+                    if (player != null && showMsg)
+                        player.SendChatMessage(player, $"{targetPlayer.Name} has already received a resurrection attempt recently.", ChatMessageType.Magic);
                     return;
                 }
             }
@@ -941,7 +939,7 @@ namespace ACE.Server.WorldObjects
             var prevCorpseLoc = targetCorpse.Location;
             var newCorpseLoc = new Position(castFromPosition);
             var setPos = new Physics.Common.SetPosition(newCorpseLoc.PhysPosition(), Physics.Common.SetPositionFlags.Teleport | Physics.Common.SetPositionFlags.Slide);
-            if (targetCorpse.PhysicsObj.SetPosition(setPos) == Physics.Common.SetPositionError.OK)
+            if (targetCorpse.PhysicsObj != null && targetCorpse.PhysicsObj.SetPosition(setPos) == Physics.Common.SetPositionError.OK)
             {
                 targetCorpse.Location = targetCorpse.PhysicsObj.Position.ACEPosition();
                 if (prevCorpseLoc.Landblock != targetCorpse.Location.Landblock)
@@ -2767,6 +2765,11 @@ namespace ACE.Server.WorldObjects
 
         public void ApplyPostCastMetaspells(ref Spell spell)
         {
+            if (spell.PostCastMetaspellsApplied)
+                return;
+
+            spell.PostCastMetaspellsApplied = true;
+
             if (!spell.IsMetaspell && !spell.IsEnchainedSpell && !spell.IsCasterEffectProc)
             {
                 var player = this as Player;
@@ -2862,6 +2865,7 @@ namespace ACE.Server.WorldObjects
                         {
                             spell.IsEnchainedSpell = true;
                             spell.EnchainedTargetGuids = null;
+                            spell.EnchainCount = 0;
 
                             enchainSpell.StatModKey--;
                             enchainSpell.StartTime = 0;
@@ -2898,12 +2902,12 @@ namespace ACE.Server.WorldObjects
                     }
                 }
             }
-            else if (spell.EnchainedTargetGuids.Count >= 10)
+            else if (spell.EnchainCount >= 9)
             {
                 spell.IsEnchainedSpell = false;
                 return;
             }
-            else if (spell.EnchainedTargetGuids.Count > 1)
+            else if (spell.EnchainCount >= 1)
             {
                 var spreadChance = 0.7f;
                 if (spreadChance < ThreadSafeRandom.Next(0.0f, 1.0f))
@@ -2935,6 +2939,7 @@ namespace ACE.Server.WorldObjects
                         newSpell.CopyMetaspellsFrom(spell);
                         newSpell.IntensityMod = spell.IntensityMod;
                         newSpell.EnchainedTargetGuids.Add(newTarget.Guid.Full);
+                        newSpell.EnchainCount++;
                     }
 
                     var actionChain = new ActionChain();
@@ -2975,7 +2980,7 @@ namespace ACE.Server.WorldObjects
                 if (excludedGuids != null && excludedGuids.Contains(creature.Guid.Full))
                     continue;
 
-                if (spell.IsHarmful && casterCreature.CheckPKStatusVsTarget(creature, spell) != null)
+                if (spell.IsHarmful && casterCreature != null && casterCreature.CheckPKStatusVsTarget(creature, spell) != null)
                     continue;
 
                 if (casterCreature != null && casterCreature.IsInvalidTargetForSpell(spell, creature, true))
@@ -3023,7 +3028,7 @@ namespace ACE.Server.WorldObjects
                 if (excludedGuids != null && excludedGuids.Contains(creature.Guid.Full))
                     continue;
 
-                if (spell.IsHarmful && casterCreature.CheckPKStatusVsTarget(creature, spell) != null)
+                if (spell.IsHarmful && casterCreature != null && casterCreature.CheckPKStatusVsTarget(creature, spell) != null)
                     continue;
 
                 if (casterCreature != null && casterCreature.IsInvalidTargetForSpell(spell, creature, true))

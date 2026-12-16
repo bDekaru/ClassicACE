@@ -936,6 +936,7 @@ namespace ACE.Server.WorldObjects
                     }
                     else
                     {
+                        ApplyPostCastMetaspells(ref spell);
                         var fellows = GetFellowshipTargets();
                         foreach (var fellow in fellows)
                             CreatePlayerSpell(fellow, spell, isWeaponSpell);

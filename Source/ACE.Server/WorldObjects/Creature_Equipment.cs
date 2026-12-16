@@ -327,7 +327,7 @@ namespace ACE.Server.WorldObjects
             if (!Attackable)
                 return false;
 
-            if (ItemCurMana == 0)
+            if (item.ItemCurMana == 0)
                 return false;
 
             // check other activation requirements?
@@ -375,6 +375,9 @@ namespace ACE.Server.WorldObjects
             actionChain.AddDelaySeconds(0.1);
             actionChain.AddAction(this, () =>
             {
+                if (!EquippedObjects.ContainsKey(worldObject.Guid))
+                    return;
+
                 // handle item spells
                 TryActivateItemSpells(worldObject);
 

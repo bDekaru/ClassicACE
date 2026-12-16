@@ -708,9 +708,6 @@ namespace ACE.Server.WorldObjects
                             player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your corpse is located at ({corpse.Location.GetMapCoordStr()}).", ChatMessageType.Broadcast));
                     }
 
-                    if (IsHardcore)
-                        corpse.VictimId = 0;
-
                     var isPKdeath = player.IsPKDeath(killer);
                     var isPKLdeath = player.IsPKLiteDeath(killer);
 
@@ -738,6 +735,9 @@ namespace ACE.Server.WorldObjects
 	                        DatabaseManager.Shard.CreatePKKill((uint)corpse.VictimId, (uint)killer.Guid.Full, victimMonarchId, killerMonarchId);
 	                    }
 	                }
+
+                    if (IsHardcore)
+                        corpse.VictimId = 0;
 
                     if (!isPKdeath && !isPKLdeath && !IsHardcore)
                     {

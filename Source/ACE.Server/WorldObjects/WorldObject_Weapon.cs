@@ -1663,7 +1663,7 @@ namespace ACE.Server.WorldObjects
                 if (attacker is Player player)
                 {
                     if (spell._spellBase == null)
-                        player.Session.Network.EnqueueSend(new GameMessageSystemChat($"SpellId {ProcSpell.Value} Invalid.", ChatMessageType.System));
+                        player.Session.Network.EnqueueSend(new GameMessageSystemChat($"SpellId {procSpellId} Invalid.", ChatMessageType.System));
                     else
                         player.Session.Network.EnqueueSend(new GameMessageSystemChat($"{spell.Name} spell not implemented, yet!", ChatMessageType.System));
                 }

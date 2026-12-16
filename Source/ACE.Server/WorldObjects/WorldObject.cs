@@ -473,8 +473,14 @@ namespace ACE.Server.WorldObjects
             var startPos = new Physics.Common.Position(PhysicsObj.Position);
             var targetPos = new Physics.Common.Position(wo.PhysicsObj.Position);
 
-            startPos.add_offset(new Vector3(0, offset, 0));
-            targetPos.add_offset(new Vector3(0, offset, 0));
+            var toTarget = startPos.GetOffset(targetPos);
+            var flatLen = MathF.Sqrt(toTarget.X * toTarget.X + toTarget.Y * toTarget.Y);
+            if (flatLen > 0.001f)
+            {
+                var perp = new Vector3(-toTarget.Y / flatLen * offset, toTarget.X / flatLen * offset, 0);
+                startPos.add_offset(perp);
+                targetPos.add_offset(perp);
+            }
 
             if (PhysicsObj.GetBlockDist(startPos, targetPos) > 1)
                 return false;
@@ -559,8 +565,14 @@ namespace ACE.Server.WorldObjects
             var startPos = new Physics.Common.Position(PhysicsObj.Position);
             var targetPos = new Physics.Common.Position(wo.PhysicsObj.Position);
 
-            startPos.add_offset(new Vector3(0, offset, 0));
-            targetPos.add_offset(new Vector3(0, offset, 0));
+            var toTarget = startPos.GetOffset(targetPos);
+            var flatLen = MathF.Sqrt(toTarget.X * toTarget.X + toTarget.Y * toTarget.Y);
+            if (flatLen > 0.001f)
+            {
+                var perp = new Vector3(-toTarget.Y / flatLen * offset, toTarget.X / flatLen * offset, 0);
+                startPos.add_offset(perp);
+                targetPos.add_offset(perp);
+            }
 
             PhysicsObj.ProjectileTarget = wo.PhysicsObj;
 
@@ -1329,8 +1341,8 @@ namespace ACE.Server.WorldObjects
         {
             get
             {
-                if (ExtraSpellsMaxOverride.HasValue && ExtraSpellsMaxOverride > 0)
-                    return true;
+                if (ExtraSpellsMaxOverride.HasValue)
+                    return ExtraSpellsMaxOverride.Value > 0;
                 else
                     return ItemWorkmanship > 0 && (ItemType & (ItemType.WeaponOrCaster | ItemType.Vestements | ItemType.Jewelry)) != 0;
             }
@@ -1354,8 +1366,8 @@ namespace ACE.Server.WorldObjects
         {
             get
             {
-                if (TinkerMaxCountOverride.HasValue && TinkerMaxCountOverride > 0)
-                    return true;
+                if (TinkerMaxCountOverride.HasValue)
+                    return TinkerMaxCountOverride.Value > 0;
                 else if (ItemWorkmanship > 0 && (ItemType & (ItemType.WeaponOrCaster | ItemType.Vestements | ItemType.Jewelry)) != 0)
                     return true;
                 else
@@ -1466,7 +1478,7 @@ namespace ACE.Server.WorldObjects
                         if (deathTreasureId != 0)
                         {
                             var deathTreasure = LootGenerationFactory.GetTweakedDeathTreasureProfile(deathTreasureId, this);
-                            if (deathTreasure.Tier > (maxTier ?? 0))
+                            if (deathTreasure != null && deathTreasure.Tier > (maxTier ?? 0))
                                 maxTier = deathTreasure.Tier;
                         }
                     }
@@ -1483,7 +1495,8 @@ namespace ACE.Server.WorldObjects
                 pos.ObjCellID = (uint)(CurrentLandblock.Id.Landblock << 16) | 1;
                 pos.Frame = new Physics.Animation.AFrame(new Vector3(xPos, yPos, 0), Quaternion.Identity);
                 pos.adjust_to_outside();
-                pos.Frame.Origin.Z = CurrentLandblock.PhysicsLandblock.GetZ(pos.Frame.Origin);
+                if (CurrentLandblock.PhysicsLandblock != null)
+                    pos.Frame.Origin.Z = CurrentLandblock.PhysicsLandblock.GetZ(pos.Frame.Origin);
 
                 Position encounterPos = new Position(pos.ObjCellID, pos.Frame.Origin, pos.Frame.Orientation);
                 if (Location.DistanceTo(encounterPos) < maxDistance)
@@ -1505,10 +1518,7 @@ namespace ACE.Server.WorldObjects
                             var level = generatedWeenie.GetProperty(PropertyInt.Level) ?? 1;
                             var tier = Creature.CalculateExtendedTier(level);
                             if (tier > (maxTier ?? 0))
-                            {
                                 maxTier = tier;
-                                break;
-                            }
                         }
                         else
                         {
@@ -1516,17 +1526,11 @@ namespace ACE.Server.WorldObjects
                             if (deathTreasureId != 0)
                             {
                                 var deathTreasure = LootGenerationFactory.GetTweakedDeathTreasureProfile(deathTreasureId, this);
-                                if (deathTreasure.Tier > (maxTier ?? 0))
-                                {
+                                if (deathTreasure != null && deathTreasure.Tier > (maxTier ?? 0))
                                     maxTier = deathTreasure.Tier;
-                                    break;
-                                }
                             }
                         }
                     }
-
-                    if (maxTier.HasValue)
-                        break;
                 }
             }
 
@@ -1606,7 +1610,8 @@ namespace ACE.Server.WorldObjects
                     pos.ObjCellID = (uint)(CurrentLandblock.Id.Landblock << 16) | 1;
                     pos.Frame = new Physics.Animation.AFrame(new Vector3(xPos, yPos, 0), Quaternion.Identity);
                     pos.adjust_to_outside();
-                    pos.Frame.Origin.Z = CurrentLandblock.PhysicsLandblock.GetZ(pos.Frame.Origin);
+                    if (CurrentLandblock.PhysicsLandblock != null)
+                        pos.Frame.Origin.Z = CurrentLandblock.PhysicsLandblock.GetZ(pos.Frame.Origin);
 
                     Position encounterPos = new Position(pos.ObjCellID, pos.Frame.Origin, pos.Frame.Orientation);
                     if (Location.DistanceTo(encounterPos) < maxDistance)
@@ -2133,7 +2138,7 @@ namespace ACE.Server.WorldObjects
             }
         }
 
-        private Dictionary<SpellId, int> SpellsToReplace = new Dictionary<SpellId, int>()
+        private static readonly Dictionary<SpellId, int> SpellsToReplace = new Dictionary<SpellId, int>()
         {
             // -1 means replace with a pseudorandom(based on wcid) level 1 proc and so on.
             // 0 means remove, positive values mean the spellId of the replacement spell.

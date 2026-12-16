@@ -180,23 +180,17 @@ namespace ACE.Server.WorldObjects
             {
                 var spell = new Spell((uint)SpellDID);
 
+                int manaCost = 0;
                 usesMana = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && (ItemManaCost ?? 0) != 0;
                 if (usesMana)
                 {
-                    int manaCost;
-
                     var manaConversion = player.GetCreatureSkill(Skill.ManaConversion);
                     if (manaConversion.AdvancementClass < SkillAdvancementClass.Trained)
                         manaCost = (int)ItemManaCost;
                     else
-                        manaCost = (int)Player.GetManaCost((uint)ItemSpellcraft, (uint)ItemManaCost, manaConversion.Current, manaConversion.AdvancementClass);
+                        manaCost = (int)Player.GetManaCost((uint)(ItemSpellcraft ?? 0), (uint)ItemManaCost, manaConversion.Current, manaConversion.AdvancementClass);
 
-                    if (ItemCurMana >= manaCost)
-                    {
-                        ItemCurMana -= manaCost;
-                        player.Session.Network.EnqueueSend(new GameMessagePublicUpdatePropertyInt(this, PropertyInt.ItemCurMana, (int)ItemCurMana));
-                    }
-                    else
+                    if ((ItemCurMana ?? 0) < manaCost)
                     {
                         player.Session.Network.EnqueueSend(new GameEventCommunicationTransientString(player.Session, $"The {NameWithMaterial} doesn't have enough mana!"));
                         return;
@@ -232,7 +226,7 @@ namespace ACE.Server.WorldObjects
                 }
                 else if (spell.MetaSpellType == SpellType.PortalLink)
                 {
-                    if (spell.NonComponentTargetType != target.ItemType)
+                    if (target == null || spell.NonComponentTargetType != target.ItemType)
                     {
                         player.SendChatMessage(this, "You cannot link that.", ChatMessageType.Magic);
                         return;
@@ -274,6 +268,12 @@ namespace ACE.Server.WorldObjects
                     TryCastSpell(spell, target, this, tryResist: false);
                 else
                     TryCastSpell(spell, player, this, tryResist: false);
+
+                if (usesMana)
+                {
+                    ItemCurMana -= manaCost;
+                    player.Session.Network.EnqueueSend(new GameMessagePublicUpdatePropertyInt(this, PropertyInt.ItemCurMana, (int)ItemCurMana));
+                }
             }
 
             if (UseCreateContractId > 0)
@@ -413,7 +413,6 @@ namespace ACE.Server.WorldObjects
             }
 
             var result = CheckUseRequirements(player);
-            var resultTarget = target.CheckUseRequirements(player);
 
             if (!result.Success)
             {
@@ -425,6 +424,8 @@ namespace ACE.Server.WorldObjects
 
             if (target != null)
             {
+                var resultTarget = target.CheckUseRequirements(player);
+
                 if (!resultTarget.Success)
                 {
                     if (resultTarget.Message != null)

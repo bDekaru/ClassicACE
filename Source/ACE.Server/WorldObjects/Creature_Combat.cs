@@ -1045,9 +1045,12 @@ namespace ACE.Server.WorldObjects
 
         public static double GetThrownWeaponMaxVelocity(WorldObject throwed)
         {
+            if (throwed == null)
+                return 0;
+
             Creature thrower = throwed.Wielder as Creature;
 
-            if (thrower == null || throwed == null)
+            if (thrower == null)
                 return 0;
 
             return GetThrownWeaponMaxVelocity((int)thrower.Strength.Current, ((throwed.StackUnitEncumbrance ?? throwed.EncumbranceVal) ?? 1));

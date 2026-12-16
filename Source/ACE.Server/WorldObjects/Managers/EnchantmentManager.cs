@@ -202,6 +202,8 @@ namespace ACE.Server.WorldObjects.Managers
                 var duration = spell.Duration;
                 if (caster is Player player && player.AugmentationIncreasedSpellDuration > 0 && !isWeaponSpell && spell.DotDuration == 0)
                     duration *= 1.0f + player.AugmentationIncreasedSpellDuration * 0.2f;
+                if (spell.IsExtendedSpell && duration > 0)
+                    duration *= 2;
 
                 var timeRemaining = refreshSpell.Duration + refreshSpell.StartTime;
 
@@ -253,6 +255,9 @@ namespace ACE.Server.WorldObjects.Managers
                     entry.StartTime = 0;
                 }
             }
+
+            if (spell.IsExtendedSpell && entry.Duration > 0)
+                entry.Duration *= 2;
 
             if (caster == null)
                 entry.CasterObjectId = WorldObject.Guid.Full;

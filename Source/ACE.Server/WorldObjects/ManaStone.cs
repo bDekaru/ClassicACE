@@ -213,19 +213,20 @@ namespace ACE.Server.WorldObjects
                             {
                                 var manaNeededForTopoff = (int)(item.ItemMaxMana - item.ItemCurMana);
                                 var adjustedRation = Math.Min(ration, manaNeededForTopoff);
-
-                                ItemCurMana -= adjustedRation;
+                                var stoneManaUsed = adjustedRation;
 
                                 if (player.LumAugItemManaGain != 0)
                                 {
-                                    adjustedRation = (int)Math.Round(adjustedRation * Creature.GetPositiveRatingMod(player.LumAugItemManaGain * 5));
+                                    var gainMod = Creature.GetPositiveRatingMod(player.LumAugItemManaGain * 5);
+                                    adjustedRation = (int)Math.Round(adjustedRation * gainMod);
                                     if (adjustedRation > manaNeededForTopoff)
                                     {
-                                        var diff = adjustedRation - manaNeededForTopoff;
                                         adjustedRation = manaNeededForTopoff;
-                                        ItemCurMana += diff;
+                                        stoneManaUsed = Math.Min(ItemCurMana.Value, (int)Math.Ceiling(manaNeededForTopoff / gainMod));
                                     }
                                 }
+
+                                ItemCurMana -= stoneManaUsed;
 
                                 item.ItemCurMana += adjustedRation;
                                 if (!itemsGivenMana.ContainsKey(item))
@@ -280,11 +281,12 @@ namespace ACE.Server.WorldObjects
 
                         if (player.LumAugItemManaGain != 0)
                         {
-                            manaToPour = (int)Math.Round(manaToPour * Creature.GetPositiveRatingMod(player.LumAugItemManaGain * 5));
+                            var gainMod = Creature.GetPositiveRatingMod(player.LumAugItemManaGain * 5);
+                            manaToPour = (int)Math.Round(manaToPour * gainMod);
                             if (manaToPour > targetManaNeeded)
                             {
-                                stoneManaUsed = Math.Max(0, stoneManaUsed - (manaToPour - targetManaNeeded));
                                 manaToPour = targetManaNeeded;
+                                stoneManaUsed = Math.Min(ItemCurMana.Value, (int)Math.Ceiling(targetManaNeeded / gainMod));
                             }
                         }
 

@@ -146,7 +146,7 @@ namespace ACE.Server.WorldObjects
                 var slope = isInstantPotion && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM
                     ? CustomDMInstantPotionCookingSlope
                     : FoodCookingSlope;
-                skillMod = Math.Max(1f + ((playerSkill.Current - 50) * slope), 1.0f);
+                skillMod = Math.Max(1f + (((int)playerSkill.Current - 50) * slope), 1.0f);
                 var difficulty = difficultyOverride ?? BoostValue;
                 Proficiency.OnSuccessUse(player, playerSkill, difficulty);
             }
