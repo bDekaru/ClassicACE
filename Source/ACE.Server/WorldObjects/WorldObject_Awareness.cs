@@ -27,7 +27,7 @@ namespace ACE.Server.WorldObjects
         public const float CustomDMTrapDamageMod = 0.75f;
         public const int DefaultTrapLevel = 45;
 
-        private static readonly (int Level, double Value)[] AwarenessDifficultyCurve =
+        private static readonly (int Level, double Value)[] UtilitySkillDifficultyCurve =
         {
             (1, 25), (5, 50), (10, 75), (25, 135), (50, 215), (100, 300), (150, 345), (200, 385)
         };
@@ -59,7 +59,7 @@ namespace ACE.Server.WorldObjects
             return curve[curve.Length - 1].Value;
         }
 
-        public static int GetAwarenessDifficultyForLevel(int level) => (int)Math.Round(InterpolateByLevel(level, AwarenessDifficultyCurve));
+        public static int GetUtilitySkillDifficultyForLevel(int level) => (int)Math.Round(InterpolateByLevel(level, UtilitySkillDifficultyCurve));
 
         public static int GetTrapSpellcraftForLevel(int level) => (int)Math.Round(InterpolateByLevel(level, TrapSpellcraftCurve));
 

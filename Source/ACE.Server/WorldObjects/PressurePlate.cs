@@ -140,7 +140,7 @@ namespace ACE.Server.WorldObjects
 
             Tier = Creature.CalculateExtendedTier(level);
 
-            var difficulty = GetAwarenessDifficultyForLevel(level);
+            var difficulty = GetUtilitySkillDifficultyForLevel(level);
             ResistLockpick = difficulty;
             ResistAwareness = difficulty;
         }

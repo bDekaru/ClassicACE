@@ -540,7 +540,7 @@ namespace ACE.Server.WorldObjects
 
             hiddenChest.Generator = this;
             hiddenChest.Tier = tier;
-            hiddenChest.ResistAwareness = GetAwarenessDifficultyForLevel(Level ?? 1);
+            hiddenChest.ResistAwareness = GetUtilitySkillDifficultyForLevel(Level ?? 1);
             hiddenChest.ResistLockpick = hiddenChest.ResistAwareness;
 
             if (ThreadSafeRandom.Next(0.0f, 1.0f) < 0.5f)
@@ -589,7 +589,7 @@ namespace ACE.Server.WorldObjects
 
             hiddenCorpse.Generator = this;
             hiddenCorpse.Tier = tier;
-            hiddenCorpse.ResistAwareness = GetAwarenessDifficultyForLevel(Level ?? 1);
+            hiddenCorpse.ResistAwareness = GetUtilitySkillDifficultyForLevel(Level ?? 1);
 
             if (hiddenCorpse.EnterWorld())
             {
@@ -643,7 +643,7 @@ namespace ACE.Server.WorldObjects
 
             if (trapObject.EnterWorld())
             {
-                var triggerDifficulty = GetAwarenessDifficultyForLevel(trapLevel);
+                var triggerDifficulty = GetUtilitySkillDifficultyForLevel(trapLevel);
                 trapTrigger.Location = triggerLocation;
                 trapTrigger.ActivationTarget = trapObject.Guid.Full;
                 trapTrigger.Generator = this;

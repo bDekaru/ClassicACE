@@ -35,6 +35,11 @@ namespace ACE.Server.WorldObjects
         {
         }
 
+        public const float DropChance = 0.003f;
+        public const int ChestLockpickBonus = 30;
+
+        public static int GetChestLockpickDifficulty(int level) => GetUtilitySkillDifficultyForLevel(level) + ChestLockpickBonus;
+
         private List<uint> TreasureChests = new List<uint>()
         {
             50207,
@@ -315,6 +320,7 @@ namespace ACE.Server.WorldObjects
                             treasureChest.Location = player.Location.InFrontOf(1, false);
 
                             treasureChest.Tier = tier;
+                            treasureChest.ResistLockpick = GetChestLockpickDifficulty(Level ?? 1);
 
                             if (DefaultLocked)
                                 treasureChest.IsLocked = true;

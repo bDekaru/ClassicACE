@@ -199,14 +199,19 @@ namespace ACE.Server.Factories.Tables.Wcids
             WeenieClassName.materialleather, WeenieClassName.materialsilk, WeenieClassName.materialivory, WeenieClassName.materialsandstone,
             WeenieClassName.materialteak, WeenieClassName.materialebony, WeenieClassName.materialporcelain, WeenieClassName.materialsilver,
             WeenieClassName.materialcopper, WeenieClassName.materialgold, WeenieClassName.materialpine, WeenieClassName.materiallinen,
-            WeenieClassName.materialmoonstone, WeenieClassName.materialpyreal, WeenieClassName.materialamber,
+            WeenieClassName.materialmoonstone, WeenieClassName.materialpyreal,
+        };
+
+        private static readonly HashSet<WeenieClassName> ShopMinorCantripWcids = new HashSet<WeenieClassName>()
+        {
+            WeenieClassName.materialcarnelian, WeenieClassName.materialsmokyquartz, WeenieClassName.materialbloodstone, WeenieClassName.materialrosequartz,
+            WeenieClassName.materialagate, WeenieClassName.materiallapislazuli, WeenieClassName.materialredjade, WeenieClassName.materialcitrine,
+            WeenieClassName.materiallavenderjade,
         };
 
         private static readonly HashSet<WeenieClassName> ShopRareWcids = new HashSet<WeenieClassName>()
         {
-            WeenieClassName.materialperidot, WeenieClassName.materialyellowtopaz, WeenieClassName.materialzircon, WeenieClassName.materialcarnelian,
-            WeenieClassName.materialsmokyquartz, WeenieClassName.materialbloodstone, WeenieClassName.materialrosequartz, WeenieClassName.materialagate,
-            WeenieClassName.materiallapislazuli, WeenieClassName.materialredjade, WeenieClassName.materialcitrine, WeenieClassName.materiallavenderjade,
+            WeenieClassName.materialperidot, WeenieClassName.materialyellowtopaz, WeenieClassName.materialzircon,
             WeenieClassName.materialmalachite, WeenieClassName.materialhematite, WeenieClassName.materialazurite, WeenieClassName.materialsunstone,
             WeenieClassName.materialblackopal, WeenieClassName.materialfireopal, WeenieClassName.materialtigereye,
         };
@@ -216,9 +221,12 @@ namespace ACE.Server.Factories.Tables.Wcids
         /// </summary>
         public static int GetShopPriceMod(uint wcid)
         {
-            if (ShopUtilityWcids.Contains((WeenieClassName)wcid))
+            var name = (WeenieClassName)wcid;
+            if (ShopUtilityWcids.Contains(name))
                 return 1;
-            else if (ShopRareWcids.Contains((WeenieClassName)wcid))
+            else if (ShopMinorCantripWcids.Contains(name))
+                return 3;
+            else if (ShopRareWcids.Contains(name))
                 return 5;
             else
                 return 2;

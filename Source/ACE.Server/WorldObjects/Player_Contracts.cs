@@ -300,6 +300,18 @@ namespace ACE.Server.WorldObjects
 
         private static string GetExplorationSiteQuestName(int landblock) => $"ExplorationSite_{landblock:X4}";
 
+        public static int CalculateExplorationScripReward(int creatureCount, int randomBonus)
+        {
+            var clampedCount = Math.Clamp(creatureCount, 10, 50);
+            return 2 + (int)Math.Round(clampedCount / 12.5) + randomBonus;
+        }
+
+        private static int RollExplorationScripReward(int landblockId)
+        {
+            var site = DatabaseManager.World.GetExplorationSitesByLandblock((ushort)landblockId).FirstOrDefault();
+            return CalculateExplorationScripReward(site?.CreatureCount ?? 25, ThreadSafeRandom.Next(0, 1));
+        }
+
         public void RewardExplorationAssignments(WorldObject sourceObject = null, bool confirmed = false)
         {
             bool useName = sourceObject?.Name.Length > 0;
@@ -346,7 +358,7 @@ namespace ACE.Server.WorldObjects
 
                 if (assignment1Complete)
                 {
-                    rewardAmount += ThreadSafeRandom.Next(3, 5);
+                    rewardAmount += RollExplorationScripReward(Exploration1LandblockId);
 
                     Exploration1LandblockId = 0;
                     Exploration1KillProgressTracker = 0;
@@ -356,7 +368,7 @@ namespace ACE.Server.WorldObjects
                 }
                 if (assignment2Complete)
                 {
-                    rewardAmount += ThreadSafeRandom.Next(3, 5);
+                    rewardAmount += RollExplorationScripReward(Exploration2LandblockId);
 
                     Exploration2LandblockId = 0;
                     Exploration2KillProgressTracker = 0;
@@ -366,7 +378,7 @@ namespace ACE.Server.WorldObjects
                 }
                 if (assignment3Complete)
                 {
-                    rewardAmount += ThreadSafeRandom.Next(3, 5);
+                    rewardAmount += RollExplorationScripReward(Exploration3LandblockId);
 
                     Exploration3LandblockId = 0;
                     Exploration3KillProgressTracker = 0;

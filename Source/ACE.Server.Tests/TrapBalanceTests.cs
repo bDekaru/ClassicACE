@@ -225,12 +225,12 @@ namespace ACE.Server.Tests
         [TestMethod]
         public void LevelCurves_ScaleSmoothlyAndDifferentiateL1FromL5()
         {
-            Assert.AreEqual(25, WorldObject.GetAwarenessDifficultyForLevel(1));
-            Assert.AreEqual(50, WorldObject.GetAwarenessDifficultyForLevel(5));
-            Assert.AreEqual(75, WorldObject.GetAwarenessDifficultyForLevel(10));
-            Assert.AreEqual(300, WorldObject.GetAwarenessDifficultyForLevel(100));
-            Assert.AreEqual(385, WorldObject.GetAwarenessDifficultyForLevel(200));
-            Assert.AreEqual(385, WorldObject.GetAwarenessDifficultyForLevel(500));
+            Assert.AreEqual(25, WorldObject.GetUtilitySkillDifficultyForLevel(1));
+            Assert.AreEqual(50, WorldObject.GetUtilitySkillDifficultyForLevel(5));
+            Assert.AreEqual(75, WorldObject.GetUtilitySkillDifficultyForLevel(10));
+            Assert.AreEqual(300, WorldObject.GetUtilitySkillDifficultyForLevel(100));
+            Assert.AreEqual(385, WorldObject.GetUtilitySkillDifficultyForLevel(200));
+            Assert.AreEqual(385, WorldObject.GetUtilitySkillDifficultyForLevel(500));
 
             Assert.AreEqual(30, WorldObject.GetTrapSpellcraftForLevel(1));
             Assert.AreEqual(55, WorldObject.GetTrapSpellcraftForLevel(5));
@@ -240,7 +240,7 @@ namespace ACE.Server.Tests
             // Strictly non-decreasing across the full level span
             for (var lvl = 1; lvl < 260; lvl++)
             {
-                Assert.IsTrue(WorldObject.GetAwarenessDifficultyForLevel(lvl + 1) >= WorldObject.GetAwarenessDifficultyForLevel(lvl));
+                Assert.IsTrue(WorldObject.GetUtilitySkillDifficultyForLevel(lvl + 1) >= WorldObject.GetUtilitySkillDifficultyForLevel(lvl));
                 Assert.IsTrue(WorldObject.GetTrapSpellcraftForLevel(lvl + 1) >= WorldObject.GetTrapSpellcraftForLevel(lvl));
                 Assert.IsTrue(WorldObject.GetTrapSpellLevelCenter(lvl + 1) >= WorldObject.GetTrapSpellLevelCenter(lvl));
             }
