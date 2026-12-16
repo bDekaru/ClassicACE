@@ -540,7 +540,7 @@ namespace ACE.Server.WorldObjects
 
             hiddenChest.Generator = this;
             hiddenChest.Tier = tier;
-            hiddenChest.ResistAwareness = (int)(Tier * 65);
+            hiddenChest.ResistAwareness = GetAwarenessDifficultyForLevel(Level ?? 1);
 
             if (ThreadSafeRandom.Next(0.0f, 1.0f) < 0.5f)
                 hiddenChest.IsLocked = true;
@@ -588,7 +588,7 @@ namespace ACE.Server.WorldObjects
 
             hiddenCorpse.Generator = this;
             hiddenCorpse.Tier = tier;
-            hiddenCorpse.ResistAwareness = (int)(Tier * 65);
+            hiddenCorpse.ResistAwareness = GetAwarenessDifficultyForLevel(Level ?? 1);
 
             if (hiddenCorpse.EnterWorld())
             {
@@ -633,17 +633,22 @@ namespace ACE.Server.WorldObjects
             if (wallSpot == null)
                 trapObject.Location.LandblockId = new LandblockId(trapObject.Location.GetCell());
             trapObject.Generator = this;
-            var tier = RollTier();
-            trapObject.Tier = tier;
-            trapObject.SpellDID = (uint)SpellLevelProgression.GetSpellAtLevel((SpellId)TrapSpells[ThreadSafeRandom.Next(0, TrapSpells.Count - 1)], tier + 1);
-            trapObject.ItemSpellcraft = (tier + 1) * 50;
+            var trapLevel = Level ?? 1;
+            var trapTier = CalculateExtendedTier(trapLevel);
+            var spellLevel = RollTrapSpellLevel(trapLevel);
+            trapObject.Tier = trapTier;
+            trapObject.SpellDID = (uint)SpellLevelProgression.GetSpellAtLevel((SpellId)TrapSpells[ThreadSafeRandom.Next(0, TrapSpells.Count - 1)], spellLevel);
+            trapObject.ItemSpellcraft = GetTrapSpellcraftForLevel(trapLevel);
 
             if (trapObject.EnterWorld())
             {
+                var triggerDifficulty = GetAwarenessDifficultyForLevel(trapLevel);
                 trapTrigger.Location = triggerLocation;
                 trapTrigger.ActivationTarget = trapObject.Guid.Full;
                 trapTrigger.Generator = this;
-                trapTrigger.ResistAwareness = (int)(Tier * 65);
+                trapTrigger.Tier = trapTier;
+                trapTrigger.ResistLockpick = triggerDifficulty;
+                trapTrigger.ResistAwareness = triggerDifficulty;
 
                 if (trapTrigger.EnterWorld())
                 {

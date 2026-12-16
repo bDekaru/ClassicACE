@@ -134,13 +134,15 @@ namespace ACE.Server.WorldObjects
 
         public void DetermineTier()
         {
-            Tier = GetHighestTierAroundObject(50);
+            var level = GetHighestCreatureLevelAroundObject(50);
+            if (level <= 0)
+                level = DefaultTrapLevel;
 
-            if (!Tier.HasValue || Tier == 0)
-                Tier = 3;
+            Tier = Creature.CalculateExtendedTier(level);
 
-            ResistLockpick = (int)(Tier * 65);
-            ResistAwareness = (int)(Tier * 65);
+            var difficulty = GetAwarenessDifficultyForLevel(level);
+            ResistLockpick = difficulty;
+            ResistAwareness = difficulty;
         }
 
         private bool DefaultActive;

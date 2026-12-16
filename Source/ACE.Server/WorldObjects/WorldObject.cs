@@ -1433,7 +1433,7 @@ namespace ACE.Server.WorldObjects
         {
             double? maxTier = null;
 
-            if (CurrentLandblock == null)
+            if (CurrentLandblock == null || Location == null)
                 return 0;
 
             var landblockId = CurrentLandblock.Id.Landblock;
@@ -1531,6 +1531,97 @@ namespace ACE.Server.WorldObjects
             }
 
             return maxTier ?? 0;
+        }
+
+        public int GetHighestCreatureLevelAroundObject(float maxDistance)
+        {
+            int? maxLevel = null;
+            int? landblockMaxLevel = null;
+
+            if (CurrentLandblock == null || Location == null)
+                return 0;
+
+            static int? GetAttackableCreatureLevel(Weenie weenie)
+            {
+                if (weenie == null || weenie.WeenieType != WeenieType.Creature)
+                    return null;
+
+                var playerKillerStatus = (PlayerKillerStatus?)weenie.GetProperty(PropertyInt.PlayerKillerStatus) ?? PlayerKillerStatus.NPK;
+                var npcLooksLikeObject = weenie.GetProperty(PropertyBool.NpcLooksLikeObject) ?? false;
+                if (playerKillerStatus == PlayerKillerStatus.RubberGlue || playerKillerStatus == PlayerKillerStatus.Protected || npcLooksLikeObject)
+                    return null;
+
+                return weenie.GetProperty(PropertyInt.Level) ?? 1;
+            }
+
+            static int? GetWeenieMaxCreatureLevel(Weenie weenie)
+            {
+                if (weenie == null)
+                    return null;
+
+                var directLevel = GetAttackableCreatureLevel(weenie);
+                if (directLevel.HasValue)
+                    return directLevel;
+
+                if (weenie.PropertiesGenerator == null)
+                    return null;
+
+                int? genMax = null;
+                foreach (var generatorEntry in weenie.PropertiesGenerator)
+                {
+                    var genLevel = GetAttackableCreatureLevel(DatabaseManager.World.GetCachedWeenie(generatorEntry.WeenieClassId));
+                    if (genLevel.HasValue && genLevel.Value > (genMax ?? 0))
+                        genMax = genLevel.Value;
+                }
+
+                return genMax;
+            }
+
+            var landblockId = CurrentLandblock.Id.Landblock;
+            var instances = DatabaseManager.World.GetCachedInstancesByLandblock(landblockId);
+            foreach (var instance in instances)
+            {
+                var weenie = DatabaseManager.World.GetCachedWeenie(instance.WeenieClassId);
+                var level = GetWeenieMaxCreatureLevel(weenie);
+                if (!level.HasValue)
+                    continue;
+
+                if (level.Value > (landblockMaxLevel ?? 0))
+                    landblockMaxLevel = level.Value;
+
+                Position instancePos = new Position(instance.ObjCellId, instance.OriginX, instance.OriginY, instance.OriginZ, instance.AnglesX, instance.AnglesY, instance.AnglesZ, instance.AnglesW);
+                if (Location.DistanceTo(instancePos) < maxDistance && level.Value > (maxLevel ?? 0))
+                    maxLevel = level.Value;
+            }
+
+            if (CurrentLandblock.PhysicsLandblock != null)
+            {
+                var encounters = DatabaseManager.World.GetCachedEncountersByLandblock(landblockId, out _);
+                foreach (var encounter in encounters)
+                {
+                    var xPos = Math.Clamp((encounter.CellX * 24.0f) + 12.0f, 0.5f, 191.5f);
+                    var yPos = Math.Clamp((encounter.CellY * 24.0f) + 12.0f, 0.5f, 191.5f);
+
+                    var pos = new Physics.Common.Position();
+                    pos.ObjCellID = (uint)(CurrentLandblock.Id.Landblock << 16) | 1;
+                    pos.Frame = new Physics.Animation.AFrame(new Vector3(xPos, yPos, 0), Quaternion.Identity);
+                    pos.adjust_to_outside();
+                    pos.Frame.Origin.Z = CurrentLandblock.PhysicsLandblock.GetZ(pos.Frame.Origin);
+
+                    Position encounterPos = new Position(pos.ObjCellID, pos.Frame.Origin, pos.Frame.Orientation);
+                    if (Location.DistanceTo(encounterPos) < maxDistance)
+                    {
+                        var level = GetWeenieMaxCreatureLevel(DatabaseManager.World.GetCachedWeenie(encounter.WeenieClassId));
+                        if (level.HasValue && level.Value > (maxLevel ?? 0))
+                            maxLevel = level.Value;
+                    }
+                }
+            }
+
+            if (maxLevel.HasValue)
+                return maxLevel.Value;
+
+            return Indoors ? (landblockMaxLevel ?? 0) : 0;
         }
 
         public bool VerifyGameplayMode(WorldObject item1 = null, WorldObject item2 = null)

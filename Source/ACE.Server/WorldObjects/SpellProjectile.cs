@@ -570,7 +570,7 @@ namespace ACE.Server.WorldObjects
                 criticalChance = 0.0f; // Self-damage never crits.
             else if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                if (blocked && SkillFormula.ShieldNegatesBlockedCrits(equippedShield?.ArmorCategory))
+                if (sourceCreature == null || (blocked && SkillFormula.ShieldNegatesBlockedCrits(equippedShield?.ArmorCategory)))
                     criticalChance = 0.0f;
             }
 
@@ -700,8 +700,13 @@ namespace ACE.Server.WorldObjects
 
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                 {
-                    if (sourcePlayer == null && sourceCreature != null)
-                        baseDamage /= 2; // Monsters do reduced projectile spell damage, traps still do full damage.
+                    if (sourcePlayer == null)
+                    {
+                        if (sourceCreature != null)
+                            baseDamage /= 2; // Monsters do reduced projectile spell damage.
+                        else
+                            baseDamage = (int)Math.Round(baseDamage * CustomDMTrapDamageMod);
+                    }
                 }
                 else if (Common.ConfigManager.Config.Server.WorldRuleset <= Common.Ruleset.Infiltration)
                 {

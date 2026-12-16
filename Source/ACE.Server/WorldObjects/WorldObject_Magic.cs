@@ -730,6 +730,9 @@ namespace ACE.Server.WorldObjects
             var boostResistPen = 0.0f;
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && targetCreature != this && tryBoost < 0)
             {
+                if (creature == null)
+                    tryBoost = (int)Math.Round(tryBoost * CustomDMTrapDamageMod);
+
                 var damageRating = creature?.GetDamageRating() ?? 0;
                 var damageRatingMod = Creature.AdditiveCombine(Creature.GetPositiveRatingMod(damageRating));
 
@@ -2474,8 +2477,13 @@ namespace ACE.Server.WorldObjects
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                if (sourcePlayer == null && sourceCreature != null)
-                    enchantment_statModVal /= 2; // Monsters do reduced dot damage, traps still do full damage.
+                if (sourcePlayer == null)
+                {
+                    if (sourceCreature != null)
+                        enchantment_statModVal /= 2; // Monsters do reduced dot damage.
+                    else
+                        enchantment_statModVal *= CustomDMTrapDamageMod;
+                }
             }
 
             var creatureTarget = target as Creature;
