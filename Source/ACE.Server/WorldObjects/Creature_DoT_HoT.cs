@@ -48,7 +48,7 @@ namespace ACE.Server.WorldObjects
                 if (combatType != CombatType.Magic || sourceMessage == null || sourceMessage == "")
                     sourcePlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"You infuse {targetName} with {totalAmount:N0} points of periodic {vitalTypeString}.", messageType));
                 else
-                    sourcePlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"With {sourceMessage} you infuse {targetName} {totalAmount:N0} points of with periodic {vitalTypeString}.", messageType));
+                    sourcePlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"With {sourceMessage} you infuse {targetName} with {totalAmount:N0} points of periodic {vitalTypeString}.", messageType));
             }
 
             if (targetPlayer != null && targetPlayer != sourcePlayer)

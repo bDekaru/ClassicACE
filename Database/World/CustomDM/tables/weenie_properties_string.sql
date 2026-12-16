@@ -41952,46 +41952,6 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (70869,50162,16,'When learned, this spell restores 44-76 points of each fellow member\'s Health.'),
 (70870,50163,1,'Scroll of Fellowship Heal VII'),
 (70871,50163,15,'When learned, this spell restores 64-99 points of each fellow member\'s Health.'),
-(70872,50171,1,'Scroll of Heal Over Time Other'),
-(70873,50171,15,'A magic scroll.'),
-(70874,50171,16,'When learned, this spell restores 8 points of the target\'s Health every 5 seconds for 50 seconds.'),
-(70875,50172,1,'Scroll of Heal Over Time Other II'),
-(70876,50172,15,'A magic scroll.'),
-(70877,50172,16,'When learned, this spell restores 10 points of the target\'s Health every 5 seconds for 50 seconds.'),
-(70878,50173,1,'Scroll of Heal Over Time Other III'),
-(70879,50173,15,'A magic scroll.'),
-(70880,50173,16,'When learned, this spell restores 13 points of the target\'s Health every 5 seconds for 50 seconds.'),
-(70881,50174,1,'Scroll of Heal Over Time Other IV'),
-(70882,50174,15,'A magic scroll.'),
-(70883,50174,16,'When learned, this spell restores 18 points of the target\'s Health every 5 seconds for 50 seconds.'),
-(70884,50175,1,'Scroll of Heal Over Time Other V'),
-(70885,50175,15,'A magic scroll.'),
-(70886,50175,16,'When learned, this spell restores 27 points of the target\'s Health every 5 seconds for 50 seconds.'),
-(70887,50176,1,'Scroll of Heal Over Time Other VI'),
-(70888,50176,15,'A magic scroll.'),
-(70889,50176,16,'When learned, this spell restores 36 points of the target\'s Health every 5 seconds for 50 seconds.'),
-(70890,50177,1,'Scroll of Heal Over Time Other VII'),
-(70891,50177,15,'When learned, this spell restores 45 points of the target\'s Health every 5 seconds for 50 seconds.'),
-(70892,50164,1,'Scroll of Heal Over Time Self'),
-(70893,50164,15,'A magic scroll.'),
-(70894,50164,16,'When learned, this spell restores 8 points of the caster\'s Health every 5 seconds for 50 seconds.'),
-(70895,50165,1,'Scroll of Heal Over Time Self II'),
-(70896,50165,15,'A magic scroll.'),
-(70897,50165,16,'When learned, this spell restores 10 points of the caster\'s Health every 5 seconds for 50 seconds.'),
-(70898,50166,1,'Scroll of Heal Over Time Self III'),
-(70899,50166,15,'A magic scroll.'),
-(70900,50166,16,'When learned, this spell restores 13 points of the caster\'s Health every 5 seconds for 50 seconds.'),
-(70901,50167,1,'Scroll of Heal Over Time Self IV'),
-(70902,50167,15,'A magic scroll.'),
-(70903,50167,16,'When learned, this spell restores 18 points of the caster\'s Health every 5 seconds for 50 seconds.'),
-(70904,50168,1,'Scroll of Heal Over Time Self V'),
-(70905,50168,15,'A magic scroll.'),
-(70906,50168,16,'When learned, this spell restores 27 points of the caster\'s Health every 5 seconds for 50 seconds.'),
-(70907,50169,1,'Scroll of Heal Over Time Self VI'),
-(70908,50169,15,'A magic scroll.'),
-(70909,50169,16,'When learned, this spell restores 36 points of the caster\'s Health every 5 seconds for 50 seconds.'),
-(70910,50170,1,'Scroll of Heal Over Time Self VII'),
-(70911,50170,15,'When learned, this spell restores 45 points of the caster\'s Health every 5 seconds for 50 seconds.'),
 (70924,21051,1,'Salvaged Green Jade'),
 (70925,21051,14,'This item has no apparent use.'),
 (70926,21051,15,'Chips of green jade material salvaged from old items.'),
@@ -42081,8 +42041,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (71171,30443,4,'Aluvian'),
 (71172,30443,5,'Trophy Crafter'),
 (71173,735,1,'Danifa Gondmad the Healer'),
-(71174,735,3,'Female');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(71174,735,3,'Female'),
 (71175,735,4,'Aluvian'),
 (71176,735,5,'Healer'),
 (71177,735,24,'Glenden Wood'),
@@ -42122,7 +42081,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (71229,44879,1,'Armor Lower Reduction Tool'),
 (71230,44879,14,'Use this tool on any loot generated multi-slot armor in order to reduce it to a single slot. It will still cover the same slots in appearance but only a single slot in armor coverage.'),
 (71231,44879,16,'This tool will reduce Sleeves to Bracers and Leggings to Greaves coverage.'),
-(71232,44880,1,'Armor Middle Reduction Tool'),
+(71232,44880,1,'Armor Middle Reduction Tool');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (71233,44880,14,'Use this tool on any loot generated multi-slot armor in order to reduce it to a single slot. It will still cover the same slots in appearance but only a single slot in armor coverage.'),
 (71234,44880,16,'This tool will reduce Leggings to Tasset coverage.'),
 (71235,51445,1,'Weapon Tailoring Kit'),
@@ -42582,8 +42542,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (72591,50152,16,'When learned, this spell resurrects the target and restores 20-45 points of the target\'s Vitals and restores all Vitae contained in the corpse to the target.'),
 (72592,50153,1,'Scroll of Resurrect IV'),
 (72593,50153,15,'A magic scroll.'),
-(72594,50153,16,'When learned, this spell resurrects the target and restores 30-60 points of the target\'s Vitals and restores all Vitae contained in the corpse to the target.');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(72594,50153,16,'When learned, this spell resurrects the target and restores 30-60 points of the target\'s Vitals and restores all Vitae contained in the corpse to the target.'),
 (72595,50154,1,'Scroll of Resurrect V'),
 (72596,50154,15,'A magic scroll.'),
 (72597,50154,16,'When learned, this spell resurrects the target and restores 45-90 points of the target\'s Vitals and restores all Vitae contained in the corpse to the target.'),
@@ -42623,7 +42582,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (72772,20987,1,'Salvaged Linen'),
 (72773,20987,14,'Apply this material to a treasure-generated item to reduce the item\'s burden by 50%.'),
 (72774,20987,15,'A bolt of linen material salvaged from old items.'),
-(72787,50059,1,'Arcanum Ticket Seller'),
+(72787,50059,1,'Arcanum Ticket Seller');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (72788,50059,3,'Male'),
 (72789,50059,4,'Gharu\'ndim'),
 (72790,50059,5,'Mage'),
@@ -43083,8 +43043,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (78668,4348,1,'Mite Digger Camp Generator'),
 (78669,4349,1,'Mite Sentry Camp Generator'),
 (78670,4350,1,'Mite Squire Camp Generator'),
-(78671,4351,1,'Mite Squib Camp Generator');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(78671,4351,1,'Mite Squib Camp Generator'),
 (78672,4352,1,'Shallows Shark Camp Generator'),
 (78673,4353,1,'Shallows Lurker Camp Generator'),
 (78674,4354,1,'Shallows Slayer Camp Generator'),
@@ -43124,7 +43083,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (78722,4788,1,'Sho Trophy Smith Gen'),
 (78726,5713,1,'Beta Newbie Phase 1 Gen'),
 (78727,5714,1,'Beta Low Phase 1 Gen'),
-(78728,5715,1,'Beta Mid Phase 1 Gen'),
+(78728,5715,1,'Beta Mid Phase 1 Gen');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (78729,5716,1,'Beta Vet Phase 1 Gen'),
 (78730,5717,1,'Beta High Phase 1 Gen'),
 (78731,5718,1,'Beta Newbie Phase 2 Gen'),
@@ -43584,8 +43544,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (79310,27720,1,'Great Elariwood Golem Camp Generator'),
 (79311,27721,1,'BRASS Gromnie Camp Generator'),
 (79312,27722,1,'COPPER Gromnie Camp Generator'),
-(79313,27724,1,'Badlands Siraluun Camp Generator');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(79313,27724,1,'Badlands Siraluun Camp Generator'),
 (79314,27725,1,'Untamed Siraluun Camp Generator'),
 (79315,27726,1,'Tumerok Hea Champion Camp Generator'),
 (79316,27731,1,'Marae Lassel High Forest Generator'),
@@ -43625,7 +43584,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (79361,4288,1,'Drudge Prowler Camp Generator'),
 (79362,4362,1,'Tumerok Worker Camp Generator'),
 (79363,4361,1,'Tumerok Scout Camp Generator'),
-(79364,4267,1,'Grey Rat Swarm Generator'),
+(79364,4267,1,'Grey Rat Swarm Generator');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (79366,6628,1,'Azure Gromnie Camp Generator'),
 (79367,4295,1,'Shreth Carrion Camp Generator'),
 (79368,4294,1,'Shreth Gnawer Camp Generator'),
@@ -44085,8 +44045,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (84076,5855,1,'Suikan Robe'),
 (84077,5893,1,'Hoary Mattekar Robe'),
 (84078,5893,15,'Rare, lightweight, but warm robe crafted from the hide of the elusive Hoary Mattekar, rumored to appear only under certain conditions.'),
-(84079,5906,1,'Faran Life Master Robe');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(84079,5906,1,'Faran Life Master Robe'),
 (84080,5906,15,'A finely tailored Aluvian robe for master mages.'),
 (84081,5906,16,'A finely tailored Aluvian robe for master mages.'),
 (84082,5906,19,'Aluvian'),
@@ -44126,7 +44085,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (84116,5915,15,'A finely tailored Aluvian robe for master mages.'),
 (84117,5915,16,'A finely tailored Aluvian robe for master mages.'),
 (84118,5915,19,'Aluvian'),
-(84119,5916,1,'Dho Creature Master Robe'),
+(84119,5916,1,'Dho Creature Master Robe');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (84120,5916,15,'A finely tailored Gharu\'ndim robe for master mages.'),
 (84121,5916,16,'A finely tailored Gharu\'ndim robe for master mages.'),
 (84122,5916,19,'Gharu\'ndim'),
@@ -44586,8 +44546,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (88384,945,1,'Mite Sentry'),
 (88385,946,1,'Mite Squire'),
 (88386,947,1,'Barker Mosswart'),
-(88387,948,1,'Mosswart Feeder');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(88387,948,1,'Mosswart Feeder'),
 (88388,949,1,'Red Rat'),
 (88389,950,1,'Zombie'),
 (88390,1210,1,'Mercenary'),
@@ -44627,7 +44586,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (88424,1468,1,'Drudge Slinker'),
 (88425,1469,1,'Banderling Scout'),
 (88426,1470,1,'Mosswart Feeder'),
-(88427,1484,1,'Banderling Bandit'),
+(88427,1484,1,'Banderling Bandit');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (88428,1486,1,'Mosswart Mucker'),
 (88429,1497,1,'Banderling Sentry'),
 (88430,1520,1,'Banderling Raider'),
@@ -45087,8 +45047,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (88884,7819,1,'Zombie'),
 (88885,7820,1,'Lich'),
 (88886,7821,1,'Skeleton Captain'),
-(88887,7822,1,'Skeleton Lord');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(88887,7822,1,'Skeleton Lord'),
 (88888,7978,1,'Scrawed Grievver'),
 (88889,7979,1,'Virulent Grievver'),
 (88890,7980,1,'Venomous Grievver'),
@@ -45128,7 +45087,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (88924,8105,4,'Aluvian'),
 (88925,8108,1,'Caulnalain Satellite Fragment'),
 (88926,8109,1,'Fenmalain Satellite Fragment'),
-(88927,8110,1,'Shendolain Satellite Fragment'),
+(88927,8110,1,'Shendolain Satellite Fragment');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (88928,8120,1,'Caulnalain Shadow Leader'),
 (88929,8120,3,'Male'),
 (88930,8120,4,'Aluvian'),
@@ -45588,8 +45548,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (89384,12020,1,'Cold One'),
 (89385,12023,1,'Dark Inferno'),
 (89386,12026,1,'Dark Myrmidon'),
-(89387,12027,1,'Lord of Decay');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(89387,12027,1,'Lord of Decay'),
 (89388,12037,1,'Dark Sorcerer'),
 (89389,12038,1,'Dread Ursuin'),
 (89390,12046,1,'Mud Golem'),
@@ -45629,7 +45588,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (89424,12237,1,'Singular Doll'),
 (89425,12249,1,'Singular Lugian Warlord'),
 (89426,12263,1,'Levistras, Speaker of the New Directive'),
-(89427,12264,1,'Singular Virindi Director'),
+(89427,12264,1,'Singular Virindi Director');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (89428,12272,1,'Singular Extas Raider'),
 (89429,12273,1,'Singular Gigas Raider'),
 (89430,12274,1,'Singular Tiatus Raider'),
@@ -46089,8 +46049,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (89884,24326,1,'Risen Lord'),
 (89885,24449,1,'Olthoi Brood Matron'),
 (89886,24450,1,'Olthoi Brood Matron'),
-(89887,24451,1,'Olthoi Brood Matron');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(89887,24451,1,'Olthoi Brood Matron'),
 (89888,24452,1,'Olthoi Brood Matron'),
 (89889,24453,1,'Olthoi Swarm Mutilator'),
 (89890,24475,1,'Harker'),
@@ -46130,7 +46089,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (89924,24868,1,'Sishalti Tendril'),
 (89925,24869,1,'Sishalti Tentacle'),
 (89926,24878,1,'Umbris Shadow'),
-(89927,24878,3,'Female'),
+(89927,24878,3,'Female');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (89928,24878,4,'Aluvian'),
 (89929,24888,1,'Pyreal Target Drudge'),
 (89930,24888,15,'A simple dummy drudge made of pyreal.'),
@@ -46590,8 +46550,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (90384,29584,1,'Ancient Sentinel'),
 (90385,29956,1,'Olthoi Soldier'),
 (90386,30379,1,'Black Rat'),
-(90387,30390,1,'Niffis Fighter');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(90387,30390,1,'Niffis Fighter'),
 (90388,30391,1,'Niffis Fighter'),
 (90389,30440,1,'Water Golem'),
 (90390,30441,1,'Blue Phyntos Wasp'),
@@ -46631,7 +46590,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (90424,30711,1,'Restless Spirit'),
 (90425,30712,1,'Restless Spirit'),
 (90426,30713,1,'Spirit'),
-(90427,30714,1,'Phantom'),
+(90427,30714,1,'Phantom');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (90428,30754,1,'Banderling Chanter'),
 (90429,30755,1,'Virulence'),
 (90430,30756,1,'Ripper Grievver'),

@@ -6,6 +6,15 @@ namespace ACE.Server.Factories.Tables
 {
     public static class CasterSlotSpells
     {
+        private static readonly ChanceTable<SpellId> CustomDMOrbSpells = new ChanceTable<SpellId>()
+        {
+            ( SpellId.HealOther1,          0.25f ),
+            ( SpellId.RevitalizeOther1,    0.20f ),
+            ( SpellId.ManaBoostOther1,     0.20f ),
+            ( SpellId.AblativeArmorOther1, 0.20f ),
+            ( SpellId.DispelLifeBadOther1, 0.15f ),
+        };
+
         private static ChanceTable<SpellId> orbSpells = new ChanceTable<SpellId>()
         {
             ( SpellId.StrengthOther1,     0.05f ),
@@ -45,12 +54,36 @@ namespace ACE.Server.Factories.Tables
             ( SpellId.CurseDestructionOther1, 0.05f ),
         };
 
+        private static SpellId GetCustomDMElementalBolt(WorldObject wo)
+        {
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM || IsOrb(wo))
+                return SpellId.Undef;
+
+            switch (wo.W_DamageType)
+            {
+                case DamageType.Acid:     return SpellId.AcidStream1;
+                case DamageType.Bludgeon: return SpellId.ShockWave1;
+                case DamageType.Cold:     return SpellId.FrostBolt1;
+                case DamageType.Electric: return SpellId.LightningBolt1;
+                case DamageType.Fire:     return SpellId.FlameBolt1;
+                case DamageType.Pierce:   return SpellId.ForceBolt1;
+                case DamageType.Slash:    return SpellId.WhirlingBlade1;
+                default:                  return SpellId.Undef;
+            }
+        }
+
+        private static ChanceTable<SpellId> GetTable(WorldObject wo)
+        {
+            if (IsOrb(wo))
+                return Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? CustomDMOrbSpells : orbSpells;
+
+            return wo.W_DamageType == DamageType.Nether ? netherSpells : wandStaffSpells;
+        }
+
         public static SpellId Roll(WorldObject wo)
         {
-            var table = IsOrb(wo) ? orbSpells :
-                wo.W_DamageType == DamageType.Nether ? netherSpells : wandStaffSpells;
-
-            return table.Roll();
+            var elementalBolt = GetCustomDMElementalBolt(wo);
+            return elementalBolt != SpellId.Undef ? elementalBolt : GetTable(wo).Roll();
         }
 
         public static bool IsOrb(WorldObject wo)
@@ -58,12 +91,11 @@ namespace ACE.Server.Factories.Tables
             // todo: any other wcids for obs?
             return wo.WeenieClassId == (int)Enum.WeenieClassName.orb;
         }
+
         public static SpellId PseudoRandomRoll(WorldObject wo, int seed)
         {
-            var table = IsOrb(wo) ? orbSpells :
-                wo.W_DamageType == DamageType.Nether ? netherSpells : wandStaffSpells;
-
-            return table.PseudoRandomRoll(seed);
+            var elementalBolt = GetCustomDMElementalBolt(wo);
+            return elementalBolt != SpellId.Undef ? elementalBolt : GetTable(wo).PseudoRandomRoll(seed);
         }
     }
 }

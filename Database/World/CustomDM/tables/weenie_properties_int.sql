@@ -232150,104 +232150,6 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (474567,50163,16,8),
 (474568,50163,19,30000),
 (474569,50163,93,1044),
-(474570,50171,1,8192),
-(474571,50171,5,30),
-(474572,50171,8,90),
-(474573,50171,9,0),
-(474574,50171,16,8),
-(474575,50171,19,1000),
-(474576,50171,93,1044),
-(474577,50172,1,8192),
-(474578,50172,5,30),
-(474579,50172,8,90),
-(474580,50172,9,0),
-(474581,50172,16,8),
-(474582,50172,19,1500),
-(474583,50172,93,1044),
-(474584,50173,1,8192),
-(474585,50173,5,30),
-(474586,50173,8,90),
-(474587,50173,9,0),
-(474588,50173,16,8),
-(474589,50173,19,2000),
-(474590,50173,93,1044),
-(474591,50174,1,8192),
-(474592,50174,5,30),
-(474593,50174,8,90),
-(474594,50174,9,0),
-(474595,50174,16,8),
-(474596,50174,19,2500),
-(474597,50174,93,1044),
-(474598,50175,1,8192),
-(474599,50175,5,30),
-(474600,50175,8,90),
-(474601,50175,9,0),
-(474602,50175,16,8),
-(474603,50175,19,5000),
-(474604,50175,93,1044),
-(474605,50176,1,8192),
-(474606,50176,5,30),
-(474607,50176,8,90),
-(474608,50176,9,0),
-(474609,50176,16,8),
-(474610,50176,19,10000),
-(474611,50176,93,1044),
-(474612,50177,1,8192),
-(474613,50177,5,30),
-(474614,50177,8,90),
-(474615,50177,9,0),
-(474616,50177,16,8),
-(474617,50177,19,30000),
-(474618,50177,93,1044),
-(474619,50164,1,8192),
-(474620,50164,5,30),
-(474621,50164,8,90),
-(474622,50164,9,0),
-(474623,50164,16,8),
-(474624,50164,19,1000),
-(474625,50164,93,1044),
-(474626,50165,1,8192),
-(474627,50165,5,30),
-(474628,50165,8,90),
-(474629,50165,9,0),
-(474630,50165,16,8),
-(474631,50165,19,1500),
-(474632,50165,93,1044),
-(474633,50166,1,8192),
-(474634,50166,5,30),
-(474635,50166,8,90),
-(474636,50166,9,0),
-(474637,50166,16,8),
-(474638,50166,19,2000),
-(474639,50166,93,1044),
-(474640,50167,1,8192),
-(474641,50167,5,30),
-(474642,50167,8,90),
-(474643,50167,9,0),
-(474644,50167,16,8),
-(474645,50167,19,2500),
-(474646,50167,93,1044),
-(474647,50168,1,8192),
-(474648,50168,5,30),
-(474649,50168,8,90),
-(474650,50168,9,0),
-(474651,50168,16,8),
-(474652,50168,19,5000),
-(474653,50168,93,1044),
-(474654,50169,1,8192),
-(474655,50169,5,30),
-(474656,50169,8,90),
-(474657,50169,9,0),
-(474658,50169,16,8),
-(474659,50169,19,10000),
-(474660,50169,93,1044),
-(474661,50170,1,8192),
-(474662,50170,5,30),
-(474663,50170,8,90),
-(474664,50170,9,0),
-(474665,50170,16,8),
-(474666,50170,19,30000),
-(474667,50170,93,1044),
 (474744,21051,1,1073741824),
 (474745,21051,3,4),
 (474746,21051,5,10),
@@ -232461,8 +232363,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (475106,8978,8,10),
 (475107,8978,9,0),
 (475108,8978,11,25),
-(475109,8978,12,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(475109,8978,12,1),
 (475110,8978,13,10),
 (475111,8978,14,10),
 (475112,8978,15,5000),
@@ -232560,7 +232461,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (475209,8983,150,103),
 (475210,8983,151,2),
 (475211,8984,1,2048),
-(475212,8984,3,82),
+(475212,8984,3,82);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (475213,8984,5,10),
 (475214,8984,8,10),
 (475215,8984,9,0),
@@ -232962,8 +232864,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (478834,41956,11,100),
 (478835,41956,12,1),
 (478836,41956,13,10),
-(478837,41956,15,100000);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(478837,41956,15,100000),
 (478838,41956,16,524296),
 (478839,41956,19,100000),
 (478840,41956,65,101),
@@ -233061,7 +232962,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (478932,9308,95,8),
 (478933,9308,133,4),
 (478934,9308,134,16),
-(478935,9308,146,4517),
+(478935,9308,146,4517);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (478936,9309,1,16),
 (478937,9309,2,14),
 (478938,9309,3,67),
@@ -233463,8 +233365,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (482183,303,49,30),
 (482184,303,51,1),
 (482185,303,93,1044),
-(482186,303,150,103);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(482186,303,150,103),
 (482187,303,151,2),
 (482188,303,169,101188618),
 (482189,321,1,1),
@@ -233562,7 +233463,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (482299,362,5,500),
 (482300,362,8,150),
 (482301,362,9,1048576),
-(482302,362,16,1),
+(482302,362,16,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (482303,362,19,240),
 (482304,362,44,7),
 (482305,362,45,2),
@@ -233964,8 +233866,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (482701,3811,45,64),
 (482702,3811,46,2),
 (482703,3811,47,6),
-(482704,3811,48,11);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(482704,3811,48,11),
 (482705,3811,49,30),
 (482706,3811,51,1),
 (482707,3811,93,1044),
@@ -234063,7 +233964,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (482799,3851,48,11),
 (482800,3851,49,30),
 (482801,3851,51,1),
-(482802,3851,93,1044),
+(482802,3851,93,1044);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (482803,3851,150,103),
 (482804,3851,151,2),
 (482805,3851,169,101255170),
@@ -234465,8 +234367,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (483201,23527,9,1048576),
 (483202,23527,16,1),
 (483203,23527,18,1),
-(483204,23527,19,3000);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(483204,23527,19,3000),
 (483205,23527,33,1),
 (483206,23527,44,26),
 (483207,23527,45,4),
@@ -234564,7 +234465,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (484471,5776,16,32),
 (484472,5776,25,18),
 (484473,5776,27,0),
-(484474,5776,93,6292504),
+(484474,5776,93,6292504);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (484475,5776,95,8),
 (484476,5776,133,4),
 (484477,5776,134,16),
@@ -234966,8 +234868,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (487916,982,81,60),
 (487917,982,82,20),
 (487918,985,81,270),
-(487919,985,82,90);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(487919,985,82,90),
 (487920,986,81,600),
 (487921,986,82,200),
 (487922,990,81,270),
@@ -235065,7 +234966,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (488014,2317,81,330),
 (488015,2317,82,110),
 (488016,2500,81,330),
-(488017,2500,82,110),
+(488017,2500,82,110);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (488018,2534,81,60),
 (488019,2534,82,20),
 (488020,2535,81,270),
@@ -235467,8 +235369,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (489040,4202,16,32),
 (489041,4202,25,14),
 (489042,4202,27,0),
-(489043,4202,93,6292504);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(489043,4202,93,6292504),
 (489044,4202,95,8),
 (489045,4202,133,4),
 (489046,4202,134,16),
@@ -235566,7 +235467,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (489138,50148,38,400),
 (489139,50148,81,3),
 (489140,50148,82,3),
-(489141,50148,83,2),
+(489141,50148,83,2);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (489142,50148,93,1044),
 (489143,50148,96,500),
 (489144,50148,100,1),
@@ -235968,8 +235870,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (489946,25549,9,2097152),
 (489947,25549,16,1),
 (489948,25549,18,0),
-(489949,25549,19,5000);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(489949,25549,19,5000),
 (489950,25549,27,2),
 (489951,25549,28,50),
 (489952,25549,51,4),
@@ -236067,7 +235968,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (490107,50198,16,8),
 (490108,50198,19,0),
 (490109,50198,33,1),
-(490110,50198,93,1044),
+(490110,50198,93,1044);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (490111,50198,114,1),
 (490112,50198,185,3),
 (490113,50198,186,33),
@@ -236469,8 +236371,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (491072,23240,280,10108),
 (491073,23241,280,10109),
 (491074,23242,280,10110),
-(491075,23243,280,10111);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(491075,23243,280,10111),
 (491076,23244,280,10112),
 (491077,23245,280,10113),
 (491078,23246,280,10114),
@@ -236568,7 +236469,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (491170,7876,280,10206),
 (491171,5269,280,10207),
 (491172,5271,280,10208),
-(491173,5272,280,10209),
+(491173,5272,280,10209);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (491174,5815,280,10210),
 (491175,5823,280,10211),
 (491176,5273,280,10212),
@@ -236970,8 +236872,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (491584,6300,263,3),
 (491585,6301,263,8),
 (491586,6302,263,8),
-(491587,6303,263,16);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(491587,6303,263,16),
 (491588,6304,263,16),
 (491589,6305,263,64),
 (491590,6306,263,64),
@@ -237069,7 +236970,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (491831,50152,5,30),
 (491832,50152,8,90),
 (491833,50152,9,0),
-(491834,50152,16,8),
+(491834,50152,16,8);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (491835,50152,19,2000),
 (491836,50152,93,1044),
 (491837,50153,1,8192),
@@ -237471,8 +237373,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (493902,11608,100,1),
 (493903,11609,81,5),
 (493904,11609,82,4),
-(493905,11609,93,1044);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(493905,11609,93,1044),
 (493906,11609,100,1),
 (493914,11613,81,3),
 (493915,11613,82,2),
@@ -237570,7 +237471,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (508985,631,9,0),
 (508986,631,16,8),
 (508987,631,19,500),
-(508988,631,89,2),
+(508988,631,89,2);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (508989,631,90,30),
 (508990,631,91,35),
 (508991,631,92,35),
@@ -237972,8 +237874,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (510083,22932,93,1044),
 (510085,22932,114,1),
 (510086,22932,280,221),
-(510087,50014,1,8192);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(510087,50014,1,8192),
 (510088,50014,5,30),
 (510089,50014,8,90),
 (510090,50014,11,1),
@@ -238071,7 +237972,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (510624,50209,93,1044),
 (510625,50209,96,500),
 (510626,50209,100,1),
-(510627,50210,1,512),
+(510627,50210,1,512);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (510628,50210,5,9000),
 (510629,50210,6,-1),
 (510630,50210,7,-1),
@@ -238473,8 +238375,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (511068,1189,81,1),
 (511069,1189,82,1),
 (511070,1189,93,1044),
-(511071,1190,81,3);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(511071,1190,81,3),
 (511072,1190,82,1),
 (511073,1190,93,1044),
 (511074,1191,81,1),
@@ -238572,7 +238473,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (511166,1475,93,1044),
 (511167,1476,81,1),
 (511168,1476,82,1),
-(511169,1476,93,1044),
+(511169,1476,93,1044);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (511170,1477,81,1),
 (511171,1477,82,1),
 (511172,1477,93,1044),
@@ -238974,8 +238876,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (511725,4323,82,2),
 (511726,4323,93,1044),
 (511727,4324,81,3),
-(511728,4324,82,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(511728,4324,82,2),
 (511729,4324,93,1044),
 (511730,4325,81,3),
 (511731,4325,82,2),
@@ -239073,7 +238974,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (511865,4370,81,5),
 (511866,4370,82,4),
 (511867,4370,93,1044),
-(511868,4371,81,3),
+(511868,4371,81,3);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (511869,4371,82,2),
 (511870,4371,93,1044),
 (511871,4372,81,4),
@@ -239475,8 +239377,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (512315,7214,82,1),
 (512316,7214,93,1044),
 (512317,7215,81,2),
-(512318,7215,82,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(512318,7215,82,1),
 (512319,7215,93,1044),
 (512320,7216,81,2),
 (512321,7216,82,1),
@@ -239574,7 +239475,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (512440,8060,93,1044),
 (512441,8061,81,3),
 (512442,8061,82,2),
-(512443,8061,93,1044),
+(512443,8061,93,1044);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (512447,8063,81,2),
 (512448,8063,82,2),
 (512449,8063,93,1044),
@@ -239976,8 +239878,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (512872,11586,100,1),
 (512877,11597,81,3),
 (512878,11597,82,2),
-(512879,11597,93,1044);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(512879,11597,93,1044),
 (512880,11597,100,1),
 (512881,11610,81,3),
 (512882,11610,82,1),
@@ -240075,7 +239976,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (513009,20178,93,1040),
 (513049,22385,81,1),
 (513050,22385,82,1),
-(513051,22385,93,1044),
+(513051,22385,93,1044);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (513052,22386,81,1),
 (513053,22386,82,1),
 (513054,22386,93,1044),
@@ -240477,8 +240379,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (513669,27535,82,2),
 (513670,27535,93,1044),
 (513671,27535,142,3),
-(513672,27535,145,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(513672,27535,145,2),
 (513673,27536,81,2),
 (513674,27536,82,2),
 (513675,27536,93,1044),
@@ -240576,7 +240477,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (513767,27735,81,1),
 (513768,27735,82,1),
 (513769,27735,93,1044),
-(513770,27736,81,1),
+(513770,27736,81,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (513771,27736,82,1),
 (513772,27736,93,1044),
 (513773,27737,81,1),
@@ -240978,8 +240880,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (525620,50234,81,2),
 (525621,50234,82,2),
 (525622,50234,93,1044),
-(525635,50235,81,3);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(525635,50235,81,3),
 (525636,50235,82,3),
 (525637,50235,93,1044),
 (525641,50236,81,3),
@@ -241077,7 +240978,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (556120,4262,133,1),
 (556121,4262,134,16),
 (556122,4262,146,0),
-(556123,4263,1,16),
+(556123,4263,1,16);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (556124,4263,2,37),
 (556125,4263,6,-1),
 (556126,4263,7,-1),
@@ -241479,8 +241381,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (556853,50242,6,-1),
 (556854,50242,7,-1),
 (556855,50242,8,130),
-(556856,50242,16,48);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(556856,50242,16,48),
 (556857,50242,19,0),
 (556858,50242,81,1),
 (556859,50242,82,1),
@@ -241578,7 +241479,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (556963,5151,82,1),
 (556964,5151,93,1044),
 (556971,21171,81,1),
-(556972,21171,82,1),
+(556972,21171,82,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (556973,21171,93,1044),
 (556980,21176,81,2),
 (556981,21176,82,2),
@@ -241980,8 +241882,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (558152,23186,81,1),
 (558153,23186,82,1),
 (558154,23186,93,1044),
-(558185,23166,81,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(558185,23166,81,1),
 (558186,23166,82,1),
 (558187,23166,93,1044),
 (558188,23167,81,1),
@@ -242079,7 +241980,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (558443,2003,93,1044),
 (558444,2004,81,1),
 (558445,2004,82,1),
-(558446,2004,93,1044),
+(558446,2004,93,1044);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (558447,4171,81,1),
 (558448,4171,82,1),
 (558449,4171,93,1044),
@@ -242481,8 +242383,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (559813,8682,107,400),
 (559814,8682,108,400),
 (559815,8682,109,30),
-(559816,8685,1,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(559816,8685,1,2),
 (559817,8685,3,1),
 (559818,8685,4,8192),
 (559819,8685,5,100),
@@ -242580,7 +242481,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (559911,8696,28,40),
 (559912,8696,33,1),
 (559913,8696,93,1044),
-(559914,8696,106,150),
+(559914,8696,106,150);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (559915,8696,107,400),
 (559916,8696,108,400),
 (559917,8696,109,30),
@@ -242982,8 +242884,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (560360,8703,108,400),
 (560361,8703,109,45),
 (560362,8703,150,103),
-(560363,8703,151,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(560363,8703,151,2),
 (560364,8704,1,1),
 (560365,8704,3,4),
 (560366,8704,5,350),
@@ -243081,7 +242982,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (560472,8713,109,45),
 (560473,8713,150,103),
 (560474,8713,151,2),
-(560475,8714,1,1),
+(560475,8714,1,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (560476,8714,3,4),
 (560477,8714,5,450),
 (560478,8714,8,90),
@@ -243483,8 +243385,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (560940,5907,9,32512),
 (560941,5907,16,1),
 (560942,5907,18,1),
-(560943,5907,19,45600);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(560943,5907,19,45600),
 (560944,5907,27,1),
 (560945,5907,28,45),
 (560946,5907,93,1044),
@@ -243582,7 +243483,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (561038,5912,5,200),
 (561039,5912,8,150),
 (561040,5912,9,32512),
-(561041,5912,16,1),
+(561041,5912,16,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (561042,5912,18,1),
 (561043,5912,19,45600),
 (561044,5912,27,1),
@@ -243984,8 +243886,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (561505,9031,115,200),
 (561506,10870,1,4),
 (561507,10870,3,2),
-(561508,10870,4,81664);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(561508,10870,4,81664),
 (561509,10870,5,500),
 (561510,10870,8,500),
 (561511,10870,9,32512),
@@ -244083,7 +243984,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (561603,14423,4,81664),
 (561604,14423,5,500),
 (561605,14423,8,500),
-(561606,14423,9,0),
+(561606,14423,9,0);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (561607,14423,16,1),
 (561608,14423,19,0),
 (561609,14423,27,1),
@@ -244485,8 +244387,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (562005,29543,16,1),
 (562006,29543,19,6000),
 (562007,29543,27,1),
-(562008,29543,28,85);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(562008,29543,28,85),
 (562009,29543,93,1044),
 (562010,29543,106,300),
 (562011,29543,107,3600),
@@ -244584,7 +244485,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (562103,29813,19,2000),
 (562104,29813,27,1),
 (562105,29813,28,15),
-(562106,29813,93,1044),
+(562106,29813,93,1044);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (562107,29813,107,800),
 (562108,29813,108,800),
 (562109,29813,109,25),
@@ -244986,8 +244888,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (562583,27670,150,103),
 (562584,27670,151,11),
 (562585,27670,280,1012),
-(562631,2458,1,128);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(562631,2458,1,128),
 (562632,2458,3,14),
 (562633,2458,5,75),
 (562634,2458,8,45),
@@ -245085,7 +244986,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (562804,9424,134,16),
 (562805,9424,146,2361),
 (562806,9423,1,16),
-(562807,9423,2,5),
+(562807,9423,2,5);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (562808,9423,3,2),
 (562809,9423,6,-1),
 (562810,9423,7,-1),
@@ -245487,8 +245389,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (564064,8399,93,1044),
 (564065,8399,169,118163244),
 (564066,44,1,2),
-(564067,44,3,8);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(564067,44,3,8),
 (564068,44,5,300),
 (564069,44,8,140),
 (564070,44,9,2097152),
@@ -245586,7 +245487,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (564236,21089,15,10),
 (564237,21089,16,524296),
 (564238,21089,19,10),
-(564239,21089,33,1),
+(564239,21089,33,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (564240,21089,91,100),
 (564241,21089,93,1044),
 (564242,21089,94,1073741830),
@@ -245988,8 +245890,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (592542,9490,150,103),
 (592543,9490,151,2),
 (592544,9490,158,8),
-(592545,9490,159,9);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(592545,9490,159,9),
 (592546,9490,160,3),
 (592547,9419,1,1),
 (592548,9419,3,14),
@@ -246087,7 +245988,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (603918,25569,40,2),
 (603919,25569,68,9),
 (603920,25569,93,1032),
-(603921,25569,95,8),
+(603921,25569,95,8);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (603922,25569,101,131),
 (603923,25569,133,4),
 (603924,25569,134,16),
@@ -246489,8 +246391,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (608167,189,146,33807),
 (608168,190,1,16),
 (608169,190,2,31),
-(608170,190,6,-1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(608170,190,6,-1),
 (608171,190,7,-1),
 (608172,190,8,120),
 (608173,190,16,1),
@@ -246588,7 +246489,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (608265,197,7,-1),
 (608266,197,16,1),
 (608267,197,25,27),
-(608268,197,27,0),
+(608268,197,27,0);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (608269,197,40,2),
 (608270,197,68,9),
 (608271,197,93,1032),
@@ -246990,8 +246892,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (608667,227,146,14470),
 (608668,228,1,16),
 (608669,228,2,6),
-(608670,228,3,17);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(608670,228,3,17),
 (608671,228,6,-1),
 (608672,228,7,-1),
 (608673,228,16,1),
@@ -247089,7 +246990,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (608765,234,146,376),
 (608766,235,1,16),
 (608767,235,2,8),
-(608768,235,3,21),
+(608768,235,3,21);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (608769,235,6,-1),
 (608770,235,7,-1),
 (608771,235,16,1),
@@ -247491,8 +247393,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (609167,1257,25,15),
 (609168,1257,27,0),
 (609169,1257,40,2),
-(609170,1257,68,13);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(609170,1257,68,13),
 (609171,1257,93,1032),
 (609172,1257,101,131),
 (609173,1257,133,2),
@@ -247590,7 +247491,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (609265,1362,25,11),
 (609266,1362,27,0),
 (609267,1362,40,2),
-(609268,1362,68,9),
+(609268,1362,68,9);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (609269,1362,93,1032),
 (609270,1362,133,4),
 (609271,1362,146,762),
@@ -247992,8 +247894,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (609667,1536,93,1032),
 (609668,1536,133,2),
 (609669,1536,146,192),
-(609670,1605,1,16);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(609670,1605,1,16),
 (609671,1605,2,11),
 (609672,1605,3,42),
 (609673,1605,6,-1),
@@ -248091,7 +247992,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (609765,1611,25,10),
 (609766,1611,27,0),
 (609767,1611,40,2),
-(609768,1611,68,9),
+(609768,1611,68,9);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (609769,1611,93,1032),
 (609770,1611,133,2),
 (609771,1611,146,213),
@@ -248493,8 +248395,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (610167,1760,93,1032),
 (610168,1760,101,183),
 (610169,1760,133,2),
-(610170,1760,140,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(610170,1760,140,1),
 (610171,1760,146,1219),
 (610172,1761,1,16),
 (610173,1761,2,30),
@@ -248592,7 +248493,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (610265,1986,6,-1),
 (610266,1986,7,-1),
 (610267,1986,16,1),
-(610268,1986,25,7),
+(610268,1986,25,7);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (610269,1986,27,0),
 (610270,1986,40,2),
 (610271,1986,68,9),
@@ -248994,8 +248896,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (610667,2575,16,1),
 (610668,2575,25,9),
 (610669,2575,27,0),
-(610670,2575,40,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(610670,2575,40,2),
 (610671,2575,68,9),
 (610672,2575,93,4195336),
 (610673,2575,101,131),
@@ -249093,7 +248994,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (610765,2582,68,3),
 (610766,2582,81,1),
 (610767,2582,82,1),
-(610768,2582,93,1032),
+(610768,2582,93,1032);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (610769,2582,103,1),
 (610770,2582,133,4),
 (610771,2582,146,1488),
@@ -249495,8 +249397,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (611167,4126,3,71),
 (611168,4126,6,-1),
 (611169,4126,7,-1),
-(611170,4126,16,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(611170,4126,16,1),
 (611171,4126,25,13),
 (611172,4126,27,0),
 (611173,4126,40,1),
@@ -249594,7 +249495,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (611265,4217,140,1),
 (611266,4217,146,14552),
 (611267,4242,1,16),
-(611268,4242,2,33),
+(611268,4242,2,33);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (611269,4242,6,-1),
 (611270,4242,7,-1),
 (611271,4242,16,1),
@@ -249996,8 +249898,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (611667,4993,27,0),
 (611668,4993,40,1),
 (611669,4993,68,3),
-(611670,4993,93,1032);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(611670,4993,93,1032),
 (611671,4993,101,4),
 (611672,4993,133,0),
 (611673,4993,146,3315),
@@ -250095,7 +249996,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (611765,5497,2,19),
 (611766,5497,3,61),
 (611767,5497,6,-1),
-(611768,5497,7,-1),
+(611768,5497,7,-1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (611769,5497,16,1),
 (611770,5497,25,65),
 (611771,5497,27,0),
@@ -250497,8 +250399,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (612167,5766,146,523),
 (612168,5771,1,16),
 (612169,5771,2,40),
-(612170,5771,6,-1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(612170,5771,6,-1),
 (612171,5771,7,-1),
 (612172,5771,16,1),
 (612173,5771,25,8),
@@ -250596,7 +250497,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (612265,5921,40,1),
 (612266,5921,68,3),
 (612267,5921,93,1032),
-(612268,5921,101,183),
+(612268,5921,101,183);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (612269,5921,133,2),
 (612270,5921,140,1),
 (612271,5921,146,8800),
@@ -250998,8 +250900,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (612667,6076,40,2),
 (612668,6076,67,1),
 (612669,6076,68,5),
-(612670,6076,93,1032);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(612670,6076,93,1032),
 (612671,6076,101,131),
 (612672,6076,133,4),
 (612673,6076,146,0),
@@ -251097,7 +250998,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (612765,6380,2,42),
 (612766,6380,6,-1),
 (612767,6380,7,-1),
-(612768,6380,16,1),
+(612768,6380,16,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (612769,6380,25,32),
 (612770,6380,27,0),
 (612771,6380,68,5),
@@ -251499,8 +251401,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (613167,6561,93,4195336),
 (613168,6561,101,183),
 (613169,6561,103,3),
-(613170,6561,133,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(613170,6561,133,2),
 (613171,6561,140,1),
 (613172,6561,146,24000),
 (613173,6635,1,16),
@@ -251598,7 +251499,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (613265,6640,146,11853),
 (613266,6641,1,16),
 (613267,6641,2,1),
-(613268,6641,3,8),
+(613268,6641,3,8);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (613269,6641,6,-1),
 (613270,6641,7,-1),
 (613271,6641,8,8000),
@@ -252000,8 +251902,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (613667,7084,146,16445),
 (613668,7085,1,16),
 (613669,7085,2,2),
-(613670,7085,3,44);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(613670,7085,3,44),
 (613671,7085,6,-1),
 (613672,7085,7,-1),
 (613673,7085,16,1),
@@ -252099,7 +252000,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (613765,7091,27,0),
 (613766,7091,40,2),
 (613767,7091,68,9),
-(613768,7091,72,19),
+(613768,7091,72,19);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (613769,7091,93,1032),
 (613770,7091,101,131),
 (613771,7091,133,2),
@@ -252501,8 +252403,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (614167,7119,146,35280),
 (614168,7120,1,16),
 (614169,7120,2,24),
-(614170,7120,3,43);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(614170,7120,3,43),
 (614171,7120,6,-1),
 (614172,7120,7,-1),
 (614173,7120,16,1),
@@ -252600,7 +252501,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (614265,7126,93,1032),
 (614266,7126,133,4),
 (614267,7126,146,25627),
-(614268,7127,1,16),
+(614268,7127,1,16);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (614269,7127,2,20),
 (614270,7127,6,-1),
 (614271,7127,7,-1),
@@ -253002,8 +252904,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (614667,7372,101,183),
 (614668,7372,103,3),
 (614669,7372,133,2),
-(614670,7372,140,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(614670,7372,140,1),
 (614671,7372,146,50000),
 (614672,7373,1,16),
 (614673,7373,2,38),
@@ -253101,7 +253002,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (614765,7421,93,4195336),
 (614766,7421,133,2),
 (614767,7421,146,27573),
-(614768,7422,1,16),
+(614768,7422,1,16);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (614769,7422,2,14),
 (614770,7422,3,68),
 (614771,7422,6,-1),
@@ -253503,8 +253405,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (615167,7979,68,3),
 (615168,7979,72,22),
 (615169,7979,93,1032),
-(615170,7979,101,131);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(615170,7979,101,131),
 (615171,7979,133,2),
 (615172,7979,140,1),
 (615173,7979,146,8645),
@@ -253602,7 +253503,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (615265,7985,81,3),
 (615266,7985,82,3),
 (615267,7985,93,1032),
-(615268,7985,101,131),
+(615268,7985,101,131);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (615269,7985,103,1),
 (615270,7985,133,2),
 (615271,7985,140,1),
@@ -254004,8 +253906,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (615667,8120,3,39),
 (615668,8120,6,-1),
 (615669,8120,7,-1),
-(615670,8120,8,90);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(615670,8120,8,90),
 (615671,8120,16,1),
 (615672,8120,25,95),
 (615673,8120,27,0),
@@ -254103,7 +254004,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (615765,8139,27,0),
 (615766,8139,40,2),
 (615767,8139,68,13),
-(615768,8139,93,1032),
+(615768,8139,93,1032);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (615769,8139,101,131),
 (615770,8139,133,4),
 (615771,8139,140,1),
@@ -254505,8 +254407,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (616167,8431,7,-1),
 (616168,8431,16,1),
 (616169,8431,25,95),
-(616170,8431,27,0);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(616170,8431,27,0),
 (616171,8431,40,1),
 (616172,8431,68,5),
 (616173,8431,72,14),
@@ -254604,7 +254505,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (616265,8518,68,3),
 (616266,8518,93,1032),
 (616267,8518,101,183),
-(616268,8518,133,2),
+(616268,8518,133,2);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (616269,8518,140,1),
 (616270,8518,146,0),
 (616271,8537,1,16),
@@ -255006,8 +254908,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (616667,8820,68,3),
 (616668,8820,93,1032),
 (616669,8820,133,2),
-(616670,8820,140,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(616670,8820,140,1),
 (616671,8820,146,74006),
 (616672,8821,1,16),
 (616673,8821,2,52),
@@ -255105,7 +255006,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (616765,8967,25,26),
 (616766,8967,27,0),
 (616767,8967,40,1),
-(616768,8967,68,13),
+(616768,8967,68,13);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (616769,8967,72,30),
 (616770,8967,93,4195336),
 (616771,8967,101,183),
@@ -255507,8 +255409,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (617167,9264,1,16),
 (617168,9264,2,19),
 (617169,9264,3,39),
-(617170,9264,6,-1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(617170,9264,6,-1),
 (617171,9264,7,-1),
 (617172,9264,16,1),
 (617173,9264,25,68),
@@ -255606,7 +255507,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (617265,9396,8,8000),
 (617266,9396,16,1),
 (617267,9396,25,52),
-(617268,9396,27,0),
+(617268,9396,27,0);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (617269,9396,40,2),
 (617270,9396,68,13),
 (617271,9396,93,1032),
@@ -256008,8 +255910,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (617667,10742,93,1032),
 (617668,10742,133,2),
 (617669,10742,140,1),
-(617670,10742,146,3313);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(617670,10742,146,3313),
 (617671,10743,1,16),
 (617672,10743,2,19),
 (617673,10743,6,-1),
@@ -256107,7 +256008,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (617765,10773,25,25),
 (617766,10773,68,9),
 (617767,10773,72,19),
-(617768,10773,93,1032),
+(617768,10773,93,1032);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (617769,10773,133,2),
 (617770,10773,140,1),
 (617771,10773,146,1545),
@@ -256509,8 +256411,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (618167,10905,3,13),
 (618168,10905,6,-1),
 (618169,10905,7,-1),
-(618170,10905,8,8000);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(618170,10905,8,8000),
 (618171,10905,16,1),
 (618172,10905,25,73),
 (618173,10905,27,0),
@@ -256608,7 +256509,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (618265,10911,16,1),
 (618266,10911,25,19),
 (618267,10911,27,0),
-(618268,10911,40,2),
+(618268,10911,40,2);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (618269,10911,68,13),
 (618270,10911,72,35),
 (618271,10911,93,1032),
@@ -257010,8 +256912,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (618667,11022,7,-1),
 (618668,11022,8,8000),
 (618669,11022,16,1),
-(618670,11022,25,106);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(618670,11022,25,106),
 (618671,11022,27,0),
 (618672,11022,40,2),
 (618673,11022,68,13),
@@ -257109,7 +257010,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (618765,11028,6,-1),
 (618766,11028,7,-1),
 (618767,11028,8,8000),
-(618768,11028,16,1),
+(618768,11028,16,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (618769,11028,25,87),
 (618770,11028,27,0),
 (618771,11028,40,2),
@@ -257511,8 +257413,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (619167,11054,2,1),
 (619168,11054,6,-1),
 (619169,11054,7,-1),
-(619170,11054,8,8000);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(619170,11054,8,8000),
 (619171,11054,16,1),
 (619172,11054,25,74),
 (619173,11054,27,0),
@@ -257610,7 +257511,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (619265,11060,40,2),
 (619266,11060,68,13),
 (619267,11060,72,35),
-(619268,11060,93,1032),
+(619268,11060,93,1032);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (619269,11060,133,2),
 (619270,11060,140,1),
 (619271,11060,146,14652),
@@ -258012,8 +257914,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (619667,11499,6,-1),
 (619668,11499,7,-1),
 (619669,11499,8,120),
-(619670,11499,16,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(619670,11499,16,1),
 (619671,11499,25,1),
 (619672,11499,27,0),
 (619673,11499,68,13),
@@ -258111,7 +258012,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (619765,11506,93,1032),
 (619766,11506,101,131),
 (619767,11506,133,2),
-(619768,11506,146,18656),
+(619768,11506,146,18656);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (619769,11507,1,16),
 (619770,11507,2,57),
 (619771,11507,3,8),
@@ -258513,8 +258415,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (620167,11536,93,1032),
 (620168,11536,133,2),
 (620169,11536,146,67426),
-(620170,11537,1,16);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(620170,11537,1,16),
 (620171,11537,2,53),
 (620172,11537,3,3),
 (620173,11537,6,-1),
@@ -258612,7 +258513,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (620265,11543,133,2),
 (620266,11543,140,1),
 (620267,11543,146,42873),
-(620268,11616,1,16),
+(620268,11616,1,16);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (620269,11616,2,48),
 (620270,11616,3,2),
 (620271,11616,6,-1),
@@ -259014,8 +258916,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (620667,11876,7,-1),
 (620668,11876,16,1),
 (620669,11876,25,12),
-(620670,11876,27,0);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(620670,11876,27,0),
 (620671,11876,68,5),
 (620672,11876,93,1032),
 (620673,11876,101,183),
@@ -259113,7 +259014,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (620765,11883,25,41),
 (620766,11883,27,0),
 (620767,11883,68,5),
-(620768,11883,93,1032),
+(620768,11883,93,1032);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (620769,11883,101,183),
 (620770,11883,133,2),
 (620771,11883,140,1),
@@ -259515,8 +259417,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (621167,11924,27,0),
 (621168,11924,68,3),
 (621169,11924,93,4195336),
-(621170,11924,133,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(621170,11924,133,2),
 (621171,11924,140,1),
 (621172,11924,146,13500),
 (621173,11925,1,16),
@@ -259614,7 +259515,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (621265,11968,6,-1),
 (621266,11968,7,-1),
 (621267,11968,8,8000),
-(621268,11968,16,1),
+(621268,11968,16,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (621269,11968,25,87),
 (621270,11968,27,0),
 (621271,11968,40,2),
@@ -260016,8 +259918,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (621667,12129,146,21150),
 (621668,12130,1,16),
 (621669,12130,2,59),
-(621670,12130,6,-1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(621670,12130,6,-1),
 (621671,12130,7,-1),
 (621672,12130,8,120),
 (621673,12130,16,1),
@@ -260115,7 +260016,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (621765,12186,2,31),
 (621766,12186,6,-1),
 (621767,12186,7,-1),
-(621768,12186,8,120),
+(621768,12186,8,120);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (621769,12186,16,1),
 (621770,12186,25,24),
 (621771,12186,27,0),
@@ -260517,8 +260419,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (622167,14427,16,1),
 (622168,14427,25,35),
 (622169,14427,27,0),
-(622170,14427,68,9);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(622170,14427,68,9),
 (622171,14427,93,1032),
 (622172,14427,133,2),
 (622173,14427,140,1),
@@ -260616,7 +260517,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (622265,14466,72,39),
 (622266,14466,93,1032),
 (622267,14466,101,131),
-(622268,14466,133,2),
+(622268,14466,133,2);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (622269,14466,140,1),
 (622270,14466,146,1080),
 (622271,14512,1,16),
@@ -261018,8 +260920,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (622667,14877,2,62),
 (622668,14877,6,-1),
 (622669,14877,7,-1),
-(622670,14877,16,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(622670,14877,16,1),
 (622671,14877,25,98),
 (622672,14877,27,0),
 (622673,14877,68,5),
@@ -261117,7 +261018,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (622765,15266,133,2),
 (622766,15266,146,30332),
 (622767,15267,1,16),
-(622768,15267,2,13),
+(622768,15267,2,13);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (622769,15267,3,61),
 (622770,15267,6,-1),
 (622771,15267,7,-1),
@@ -261519,8 +261421,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (623167,19279,93,1032),
 (623168,19279,101,183),
 (623169,19279,133,2),
-(623170,19279,140,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(623170,19279,140,1),
 (623171,19279,146,8372),
 (623172,19282,1,16),
 (623173,19282,2,63),
@@ -261618,7 +261519,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (623265,19300,7,-1),
 (623266,19300,16,1),
 (623267,19300,25,35),
-(623268,19300,27,0),
+(623268,19300,27,0);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (623269,19300,40,2),
 (623270,19300,68,13),
 (623271,19300,93,1032),
@@ -262020,8 +261922,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (623667,20188,146,6278),
 (623668,20189,1,16),
 (623669,20189,2,61),
-(623670,20189,6,-1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(623670,20189,6,-1),
 (623671,20189,7,-1),
 (623672,20189,16,1),
 (623673,20189,25,69),
@@ -262119,7 +262020,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (623765,20632,40,1),
 (623766,20632,68,5),
 (623767,20632,93,4195336),
-(623768,20632,101,183),
+(623768,20632,101,183);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (623769,20632,133,2),
 (623770,20632,140,1),
 (623771,20632,146,17074),
@@ -262521,8 +262423,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (624167,20891,27,0),
 (624168,20891,68,5),
 (624169,20891,93,3080),
-(624170,20891,101,183);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(624170,20891,101,183),
 (624171,20891,133,2),
 (624172,20891,140,1),
 (624173,20891,146,150000),
@@ -262620,7 +262521,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (624265,21166,140,1),
 (624266,21166,146,68),
 (624267,21167,1,16),
-(624268,21167,2,61),
+(624268,21167,2,61);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (624269,21167,6,-1),
 (624270,21167,7,-1),
 (624271,21167,16,1),
@@ -263022,8 +262924,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (624667,22052,6,-1),
 (624668,22052,7,-1),
 (624669,22052,16,1),
-(624670,22052,25,82);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(624670,22052,25,82),
 (624671,22052,27,0),
 (624672,22052,40,1),
 (624673,22052,68,5),
@@ -263121,7 +263022,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (624765,22208,1,16),
 (624766,22208,2,30),
 (624767,22208,6,-1),
-(624768,22208,7,-1),
+(624768,22208,7,-1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (624769,22208,16,1),
 (624770,22208,25,30),
 (624771,22208,27,0),
@@ -263523,8 +263425,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (625167,22587,68,9),
 (625168,22587,72,8),
 (625169,22587,93,1032),
-(625170,22587,133,4);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(625170,22587,133,4),
 (625171,22587,146,126576),
 (625172,22588,1,16),
 (625173,22588,2,8),
@@ -263622,7 +263523,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (625265,22595,1,16),
 (625266,22595,2,8),
 (625267,22595,3,53),
-(625268,22595,6,-1),
+(625268,22595,6,-1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (625269,22595,7,-1),
 (625270,22595,16,1),
 (625271,22595,25,32),
@@ -264024,8 +263926,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (625667,22901,68,3),
 (625668,22901,93,1032),
 (625669,22901,133,4),
-(625670,22901,146,387639);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(625670,22901,146,387639),
 (625671,22902,1,16),
 (625672,22902,2,1),
 (625673,22902,3,76),
@@ -264123,7 +264024,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (625765,22910,7,-1),
 (625766,22910,8,90),
 (625767,22910,16,1),
-(625768,22910,25,80),
+(625768,22910,25,80);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (625769,22910,27,0),
 (625770,22910,68,3),
 (625771,22910,72,19),
@@ -264525,8 +264427,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (626167,23485,101,183),
 (626168,23485,133,2),
 (626169,23485,140,1),
-(626170,23485,146,42354);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(626170,23485,146,42354),
 (626171,23486,1,16),
 (626172,23486,2,26),
 (626173,23486,3,17),
@@ -264624,7 +264525,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (626265,23549,25,81),
 (626266,23549,27,0),
 (626267,23549,40,2),
-(626268,23549,68,5),
+(626268,23549,68,5);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (626269,23549,69,4),
 (626270,23549,93,3080),
 (626271,23549,133,4),
@@ -265026,8 +264928,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (626667,23987,140,1),
 (626668,23987,146,43794),
 (626669,23988,1,16),
-(626670,23988,2,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(626670,23988,2,1),
 (626671,23988,3,13),
 (626672,23988,6,-1),
 (626673,23988,7,-1),
@@ -265125,7 +265026,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (626765,24032,40,2),
 (626766,24032,68,5),
 (626767,24032,93,1032),
-(626768,24032,101,129),
+(626768,24032,101,129);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (626769,24032,133,2),
 (626770,24032,146,9510),
 (626771,24036,1,16),
@@ -265527,8 +265429,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (627167,24291,6,-1),
 (627168,24291,7,-1),
 (627169,24291,16,1),
-(627170,24291,25,119);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(627170,24291,25,119),
 (627171,24291,27,0),
 (627172,24291,40,2),
 (627173,24291,68,9),
@@ -265626,7 +265527,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (627265,24297,72,35),
 (627266,24297,93,1032),
 (627267,24297,133,2),
-(627268,24297,140,1),
+(627268,24297,140,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (627269,24297,146,18336),
 (627270,24298,1,16),
 (627271,24298,2,1),
@@ -266028,8 +265930,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (627667,24324,68,3),
 (627668,24324,93,1032),
 (627669,24324,101,183),
-(627670,24324,133,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(627670,24324,133,2),
 (627671,24324,140,1),
 (627672,24324,146,27066),
 (627673,24325,1,16),
@@ -266127,7 +266028,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (627765,24452,140,1),
 (627766,24452,146,39881),
 (627767,24453,1,16),
-(627768,24453,2,1),
+(627768,24453,2,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (627769,24453,3,13),
 (627770,24453,6,-1),
 (627771,24453,7,-1),
@@ -266529,8 +266431,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (628167,24856,40,1),
 (628168,24856,68,13),
 (628169,24856,69,30),
-(628170,24856,72,62);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(628170,24856,72,62),
 (628171,24856,93,1032),
 (628172,24856,101,183),
 (628173,24856,133,2),
@@ -266628,7 +266529,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (628265,24869,93,1032),
 (628266,24869,133,2),
 (628267,24869,146,35514),
-(628268,24878,1,16),
+(628268,24878,1,16);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (628269,24878,2,22),
 (628270,24878,3,39),
 (628271,24878,6,-1),
@@ -267030,8 +266932,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (628667,25285,146,35485),
 (628668,25291,1,16),
 (628669,25291,2,21),
-(628670,25291,6,-1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(628670,25291,6,-1),
 (628671,25291,7,-1),
 (628672,25291,16,1),
 (628673,25291,25,124),
@@ -267129,7 +267030,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (628765,25348,1,16),
 (628766,25348,2,14),
 (628767,25348,3,67),
-(628768,25348,6,-1),
+(628768,25348,6,-1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (628769,25348,7,-1),
 (628770,25348,16,1),
 (628771,25348,25,219),
@@ -267531,8 +267433,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (629167,25749,140,1),
 (629168,25749,146,1521),
 (629169,25750,1,16),
-(629170,25750,2,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(629170,25750,2,1),
 (629171,25750,3,39),
 (629172,25750,6,-1),
 (629173,25750,7,-1),
@@ -267630,7 +267531,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (629265,25802,93,4195336),
 (629266,25802,133,2),
 (629267,25802,140,1),
-(629268,25802,146,21594),
+(629268,25802,146,21594);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (629269,25803,1,16),
 (629270,25803,2,30),
 (629271,25803,3,39),
@@ -268032,8 +267934,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (629667,25864,3,2),
 (629668,25864,6,-1),
 (629669,25864,7,-1),
-(629670,25864,16,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(629670,25864,16,1),
 (629671,25864,25,153),
 (629672,25864,27,0),
 (629673,25864,40,2),
@@ -268131,7 +268032,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (629765,25870,40,2),
 (629766,25870,68,5),
 (629767,25870,93,1032),
-(629768,25870,101,129),
+(629768,25870,101,129);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (629769,25870,133,2),
 (629770,25870,146,92809),
 (629771,25871,1,16),
@@ -268533,8 +268435,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (630167,26008,93,1032),
 (630168,26008,133,2),
 (630169,26008,146,27573),
-(630170,26011,1,16);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(630170,26011,1,16),
 (630171,26011,2,30),
 (630172,26011,6,-1),
 (630173,26011,7,-1),
@@ -268632,7 +268533,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (630265,26017,25,120),
 (630266,26017,27,0),
 (630267,26017,40,2),
-(630268,26017,68,13),
+(630268,26017,68,13);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (630269,26017,93,1032),
 (630270,26017,101,131),
 (630271,26017,133,2),
@@ -269034,8 +268936,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (630667,26684,2,32),
 (630668,26684,3,14),
 (630669,26684,6,-1),
-(630670,26684,7,-1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(630670,26684,7,-1),
 (630671,26684,16,1),
 (630672,26684,25,1),
 (630673,26684,27,0),
@@ -269133,7 +269034,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (630765,26690,140,1),
 (630766,26690,146,2649),
 (630767,26691,1,16),
-(630768,26691,2,46),
+(630768,26691,2,46);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (630769,26691,6,-1),
 (630770,26691,7,-1),
 (630771,26691,16,1),
@@ -269535,8 +269437,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (631167,27288,16,1),
 (631168,27288,25,169),
 (631169,27288,27,0),
-(631170,27288,68,3);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(631170,27288,68,3),
 (631171,27288,72,71),
 (631172,27288,93,4195336),
 (631173,27288,101,183),
@@ -269634,7 +269535,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (631265,27413,93,1032),
 (631266,27413,133,2),
 (631267,27413,140,1),
-(631268,27413,146,9035),
+(631268,27413,146,9035);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (631269,27414,1,16),
 (631270,27414,2,3),
 (631271,27414,3,39),
@@ -270036,8 +269938,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (631667,27490,1,16),
 (631668,27490,2,33),
 (631669,27490,3,39),
-(631670,27490,6,-1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(631670,27490,6,-1),
 (631671,27490,7,-1),
 (631672,27490,16,1),
 (631673,27490,25,93),
@@ -270135,7 +270036,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (631765,27496,146,74050),
 (631766,27497,1,16),
 (631767,27497,2,48),
-(631768,27497,3,14),
+(631768,27497,3,14);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (631769,27497,6,-1),
 (631770,27497,7,-1),
 (631771,27497,16,1),
@@ -270537,8 +270439,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (632167,27557,146,82693),
 (632168,27558,1,16),
 (632169,27558,2,75),
-(632170,27558,3,39);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(632170,27558,3,39),
 (632171,27558,6,-1),
 (632172,27558,7,-1),
 (632173,27558,16,1),
@@ -270636,7 +270537,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (632265,27571,40,2),
 (632266,27571,68,13),
 (632267,27571,72,35),
-(632268,27571,93,1032),
+(632268,27571,93,1032);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (632269,27571,133,2),
 (632270,27571,140,1),
 (632271,27571,146,62118),
@@ -271038,8 +270940,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (632667,27855,3,24),
 (632668,27855,6,-1),
 (632669,27855,7,-1),
-(632670,27855,16,1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(632670,27855,16,1),
 (632671,27855,25,166),
 (632672,27855,27,0),
 (632673,27855,40,2),
@@ -271137,7 +271038,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (632765,27861,93,1032),
 (632766,27861,101,131),
 (632767,27861,133,2),
-(632768,27861,140,1),
+(632768,27861,140,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (632769,27861,146,66000),
 (632770,27862,1,16),
 (632771,27862,2,34),
@@ -271539,8 +271441,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (633167,28016,140,1),
 (633168,28016,146,35111),
 (633169,28017,1,16),
-(633170,28017,2,14);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(633170,28017,2,14),
 (633171,28017,3,14),
 (633172,28017,6,-1),
 (633173,28017,7,-1),
@@ -271638,7 +271539,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (633265,28048,3,38),
 (633266,28048,6,-1),
 (633267,28048,7,-1),
-(633268,28048,16,1),
+(633268,28048,16,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (633269,28048,25,89),
 (633270,28048,27,0),
 (633271,28048,68,3),
@@ -272040,8 +271942,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (633667,28444,16,1),
 (633668,28444,25,89),
 (633669,28444,27,0),
-(633670,28444,40,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(633670,28444,40,2),
 (633671,28444,68,13),
 (633672,28444,93,1032),
 (633673,28444,101,131),
@@ -272139,7 +272040,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (633765,28554,146,12500),
 (633766,28555,1,16),
 (633767,28555,2,28),
-(633768,28555,3,39),
+(633768,28555,3,39);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (633769,28555,6,-1),
 (633770,28555,7,-1),
 (633771,28555,16,1),
@@ -272541,8 +272443,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (634167,30490,1,16),
 (634168,30490,2,3),
 (634169,30490,3,50),
-(634170,30490,6,-1);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(634170,30490,6,-1),
 (634171,30490,7,-1),
 (634172,30490,16,1),
 (634173,30490,25,7),
@@ -272640,7 +272541,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (634265,30639,27,0),
 (634266,30639,40,2),
 (634267,30639,68,3),
-(634268,30639,93,1032),
+(634268,30639,93,1032);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (634269,30639,101,131),
 (634270,30639,133,2),
 (634271,30639,140,1),
@@ -273042,8 +272944,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (634667,30755,7,-1),
 (634668,30755,16,1),
 (634669,30755,25,152),
-(634670,30755,27,0);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(634670,30755,27,0),
 (634671,30755,68,5),
 (634672,30755,93,3080),
 (634673,30755,101,183),
@@ -273141,7 +273042,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (634765,30837,101,131),
 (634766,30837,133,4),
 (634767,30837,140,1),
-(634768,30837,146,56172),
+(634768,30837,146,56172);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (634769,30838,1,16),
 (634770,30838,2,22),
 (634771,30838,3,39),
@@ -273543,8 +273445,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (635167,30903,72,35),
 (635168,30903,93,1032),
 (635169,30903,133,2),
-(635170,30903,140,5);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(635170,30903,140,5),
 (635171,30903,146,21773),
 (635172,30904,1,16),
 (635173,30904,2,9),
@@ -273642,7 +273543,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (635349,50317,1,8192),
 (635350,50317,5,30),
 (635351,50317,8,90),
-(635352,50317,9,0),
+(635352,50317,9,0);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (635353,50317,16,8),
 (635354,50317,19,10000),
 (635355,50317,93,1044),
@@ -274044,8 +273946,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (635914,50130,19,1000),
 (635915,50130,33,0),
 (635916,50130,93,3092),
-(635917,50130,94,35215);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(635917,50130,94,35215),
 (635918,50130,114,0),
 (635919,50140,1,128),
 (635920,50140,5,1),
@@ -274143,7 +274044,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (637200,7679,271,2),
 (637201,7679,272,145),
 (637202,7680,270,3),
-(637203,7680,271,2),
+(637203,7680,271,2);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (637204,7680,272,145),
 (637351,7681,270,3),
 (637352,7681,271,2),
@@ -274545,8 +274447,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (641367,29519,271,2),
 (641368,29519,272,240),
 (641369,29520,270,3),
-(641370,29520,271,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(641370,29520,271,2),
 (641371,29520,272,240),
 (641372,29521,270,3),
 (641373,29521,271,2),
@@ -274644,7 +274545,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (642071,50346,93,1044),
 (642072,50347,1,16),
 (642073,50347,2,31),
-(642074,50347,6,-1),
+(642074,50347,6,-1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (642075,50347,7,-1),
 (642076,50347,8,120),
 (642077,50347,16,32),
@@ -275046,8 +274948,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (642533,7713,10031,4),
 (642534,7714,10031,4),
 (642535,7715,10031,4),
-(642536,7716,10031,4);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(642536,7716,10031,4),
 (642537,7717,10031,4),
 (642538,7718,10031,4),
 (642539,7719,10031,4),
@@ -275145,7 +275046,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (642631,8699,10031,2),
 (642632,8700,10031,2),
 (642633,8706,10031,2),
-(642634,8707,10031,2),
+(642634,8707,10031,2);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (642635,8710,10031,2),
 (642636,8711,10031,2),
 (642637,8785,10031,2),
@@ -275547,8 +275449,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (643034,25550,10031,4),
 (643035,25553,10031,1),
 (643036,25554,10031,2),
-(643037,25555,10031,2);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(643037,25555,10031,2),
 (643038,25556,10031,2),
 (643039,25557,10031,2),
 (643040,25636,10031,2),
@@ -275646,7 +275547,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (643132,27912,10031,3),
 (643133,27913,10031,3),
 (643134,27914,10031,3),
-(643135,28045,10031,1),
+(643135,28045,10031,1);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (643136,28046,10031,1),
 (643137,28068,10031,1),
 (643138,28069,10031,1),
@@ -276048,8 +275950,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (643607,51478,14,2),
 (643608,51478,15,11),
 (643609,51478,16,1),
-(643610,51478,18,32);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(643610,51478,18,32),
 (643611,51478,19,11),
 (643612,51478,44,35),
 (643613,51478,45,16),
@@ -276147,7 +276048,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (643732,51479,16,1),
 (643733,51479,18,128),
 (643734,51479,19,11),
-(643735,51479,44,35),
+(643735,51479,44,35);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (643736,51479,45,8),
 (643737,51479,50,2),
 (643738,51479,51,3),
@@ -276549,8 +276451,7 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (644258,51491,45,2),
 (644259,51491,50,4),
 (644260,51491,51,3),
-(644261,51491,93,132116);
-INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
+(644261,51491,93,132116),
 (644262,51491,150,103),
 (644263,51491,151,2),
 (644264,51491,158,1),
@@ -276648,7 +276549,8 @@ INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (644386,51492,151,2),
 (644387,51492,158,1),
 (644388,51492,159,12),
-(644389,51492,160,300),
+(644389,51492,160,300);
+INSERT INTO `weenie_properties_int` (`id`, `object_Id`, `type`, `value`) VALUES
 (644390,22885,8,230),
 (644391,6439,10031,2),
 (644392,14918,10031,2),

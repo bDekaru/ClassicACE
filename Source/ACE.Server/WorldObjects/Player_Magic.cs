@@ -558,7 +558,7 @@ namespace ACE.Server.WorldObjects
         {
             manaUsed = 0;
             if (castingPreCheckStatus == CastingPreCheckStatus.Success)
-                manaUsed = CalculateManaUsage(this, spell, target);
+                manaUsed = CalculateManaUsage(this, spell, target, casterItem);
             else if (castingPreCheckStatus == CastingPreCheckStatus.CastFailed)
                 manaUsed = 5;   // todo: verify with retail
 
@@ -1262,7 +1262,7 @@ namespace ACE.Server.WorldObjects
             if (isWeaponSpell && caster.ItemSpellcraft != null)
                 magicSkill = (uint)caster.ItemSpellcraft;
 
-            var castingPreCheckStatus = GetCastingPreCheckStatus(spell, magicSkill, false);
+            var castingPreCheckStatus = GetCastingPreCheckStatus(spell, magicSkill, isWeaponSpell);
 
             // calculate mana usage
             if (!CalculateManaUsage(castingPreCheckStatus, spell, null, casterItem, out var manaUsed))
@@ -1275,14 +1275,14 @@ namespace ACE.Server.WorldObjects
                 EnchantmentManager.StartCooldown(casterItem);
 
             // begin spellcasting
-            DoSpellWords(spell, false);
+            DoSpellWords(spell, isWeaponSpell);
 
             var spellChain = new ActionChain();
 
             //StartPos = new Physics.Common.Position(PhysicsObj.Position);
 
             // do wind-up gestures: fastcast has no windup (creature enchantments)
-            DoWindupGestures(spell, false, spellChain);
+            DoWindupGestures(spell, isWeaponSpell, spellChain);
 
             // do cast gesture
             DoCastGesture(spell, casterItem, spellChain);

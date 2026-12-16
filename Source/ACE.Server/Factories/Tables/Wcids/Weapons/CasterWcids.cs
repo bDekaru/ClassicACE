@@ -171,7 +171,7 @@ namespace ACE.Server.Factories.Tables.Wcids
             if (forceNonNether && (roll == WeenieClassName.ace43381_nethersceptre || roll == WeenieClassName.ace43382_netherbaton || roll == WeenieClassName.ace43383_netherstaff))
                 return Roll(tier, forceNonNether);
 
-            return casterTiers[tier - 1].Roll();
+            return roll;
         }
 
         private static readonly HashSet<WeenieClassName> _combined = new HashSet<WeenieClassName>();

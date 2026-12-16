@@ -1145,9 +1145,14 @@ namespace ACE.Server.WorldObjects
 
             if (destVitalChange > maxDestVitalChange)
             {
-                var scalar = (float)maxDestVitalChange / destVitalChange;
+                // Drains deal full vital damage even when the caster's restored vital overflows.
+                if (!isDrain || Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
+                {
+                    var scalar = (float)maxDestVitalChange / destVitalChange;
 
-                srcVitalChange = (uint)Math.Round(srcVitalChange * scalar);
+                    srcVitalChange = (uint)Math.Round(srcVitalChange * scalar);
+                }
+
                 destVitalChange = maxDestVitalChange;
             }
 

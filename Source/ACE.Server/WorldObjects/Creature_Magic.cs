@@ -15,14 +15,14 @@ namespace ACE.Server.WorldObjects
 {
     partial class Creature
     {
-        public uint CalculateManaUsage(Creature caster, Spell spell, WorldObject target = null)
+        public uint CalculateManaUsage(Creature caster, Spell spell, WorldObject target = null, WorldObject casterItem = null)
         {
             var baseCost = spell.BaseMana;
 
             // for casting spells built into a casting implement, use the ItemManaCost
             var castItem = caster.GetEquippedWand();
-            if (castItem != null && (castItem.SpellDID ?? 0) == spell.Id)
-                baseCost = (uint)(castItem.ItemManaCost ?? 0);
+            if (casterItem != null && (casterItem.SpellDID ?? 0) == spell.Id)
+                baseCost = (uint)(casterItem.ItemManaCost ?? 0);
 
             if (target is Creature targetCreature && spell.School == MagicSchool.ItemEnchantment && spell.MetaSpellType == SpellType.Enchantment && spell.IsImpenBaneType && targetCreature == this)
             {
@@ -66,10 +66,10 @@ namespace ACE.Server.WorldObjects
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                if (castItem != null && castItem.ActiveCasterEffect == CasterEffect.LessManaUsage && castItem.MatchesCasterEffectSpell(spell))
+                if (casterItem == null && castItem != null && castItem.ActiveCasterEffect == CasterEffect.LessManaUsage && castItem.MatchesCasterEffectSpell(spell))
                     manaCost = Math.Max(1u, (uint)Math.Round(manaCost * WorldObject.CasterEffectLessManaMod));
 
-                if (caster is Player playerCaster && (castItem == null || (castItem.SpellDID ?? 0) != spell.Id) && playerCaster.EvaluateSpellweaver(spell) == SpellweaverState.Repeat)
+                if (caster is Player playerCaster && casterItem == null && playerCaster.EvaluateSpellweaver(spell) == SpellweaverState.Repeat)
                     manaCost = Math.Max(1u, (uint)Math.Round(manaCost * Player.SpellweaverRepeatManaMod));
             }
 
