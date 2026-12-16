@@ -357,14 +357,15 @@ namespace ACE.Server.Pathfinding
                     if (outdoorMesh.IsValueCreated)
                         outdoorMesh.Value.RemoveTile(landblockId);
                 }
+
+                OutdoorTilesRequested.TryRemove(landblockId, out _);
+                OutdoorTilesBuilt.TryRemove(landblockId, out _);
+                OutdoorBuildFailures.TryRemove(landblockId, out _);
             }
 
-            OutdoorTilesRequested.TryRemove(landblockId, out _);
-            OutdoorTilesBuilt.TryRemove(landblockId, out _);
             Groups.TryRemove(landblockId, out _);
             PlacedDoors.TryRemove(landblockId, out _);
             PlacedObstacles.TryRemove(landblockId, out _);
-            OutdoorBuildFailures.TryRemove(landblockId, out _);
         }
 
         private static void UnloadMesh(uint cell, int group)
@@ -782,28 +783,29 @@ namespace ACE.Server.Pathfinding
             if (!LandblockManager.IsLoaded(new LandblockId(landblockId | 0xFFFF)))
                 return;
 
-            if (force)
-            {
-                OutdoorBuildFailures.TryRemove(landblockId, out _);
-                OutdoorTilesBuilt.TryRemove(landblockId, out _);
-                OutdoorTilesRequested[landblockId] = 0;
-            }
-            else
-            {
-                if (OutdoorBuildFailures.TryGetValue(landblockId, out var failedAt) && DateTime.UtcNow - failedAt < OutdoorBuildRetryDelay)
-                    return;
-
-                if (!OutdoorTilesRequested.TryAdd(landblockId, 0))
-                    return; // loaded or loading
-            }
-
             // A forced rebuild starts a new generation, as an unload does, so a load of the landblock still running (which
             // may hold a stale cached tile) is discarded when it finishes instead of replacing the rebuilt tile.
             int generation;
             lock (OutdoorTileSync)
-                generation = force
-                    ? OutdoorTileGenerations.AddOrUpdate(landblockId, 1, (_, current) => current + 1)
-                    : OutdoorTileGenerations.GetOrAdd(landblockId, 0);
+            {
+                if (force)
+                {
+                    OutdoorBuildFailures.TryRemove(landblockId, out _);
+                    OutdoorTilesBuilt.TryRemove(landblockId, out _);
+                    OutdoorTilesRequested[landblockId] = 0;
+                    generation = OutdoorTileGenerations.AddOrUpdate(landblockId, 1, (_, current) => current + 1);
+                }
+                else
+                {
+                    if (OutdoorBuildFailures.TryGetValue(landblockId, out var failedAt) && DateTime.UtcNow - failedAt < OutdoorBuildRetryDelay)
+                        return;
+
+                    if (!OutdoorTilesRequested.TryAdd(landblockId, 0))
+                        return; // loaded or loading
+
+                    generation = OutdoorTileGenerations.GetOrAdd(landblockId, 0);
+                }
+            }
 
             RunMeshBuild(() => BuildOutdoorTile(landblockId, generation, force));
         }
@@ -834,7 +836,7 @@ namespace ACE.Server.Pathfinding
             catch (Exception e)
             {
                 log.LogWarning($"Pathfinder: failed to load outdoor geometry for 0x{landblockId:X8}: {e}");
-                FailOutdoorBuild(landblockId);
+                FailOutdoorBuild(landblockId, generation);
                 return;
             }
 
@@ -862,7 +864,7 @@ namespace ACE.Server.Pathfinding
                     if (tileMesh == null)
                     {
                         log.LogWarning($"Pathfinder: could not initialize the {agentSize} outdoor tile for 0x{landblockId:X8}");
-                        FailOutdoorBuild(landblockId);
+                        FailOutdoorBuild(landblockId, generation);
                         return;
                     }
                     MarkIslands(tileMesh, GetOutdoorOpeningPositions(landblockId, agentSize), true);
@@ -880,7 +882,7 @@ namespace ACE.Server.Pathfinding
                 catch (Exception e)
                 {
                     log.LogWarning($"Pathfinder: failed to load the {agentSize} outdoor tile for 0x{landblockId:X8}: {e}");
-                    FailOutdoorBuild(landblockId);
+                    FailOutdoorBuild(landblockId, generation);
                     return;
                 }
             }
@@ -1014,11 +1016,17 @@ namespace ACE.Server.Pathfinding
         /// Records a failed outdoor tile build: the tile can be requested again, but is not retried for
         /// OutdoorBuildRetryDelay.
         /// </summary>
-        private static void FailOutdoorBuild(uint landblockId)
+        private static void FailOutdoorBuild(uint landblockId, int generation)
         {
-            OutdoorBuildFailures[landblockId] = DateTime.UtcNow;
-            OutdoorTilesBuilt.TryRemove(landblockId, out _);
-            OutdoorTilesRequested.TryRemove(landblockId, out _);
+            lock (OutdoorTileSync)
+            {
+                if (!OutdoorTileGenerations.TryGetValue(landblockId, out var current) || current != generation)
+                    return;
+
+                OutdoorBuildFailures[landblockId] = DateTime.UtcNow;
+                OutdoorTilesBuilt.TryRemove(landblockId, out _);
+                OutdoorTilesRequested.TryRemove(landblockId, out _);
+            }
         }
 
         /// <summary>

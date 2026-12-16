@@ -609,7 +609,7 @@ namespace ACE.Server.Pathfinding
             }
 
             return network;
-        }, LazyThreadSafetyMode.PublicationOnly);
+        }, LazyThreadSafetyMode.ExecutionAndPublication);
 
         /// <summary>
         /// Builds the road network, joins the portals to it and lists the dungeons at server start, so no command waits

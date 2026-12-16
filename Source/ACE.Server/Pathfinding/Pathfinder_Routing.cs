@@ -1258,7 +1258,7 @@ namespace ACE.Server.Pathfinding
                 // follower is already there, so it is left out of the first leg unless it carries a door to pass. Later
                 // legs start on the other side of an opening, and that point is one of the two that take the follower
                 // through it.
-                if (i == 0 && leg.Count > 1 && RoutePosition.GetDoors(leg[0]).Length == 0)
+                if (i == 0 && leg.Count > 1 && RoutePosition.GetDoors(leg[0]).Length == 0 && RoutePosition.GetLink(leg[0]) == RouteLink.None)
                     leg.RemoveAt(0);
 
                 legs.Add(leg);

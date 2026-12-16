@@ -501,19 +501,34 @@ namespace ACE.Server.Pathfinding
             if (summary.Method == ReachabilityMethod.Recast)
             {
                 var mapCell = GetMapIndex(spot.X) * TileSummary.MapSide + GetMapIndex(spot.Y);
-                if (local.Z > LayerTolerance && summary.Layers.TryGetValue(mapCell, out var layers))
+                if (summary.Layers.TryGetValue(mapCell, out var layers))
                 {
-                    terrain ??= ReadTerrain(summary.LandblockId);
-                    if (terrain != null && local.Z > GetTerrainZ(terrain, spot) + LayerTolerance)
+                    var cellLandblock = DatManager.CellDat?.ReadFromDat<CellLandblock>(summary.LandblockId | 0xFFFF, false);
+                    var landblock = HasFullTerrain(cellLandblock) ? new LandblockStruct(cellLandblock) : null;
+                    terrain ??= landblock?.Polygons;
+
+                    if (terrain != null)
                     {
-                        var best = -1;
-                        for (var i = 0; i < layers.Count; i++)
+                        var waterDepth = 0f;
+                        if (landblock != null)
                         {
-                            if (layers[i].Z <= local.Z + LayerTolerance && (best < 0 || layers[i].Z > layers[best].Z))
-                                best = i;
+                            var waterDepths = new WaterDepthField();
+                            waterDepths.Add(landblock, Vector2.Zero);
+                            waterDepth = waterDepths.GetDepth(spot.X, spot.Y);
                         }
-                        if (best >= 0)
-                            return layers[best].Piece;
+
+                        var groundZ = GetTerrainZ(terrain, spot) - waterDepth;
+                        if (local.Z > groundZ + LayerTolerance)
+                        {
+                            var best = -1;
+                            for (var i = 0; i < layers.Count; i++)
+                            {
+                                if (layers[i].Z <= local.Z + LayerTolerance && (best < 0 || layers[i].Z > layers[best].Z))
+                                    best = i;
+                            }
+                            if (best >= 0)
+                                return layers[best].Piece;
+                        }
                     }
                 }
                 return summary.Map[mapCell];
@@ -578,7 +593,7 @@ namespace ACE.Server.Pathfinding
             }
 
             var graph = WorldGraph.Build(summaries, unknown, interiors, unknownInterior, new[] { center }, GetTravelLinks(summaries, interiors), dungeon, dungeonInterior, GetProfile(PlayerAgentSize).MaxClimb);
-            graph.Distances = new Lazy<DistanceGraph>(() => new DistanceGraph(graph.Summaries, graph.Interiors, GetDistanceLinks(graph.Summaries, graph.Interiors), GetProfile(PlayerAgentSize).MaxClimb));
+            graph.Distances = new Lazy<DistanceGraph>(() => new DistanceGraph(graph.Summaries, graph.Interiors, GetDistanceLinks(graph.Summaries, graph.Interiors), GetProfile(PlayerAgentSize).MaxClimb), LazyThreadSafetyMode.PublicationOnly);
             reachabilityGraph = graph;
             return graph;
         }

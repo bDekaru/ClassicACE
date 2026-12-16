@@ -781,8 +781,12 @@ namespace ACE.Server.Pathfinding
                 var position = CreatePosition(location, group, edgePt);
 
                 // the normal points away from the edge
-                var normal = FromMeshPoint(RcVec3f.Normalize(RcVec3f.Subtract(startPt, edgePt)));
-                position.Rotate(faceEdge ? -normal : normal);
+                var delta = RcVec3f.Subtract(startPt, edgePt);
+                if (delta.LengthSquared() > 1e-6f)
+                {
+                    var normal = FromMeshPoint(RcVec3f.Normalize(delta));
+                    position.Rotate(faceEdge ? -normal : normal);
+                }
 
                 return position;
             }

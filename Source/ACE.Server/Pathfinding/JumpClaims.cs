@@ -36,7 +36,7 @@ namespace ACE.Server.Pathfinding
             foreach (var (claimant, claim) in Claims)
             {
                 if (claim.expires < currentTime)
-                    Claims.TryRemove(claimant, out _);
+                    Claims.TryRemove(KeyValuePair.Create(claimant, claim));
                 else if (claimant != walker)
                     yield return (claim.takeoff, claim.radius);
             }

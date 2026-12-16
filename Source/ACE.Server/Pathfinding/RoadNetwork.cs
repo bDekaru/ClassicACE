@@ -889,7 +889,8 @@ namespace ACE.Server.Pathfinding
 
                     var start = Flat(i);
                     var edge = Flat(j) - start;
-                    var t = Math.Clamp(Vector2.Dot(p - start, edge) / edge.LengthSquared(), 0f, 1f);
+                    var edgeLenSq = edge.LengthSquared();
+                    var t = edgeLenSq > 1e-6f ? Math.Clamp(Vector2.Dot(p - start, edge) / edgeLenSq, 0f, 1f) : 0f;
                     var distance = Vector2.Distance(p, start + edge * t);
                     var z = nodes[i].Z + (nodes[j].Z - nodes[i].Z) * t;
 

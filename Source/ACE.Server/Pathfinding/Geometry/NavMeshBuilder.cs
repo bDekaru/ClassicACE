@@ -156,7 +156,7 @@ namespace ACE.Server.Pathfinding.Geometry
                 if (config.Partition != RcPartitionType.LAYERS.Value && recastMessages.Exists(message => message.Contains("Bad triangulation")))
                 {
                     recastMessages.RemoveAll(message => message.Contains("Bad triangulation"));
-                    config = CreateConfig(settings, config.UseTiles, config.TileSizeX, config.BorderSize, config.DetailSampleMaxError, RcPartition.LAYERS);
+                    config = CreateConfig(settings, config.UseTiles, config.TileSizeX, config.BorderSize, config.DetailSampleMaxError / settings.CellHeight, RcPartition.LAYERS);
                     result = new RcBuilder().Build(context, bcfg.tileX, bcfg.tileZ, geom, config, solid, true);
                     recastMessages.Add("built with layer partitioning, as watershed could not triangulate a region");
                 }

@@ -195,7 +195,8 @@ namespace ACE.Server.Pathfinding
                     }
 
                     var location = worldObject.Location;
-                    if (location == null || location.Indoors == group.IsOutdoor || worldObject.PhysicsObj == null || worldObject.PhysicsObj.State.HasFlag(PhysicsState.Ethereal))
+                    var physicsObj = worldObject.PhysicsObj;
+                    if (location == null || location.Indoors == group.IsOutdoor || physicsObj == null || physicsObj.State.HasFlag(PhysicsState.Ethereal))
                         continue;
 
                     var origin = group.IsOutdoor ? ToGlobal(location) : location.Pos;
