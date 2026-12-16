@@ -1803,7 +1803,7 @@ namespace ACE.Server.WorldObjects
         public const int CustomDMDefenseImbuePerArea = 4;
         public const int CustomDMDefenseImbueCapDivisor = 6;
 
-        private static int CountCoveredBodyAreas(CoverageMask coverage)
+        public static int CountCoveredBodyAreas(CoverageMask coverage)
         {
             if (coverage == 0)
                 return 0;

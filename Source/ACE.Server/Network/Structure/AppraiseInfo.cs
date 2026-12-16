@@ -781,6 +781,8 @@ namespace ACE.Server.Network.Structure
                         extraPropertiesText += $"Main Tinkers: {wo.NumTimesTinkered}/{maxTinkers}.\n";
                         extraPropertiesText += $"Utility Tinkers: {wo.UtilityTinkerCount}/{wo.MaxUtilityTinkerCount}.\n";
                         extraPropertiesText += $"Minimum Salvage Workmanship: {wo.MinSalvageQualityForTinkering}.";
+                        if (!wo.IsShield && (wo.ItemType & ItemType.Vestements) != 0)
+                            extraPropertiesText += $"\nSalvage Required per Tinker: {RecipeManager.GetArmorBaseSalvageAmount(wo)}.";
                         hasExtraPropertiesText = true;
                     }
                     else

@@ -403,5 +403,133 @@ namespace ACE.Server.Tests
             StringAssert.Contains(wand.GetCasterEffectAppraiseText(), "30% chance");
             StringAssert.Contains(wand.GetCasterEffectAppraiseText(), "8s cooldown");
         }
+
+        [TestMethod]
+        public void ArmorSalvageCostScalesByCoveredAreasAndPreservesBagState()
+        {
+            var steel = CreateStubItem(200);
+            steel.ItemType = ItemType.TinkeringMaterial;
+            steel.MaterialType = MaterialType.Steel;
+
+            var peridot = CreateStubItem(201);
+            peridot.ItemType = ItemType.TinkeringMaterial;
+            peridot.MaterialType = MaterialType.Peridot;
+
+            var linen = CreateStubItem(202);
+            linen.ItemType = ItemType.TinkeringMaterial;
+            linen.MaterialType = MaterialType.Linen;
+
+            var leather = CreateStubItem(203);
+            leather.ItemType = ItemType.TinkeringMaterial;
+            leather.MaterialType = MaterialType.Leather;
+
+            var amber = CreateStubItem(204);
+            amber.ItemType = ItemType.TinkeringMaterial;
+            amber.MaterialType = MaterialType.Amber;
+
+            var opal = CreateStubItem(205);
+            opal.ItemType = ItemType.TinkeringMaterial;
+            opal.MaterialType = MaterialType.Opal;
+
+            var breastplate = CreateStubItem(210);
+            breastplate.ItemType = ItemType.Armor;
+            breastplate.ClothingPriority = CoverageMask.OuterwearChest; // 1 area
+
+            var sleeves = CreateStubItem(211);
+            sleeves.ItemType = ItemType.Armor;
+            sleeves.ClothingPriority = CoverageMask.OuterwearUpperArms | CoverageMask.OuterwearLowerArms; // 2 areas
+
+            var coat = CreateStubItem(212);
+            coat.ItemType = ItemType.Armor;
+            coat.ClothingPriority = CoverageMask.OuterwearChest | CoverageMask.OuterwearUpperArms | CoverageMask.OuterwearLowerArms; // 3 areas
+
+            var hauberk = CreateStubItem(213);
+            hauberk.ItemType = ItemType.Armor;
+            hauberk.ClothingPriority = CoverageMask.OuterwearChest | CoverageMask.OuterwearAbdomen | CoverageMask.OuterwearUpperArms | CoverageMask.OuterwearLowerArms; // 4 areas
+
+            var robe = CreateStubItem(214);
+            robe.ItemType = ItemType.Clothing;
+            robe.ClothingPriority = CoverageMask.OuterwearChest | CoverageMask.OuterwearAbdomen | CoverageMask.OuterwearUpperArms |
+                CoverageMask.OuterwearLowerArms | CoverageMask.OuterwearUpperLegs | CoverageMask.OuterwearLowerLegs | CoverageMask.Feet; // 7 areas
+
+            var shield = CreateStubItem(215);
+            shield.ItemType = ItemType.Armor;
+            shield.CombatUse = CombatUse.Shield;
+
+            var sword = CreateStubItem(216);
+            sword.ItemType = ItemType.MeleeWeapon;
+
+            // Main, defense imbue, utility, and free tinkers all scale at min(100, areas * 20) on armor
+            Assert.AreEqual(20, RecipeManager.GetRequiredSalvageAmount(steel, breastplate));
+            Assert.AreEqual(40, RecipeManager.GetRequiredSalvageAmount(steel, sleeves));
+            Assert.AreEqual(60, RecipeManager.GetRequiredSalvageAmount(steel, coat));
+            Assert.AreEqual(80, RecipeManager.GetRequiredSalvageAmount(steel, hauberk));
+            Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(steel, robe));
+
+            Assert.AreEqual(20, RecipeManager.GetRequiredSalvageAmount(peridot, breastplate));
+            Assert.AreEqual(20, RecipeManager.GetRequiredSalvageAmount(linen, breastplate));
+            Assert.AreEqual(20, RecipeManager.GetRequiredSalvageAmount(leather, breastplate));
+            Assert.AreEqual(60, RecipeManager.GetRequiredSalvageAmount(linen, coat));
+            Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(linen, robe));
+
+            // Special cases: Amber (50 armor / 100 robe & weapon), Opal (100), Shield (20 imbue / 100 other), Weapons (100)
+            Assert.AreEqual(50, RecipeManager.GetRequiredSalvageAmount(amber, breastplate));
+            Assert.AreEqual(50, RecipeManager.GetRequiredSalvageAmount(amber, hauberk));
+            Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(amber, robe));
+            Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(amber, sword));
+            Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(opal, robe));
+            Assert.AreEqual(20, RecipeManager.GetRequiredSalvageAmount(peridot, shield));
+            Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(steel, shield));
+            Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(linen, shield));
+            Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(linen, sword));
+
+            // Partial bag consumption updates Structure, Name, Value, and keeps workmanship inside its integer tier
+            var bag = CreateStubItem(220);
+            bag.ItemType = ItemType.TinkeringMaterial;
+            bag.MaterialType = MaterialType.Steel;
+            bag.Structure = 100;
+            bag.Name = "Salvage (100)";
+            bag.Value = 15000;
+            bag.NumItemsInMaterial = 10;
+            bag.ItemWorkmanship = 85; // 8.50
+
+            Assert.IsTrue(RecipeManager.ConsumeSalvageUnits(bag, 20));
+            Assert.AreEqual((ushort)80, bag.Structure);
+            Assert.AreEqual("Salvage (80)", bag.Name);
+            Assert.AreEqual(12000, bag.Value);
+            Assert.AreEqual(8, bag.NumItemsInMaterial);
+            Assert.AreEqual(8.5f, bag.Workmanship.Value, 0.01f);
+
+            // Exact depletion returns false so caller destroys the bag
+            Assert.IsFalse(RecipeManager.ConsumeSalvageUnits(bag, 80));
+
+            // Boundary checks: 7.99 must never round up to 8.00, and 8.01 must never drop below 8.00
+            var belowEight = CreateStubItem(221);
+            belowEight.Structure = 100;
+            belowEight.NumItemsInMaterial = 100;
+            belowEight.ItemWorkmanship = 799;
+            Assert.IsTrue(RecipeManager.ConsumeSalvageUnits(belowEight, 80));
+            Assert.IsTrue(belowEight.Workmanship.Value < 8.0f);
+
+            var aboveEight = CreateStubItem(222);
+            aboveEight.Structure = 100;
+            aboveEight.NumItemsInMaterial = 100;
+            aboveEight.ItemWorkmanship = 801;
+            Assert.IsTrue(RecipeManager.ConsumeSalvageUnits(aboveEight, 80));
+            Assert.IsTrue(aboveEight.Workmanship.Value >= 8.0f);
+
+            // Non-CustomDM rulesets stay at 100
+            var prevRuleset = ConfigManager.Config.Server.WorldRuleset;
+            try
+            {
+                ConfigManager.Config.Server.WorldRuleset = Ruleset.Infiltration;
+                Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(steel, breastplate));
+                Assert.AreEqual(100, RecipeManager.GetRequiredSalvageAmount(peridot, shield));
+            }
+            finally
+            {
+                ConfigManager.Config.Server.WorldRuleset = prevRuleset;
+            }
+        }
     }
 }

@@ -375,7 +375,8 @@ namespace ACE.Server.Managers
                 else
                 {
                     var materialName = GetMaterialName(source.MaterialType ?? 0);
-                    message = $"Applying {materialName} of workmanship {source.Workmanship:0.00} to {target.NameWithMaterial}.\n";
+                    var amountPrefix = source.Structure.HasValue ? $"{GetRequiredSalvageAmount(source, target)} " : "";
+                    message = $"Applying {amountPrefix}{materialName} of workmanship {source.Workmanship:0.00} to {target.NameWithMaterial}.\n";
                 }
 
                 if (!player.ConfirmationManager.EnqueueSend(new Confirmation_CraftInteration(player.Guid, source.Guid, target.Guid), message))
@@ -939,6 +940,9 @@ namespace ACE.Server.Managers
         public const float CustomDMIronDamagePercent = 0.12f;
         public const int CustomDMIronMinSingleStrike = 2;
         public const int CustomDMIronMinMultiStrike = 1;
+        public const int FullSalvageBagAmount = 100;
+        public const int CustomDMSalvagePerCoveredArea = 20;
+        public const int CustomDMAmberArmorSalvageAmount = 50;
 
         public static bool IsFreeTinkerMaterial(MaterialType? material) =>
             material is MaterialType.Ivory or MaterialType.Leather or MaterialType.Sandstone;
@@ -948,6 +952,75 @@ namespace ACE.Server.Managers
 
         public static bool IsUtilityTinkerMutation(uint dataId) =>
             UtilityTinkerMutations.Contains(dataId);
+
+        public static int GetArmorBaseSalvageAmount(WorldObject target)
+        {
+            if (target == null || target.IsShield || (target.ItemType & ItemType.Vestements) == 0)
+                return FullSalvageBagAmount;
+
+            var areas = Creature.CountCoveredBodyAreas(target.ClothingPriority ?? 0);
+            if (areas <= 0)
+                return FullSalvageBagAmount;
+
+            return Math.Min(FullSalvageBagAmount, areas * CustomDMSalvagePerCoveredArea);
+        }
+
+        public static int GetRequiredSalvageAmount(WorldObject source, WorldObject target)
+        {
+            if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM || source == null || target == null)
+                return FullSalvageBagAmount;
+
+            var material = source.MaterialType;
+
+            if (target.IsShield)
+            {
+                if (material is MaterialType.Peridot or MaterialType.YellowTopaz or MaterialType.Zircon)
+                    return CustomDMSalvagePerCoveredArea;
+
+                return FullSalvageBagAmount;
+            }
+
+            if ((target.ItemType & ItemType.Vestements) == 0)
+                return FullSalvageBagAmount;
+
+            if (material == MaterialType.Opal)
+                return FullSalvageBagAmount;
+
+            // Amber grants +2 spell slots on robes vs +1 on regular armor, so half cost keeps slots per bag equal.
+            if (material == MaterialType.Amber)
+                return target.IsRobe ? FullSalvageBagAmount : CustomDMAmberArmorSalvageAmount;
+
+            return GetArmorBaseSalvageAmount(target);
+        }
+
+        public static bool ConsumeSalvageUnits(WorldObject source, int amount)
+        {
+            if (source == null || !source.Structure.HasValue || amount <= 0)
+                return false;
+
+            var oldStructure = source.Structure.Value;
+            if (amount >= oldStructure)
+                return false;
+
+            var remaining = oldStructure - amount;
+            source.Structure = (ushort)remaining;
+            source.Name = $"Salvage ({remaining})";
+
+            if (source.Value.HasValue)
+                source.Value = (int)Math.Round(source.Value.Value * ((double)remaining / oldStructure));
+
+            if (source.NumItemsInMaterial.HasValue && source.NumItemsInMaterial.Value > 0 && source.ItemWorkmanship.HasValue)
+            {
+                var oldNumItems = source.NumItemsInMaterial.Value;
+                var oldItemWorkmanship = source.ItemWorkmanship.Value;
+                var newNumItems = Math.Max(1, (int)Math.Round(oldNumItems * ((double)remaining / oldStructure)));
+                // Integer floor keeps bag workmanship inside its original integer tier so partial consumption never shifts workmanship gates.
+                source.ItemWorkmanship = (int)((long)oldItemWorkmanship * newNumItems / oldNumItems);
+                source.NumItemsInMaterial = newNumItems;
+            }
+
+            return true;
+        }
 
         public static bool VerifyRequirements(Recipe recipe, Player player, WorldObject source, WorldObject target)
         {
@@ -984,7 +1057,7 @@ namespace ACE.Server.Managers
 
             if (!VerifyRequirements(recipe, player, target, RequirementType.Target)) return false;
 
-            if (!VerifyRequirements(recipe, player, source, RequirementType.Source)) return false;
+            if (!VerifyRequirements(recipe, player, source, RequirementType.Source, target)) return false;
 
             if (!VerifyRequirements(recipe, player, player, RequirementType.Player)) return false;
 
@@ -1084,7 +1157,7 @@ namespace ACE.Server.Managers
 
         public static bool Debug = false;
 
-        public static bool VerifyRequirements(Recipe recipe, Player player, WorldObject obj, RequirementType reqType)
+        public static bool VerifyRequirements(Recipe recipe, Player player, WorldObject obj, RequirementType reqType, WorldObject target = null)
         {
             var boolReqs = recipe.RecipeRequirementsBool.Where(i => i.Index == (int)reqType).ToList();
             var intReqs = recipe.RecipeRequirementsInt.Where(i => i.Index == (int)reqType).ToList();
@@ -1117,12 +1190,30 @@ namespace ACE.Server.Managers
                 if (recipe.IsTinkering() && (PropertyInt)requirement.Stat == PropertyInt.ItemWorkmanship && obj.TinkerWorkmanshipOverride > 0)
                     value = obj.TinkerWorkmanshipOverride;
 
+                var requiredVal = Convert.ToDouble(requirement.Value);
+                var failMsg = requirement.Message;
+
+                if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM &&
+                    reqType == RequirementType.Source &&
+                    (PropertyInt)requirement.Stat == PropertyInt.Structure &&
+                    requirement.Value == FullSalvageBagAmount &&
+                    obj.ItemType == ItemType.TinkeringMaterial &&
+                    target != null)
+                {
+                    var requiredSalvage = GetRequiredSalvageAmount(obj, target);
+                    if (requiredSalvage < FullSalvageBagAmount)
+                    {
+                        requiredVal = requiredSalvage;
+                        failMsg = $"You need at least {requiredSalvage} units of {GetMaterialName(obj.MaterialType ?? 0)} to tinker the {target.NameWithMaterial}.";
+                    }
+                }
+
                 double? normalized = value != null ? (double?)Convert.ToDouble(value.Value) : null;
 
                 if (Debug)
-                    Console.WriteLine($"PropertyInt.{(PropertyInt)requirement.Stat} {(CompareType)requirement.Enum} {requirement.Value}, current: {value}");
+                    Console.WriteLine($"PropertyInt.{(PropertyInt)requirement.Stat} {(CompareType)requirement.Enum} {requiredVal}, current: {value}");
 
-                if (!VerifyRequirement(player, (CompareType)requirement.Enum, normalized, Convert.ToDouble(requirement.Value), requirement.Message))
+                if (!VerifyRequirement(player, (CompareType)requirement.Enum, normalized, requiredVal, failMsg))
                     return false;
             }
 
@@ -1315,12 +1406,25 @@ namespace ACE.Server.Managers
                 DestroyItem(player, recipe, target, destroyTargetAmount, destroyTargetMessage);
             }
 
+            var partiallyConsumedSource = false;
             if (destroySource)
             {
                 var destroySourceAmount = success ? recipe.SuccessDestroySourceAmount : recipe.FailDestroySourceAmount;
                 var destroySourceMessage = success ? recipe.SuccessDestroySourceMessage : recipe.FailDestroySourceMessage;
 
-                DestroyItem(player, recipe, source, destroySourceAmount, destroySourceMessage);
+                var isOwnedSalvage = source.OwnerId == player.Guid.Full || player.GetInventoryItem(source.Guid) != null;
+                var requiredSalvage = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM &&
+                    isOwnedSalvage && source.ItemType == ItemType.TinkeringMaterial && (recipe.IsTinkering() || IsFreeTinkerMaterial(source.MaterialType))
+                    ? GetRequiredSalvageAmount(source, target) : FullSalvageBagAmount;
+
+                if (requiredSalvage < FullSalvageBagAmount && ConsumeSalvageUnits(source, requiredSalvage))
+                {
+                    partiallyConsumedSource = true;
+                    if (!string.IsNullOrEmpty(destroySourceMessage))
+                        player.Session.Network.EnqueueSend(new GameMessageSystemChat(destroySourceMessage, ChatMessageType.Craft));
+                }
+                else
+                    DestroyItem(player, recipe, source, destroySourceAmount, destroySourceMessage);
             }
 
             WorldObject result = null;
@@ -1388,6 +1492,9 @@ namespace ACE.Server.Managers
             }
 
             var modified = ModifyItem(player, recipe, source, target, result, success);
+
+            if (partiallyConsumedSource)
+                modified.Add(source.Guid.Full);
 
             // broadcast different messages based on recipe type
             if (!recipe.IsTinkering())
