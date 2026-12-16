@@ -111,9 +111,6 @@ namespace ACE.Server.Physics
         public const float WalkObstacleProbeClearance = 0.20f;
         public const float WalkObstacleProbeMinProgressRatio = 0.80f;
 
-        private const float FallbackHumanWalkForwardSpeed = 2.602f;
-        private const float FallbackHumanRunForwardSpeed = 4.000f;
-
         private static readonly ConcurrentDictionary<(uint TableId, uint Style, uint Motion, byte Kind), Vector2> MotionVelocityCache =
             new ConcurrentDictionary<(uint TableId, uint Style, uint Motion, byte Kind), Vector2>();
 
@@ -605,7 +602,6 @@ namespace ACE.Server.Physics
                     LastValidPosition = new ACE.Entity.Position(player.Location);
                     LastValidGroundPosition = new ACE.Entity.Position(player.Location);
                     player.SnapPos = LastValidGroundPosition;
-                    player.LastGroundPos = LastValidGroundPosition;
                     LastSampleTime = now;
                     TimeDebt = 0.0;
                 }
@@ -1288,6 +1284,33 @@ namespace ACE.Server.Physics
                 lastAirCheckTime = now;
                 lastAirZ = acceptedPosition.PositionZ;
             }
+        }
+
+        /// <summary>
+        /// Checks an enforced sample against the speed budget, collision and support, then commits it.
+        /// Returns false after rolling the player back.
+        /// </summary>
+        public bool TryAcceptMove(Player player, ObjCell curCell, ACE.Entity.Position newPosition, double now, bool clientContact, bool isAutonomousPosition)
+        {
+            if (!CheckHorizontalBudget(player, newPosition, now, clientContact, out var oldPhys, out var newPhys, out var maxAllowedPathDist, out var nextTimeDebt, out var reason) ||
+                !StepAndValidatePhysics(player, curCell, newPosition, maxAllowedPathDist, now, out var supportKind, out reason))
+            {
+                Rollback(player, useGroundPosition: false, reason, now);
+                return false;
+            }
+
+            if (player.Teleporting)
+                return true;
+
+            if (!CheckVerticalAndSupport(player, newPosition, now, supportKind, out reason, oldPhys, newPhys))
+            {
+                Rollback(player, useGroundPosition: true, reason, now);
+                return false;
+            }
+
+            CommitAcceptedMove(player, newPosition, now, nextTimeDebt, supportKind, clientContact);
+            ProcessAcceptedSampleForRunWalkInference(player, curCell, newPosition, now, clientContact, supportKind, isAutonomousPosition);
+            return true;
         }
 
         public void RecordStationarySample(Player player, ACE.Entity.Position newPosition, double now)
@@ -2024,17 +2047,6 @@ namespace ACE.Server.Physics
 
         private static Vector2 GetMotionBaseVelocity2D(uint motionTableId, uint style, uint motion, bool isModifier)
         {
-            if (motionTableId == 0 || DatManager.PortalDat?.AllFiles == null || !DatManager.PortalDat.AllFiles.ContainsKey(motionTableId))
-            {
-                return motion switch
-                {
-                    (uint)MotionCommand.RunForward => new Vector2(0.0f, FallbackHumanRunForwardSpeed),
-                    (uint)MotionCommand.WalkForward => new Vector2(0.0f, FallbackHumanWalkForwardSpeed),
-                    (uint)MotionCommand.SideStepRight => new Vector2(MotionInterp.SidestepAnimSpeed, 0.0f),
-                    _ => Vector2.Zero
-                };
-            }
-
             var key = (motionTableId, style, motion & 0xFFFFFF, isModifier ? (byte)1 : (byte)0);
             return MotionVelocityCache.GetOrAdd(key, static k =>
             {

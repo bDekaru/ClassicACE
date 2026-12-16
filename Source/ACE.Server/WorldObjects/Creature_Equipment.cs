@@ -225,6 +225,11 @@ namespace ACE.Server.WorldObjects
             return EquippedObjects.Values.FirstOrDefault(e => e.CurrentWieldedLocation == EquipMask.TrinketOne);
         }
 
+        public TacticAndTechniqueType GetEquippedTechnique()
+        {
+            return (TacticAndTechniqueType)(GetEquippedTrinket()?.TacticAndTechniqueId ?? (int)TacticAndTechniqueType.None);
+        }
+
         /// <summary>
         /// Returns the ammo slot item for bows / atlatls,
         /// or the missile weapon for thrown weapons

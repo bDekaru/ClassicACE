@@ -763,8 +763,8 @@ namespace ACE.Server.WorldObjects
 
                 if (targetCreature is Player targetPlayerBoost)
                 {
-                    var incomingDamage = (float)-tryBoost * targetPlayerBoost.GetTechniqueIncomingDamageMod(this);
-                    targetPlayerBoost.ApplyManaShield(ref incomingDamage, this, DamageType.Health);
+                    var incomingDamage = (float)-tryBoost;
+                    targetPlayerBoost.ApplyTechniqueDamageReduction(ref incomingDamage, this, DamageType.Health);
                     tryBoost = boost = -(int)Math.Round(incomingDamage);
                 }
             }
@@ -1179,8 +1179,8 @@ namespace ACE.Server.WorldObjects
 
                 if (targetCreature is Player targetPlayerDrain)
                 {
-                    var incomingDamage = (float)srcVitalChange * targetPlayerDrain.GetTechniqueIncomingDamageMod(this);
-                    targetPlayerDrain.ApplyManaShield(ref incomingDamage, this, DamageType.Health);
+                    var incomingDamage = (float)srcVitalChange;
+                    targetPlayerDrain.ApplyTechniqueDamageReduction(ref incomingDamage, this, DamageType.Health);
                     var adjusted = (uint)Math.Round(incomingDamage);
                     if (adjusted != srcVitalChange)
                     {

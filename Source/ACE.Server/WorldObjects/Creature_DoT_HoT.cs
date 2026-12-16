@@ -438,8 +438,7 @@ namespace ACE.Server.WorldObjects
 
                 if (targetPlayer != null)
                 {
-                    damage *= targetPlayer.GetTechniqueIncomingDamageMod(source);
-                    targetPlayer.ApplyManaShield(ref damage, source, damageType);
+                    targetPlayer.ApplyTechniqueDamageReduction(ref damage, source, damageType);
                     if (source != targetPlayer && damage > 0 && targetPlayer.IsSneaking)
                         targetPlayer.EndSneaking();
                 }

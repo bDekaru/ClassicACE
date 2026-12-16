@@ -950,8 +950,7 @@ namespace ACE.Server.WorldObjects
             var isCustomDM = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM;
             if (isCustomDM && (attacker.IgnoreShield ?? 0) == 0 && (weapon == null || ((weapon.IgnoreShield ?? 0) == 0 && !weapon.IsTwoHanded)))
             {
-                var techniqueTrinket = GetEquippedTrinket();
-                if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Defensive)
+                if (GetEquippedTechnique() == TacticAndTechniqueType.Defensive)
                     return true;
             }
 
@@ -2038,12 +2037,12 @@ namespace ACE.Server.WorldObjects
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                var techniqueTrinket = GetEquippedTrinket();
-                if (CombatMode == CombatMode.Melee && techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Cleave)
+                var technique = GetEquippedTechnique();
+                if (CombatMode == CombatMode.Melee && technique == TacticAndTechniqueType.Cleave)
                     staminaCost *= 1.5f;
                 else if (CombatMode == CombatMode.Missile)
                 {
-                    if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Ricochet)
+                    if (technique == TacticAndTechniqueType.Ricochet)
                         staminaCost *= Player.RicochetStaminaMod;
                     if (this is Player player && player.IsPinningShotArmed())
                         staminaCost *= Player.PinningShotStaminaMod;

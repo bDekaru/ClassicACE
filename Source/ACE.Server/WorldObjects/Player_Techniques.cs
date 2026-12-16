@@ -50,15 +50,6 @@ namespace ACE.Server.WorldObjects
         public DamageType LastSpellweaverDamageType = DamageType.Undef;
         public double LastSpellweaverTime;
 
-        public TacticAndTechniqueType GetEquippedTechnique()
-        {
-            var techniqueTrinket = GetEquippedTrinket();
-            if (techniqueTrinket?.TacticAndTechniqueId == null)
-                return TacticAndTechniqueType.None;
-
-            return (TacticAndTechniqueType)techniqueTrinket.TacticAndTechniqueId.Value;
-        }
-
         public bool IsPinningShotArmed(double? now = null)
         {
             return PinningShotArmedUntil > (now ?? Time.GetUnixTime());
@@ -264,6 +255,12 @@ namespace ACE.Server.WorldObjects
                 TacticAndTechniqueType.Defensive => DefensiveIncomingDamageMod,
                 _ => 1.0f,
             };
+        }
+
+        public void ApplyTechniqueDamageReduction(ref float damage, WorldObject source, DamageType damageType)
+        {
+            damage *= GetTechniqueIncomingDamageMod(source);
+            ApplyManaShield(ref damage, source, damageType);
         }
 
         public static SpellweaverState EvaluateSpellweaverTransition(MagicSchool lastSchool, DamageType lastDamageType, double lastTime, MagicSchool currentSchool, DamageType currentDamageType, double now)

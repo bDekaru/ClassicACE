@@ -118,8 +118,7 @@ namespace ACE.Server.WorldObjects
                     var currentTime = Time.GetUnixTime();
                     if (attackType == CombatType.Melee && NextTechniqueActivationTime <= currentTime)
                     {
-                        var techniqueTrinket = GetEquippedTrinket();
-                        if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Riposte)
+                        if (GetEquippedTechnique() == TacticAndTechniqueType.Riposte)
                         {
                             Creature creatureAttacker = attacker as Creature;
                             if (creatureAttacker != null)
@@ -476,12 +475,8 @@ namespace ACE.Server.WorldObjects
             {
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                 {
-                    if (weapon != null && weapon.IsRanged)
-                    {
-                        var techniqueTrinket = GetEquippedTrinket();
-                        if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.PowerShot)
-                            return 1.0f + (AccuracyLevel * 0.5f);
-                    }
+                    if (weapon != null && weapon.IsRanged && GetEquippedTechnique() == TacticAndTechniqueType.PowerShot)
+                        return 1.0f + (AccuracyLevel * 0.5f);
                 }
                 return 1.0f;
             }
@@ -493,8 +488,7 @@ namespace ACE.Server.WorldObjects
             {
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                 {
-                    var techniqueTrinket = GetEquippedTrinket();
-                    if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.PowerShot)
+                    if (GetEquippedTechnique() == TacticAndTechniqueType.PowerShot)
                         return (AccuracyLevel + 0.6f) * 0.80f;
                 }
                 return AccuracyLevel + 0.6f;
@@ -543,8 +537,8 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            var adjustedAmount = _amount * GetTechniqueIncomingDamageMod(null);
-            ApplyManaShield(ref adjustedAmount, null, damageType);
+            var adjustedAmount = _amount;
+            ApplyTechniqueDamageReduction(ref adjustedAmount, null, damageType);
 
             var amount = (uint)Math.Round(adjustedAmount);
             var percent = (float)amount / Health.MaxValue;

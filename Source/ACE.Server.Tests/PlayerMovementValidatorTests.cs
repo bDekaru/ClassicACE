@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
@@ -34,6 +35,8 @@ namespace ACE.Server.Tests
         private static MasterConfiguration prevConfig;
         private static PortalDatDatabase prevPortalDat;
 
+        private const uint StubMotionTableId = 0x09000001;
+
         private static readonly FieldInfo PortalDatBackingField = typeof(DatManager).GetField("<PortalDat>k__BackingField", BindingFlags.Static | BindingFlags.NonPublic);
         private static readonly FieldInfo SecondaryAttrTableField = typeof(PortalDatDatabase).GetField("<SecondaryAttributeTable>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
         private static readonly FieldInfo SkillTableField = typeof(PortalDatDatabase).GetField("<SkillTable>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -67,7 +70,9 @@ namespace ACE.Server.Tests
             skillTable.SkillBaseHash[(uint)Skill.Run] = new ACE.DatLoader.Entity.SkillBase(new ACE.DatLoader.Entity.SkillFormula(PropertyAttribute.Coordination, PropertyAttribute.Quickness, 3));
             skillTable.SkillBaseHash[(uint)Skill.Jump] = new ACE.DatLoader.Entity.SkillBase(new ACE.DatLoader.Entity.SkillFormula(PropertyAttribute.Strength, PropertyAttribute.Coordination, 2));
             SkillTableField.SetValue(stubPortalDat, skillTable);
+            SeedHumanMotionTable(stubPortalDat);
             PortalDatBackingField.SetValue(null, stubPortalDat);
+
             PropertyManager.ModifyBool("enforce_player_movement", true);
         }
 
@@ -78,6 +83,27 @@ namespace ACE.Server.Tests
 
             if (prevConfig != null)
                 ConfigManager.Initialize(prevConfig);
+        }
+
+        private static void SeedHumanMotionTable(PortalDatDatabase portalDat)
+        {
+            var fileCache = new ConcurrentDictionary<uint, FileType>();
+            typeof(DatDatabase).GetField("<FileCache>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(portalDat, fileCache);
+
+            var table = new ACE.DatLoader.FileTypes.MotionTable();
+            void AddCycle(MotionCommand motion, float x, float y)
+            {
+                var data = new ACE.DatLoader.Entity.MotionData();
+                typeof(ACE.DatLoader.Entity.MotionData).GetProperty(nameof(data.Velocity)).SetValue(data, new Vector3(x, y, 0.0f));
+                var key = ((uint)MotionCommand.NonCombat << 16) | ((uint)motion & 0xFFFFFF);
+                table.Cycles[key] = data;
+                table.Modifiers[key] = data;
+            }
+
+            AddCycle(MotionCommand.WalkForward, 0.0f, 2.602f);
+            AddCycle(MotionCommand.RunForward, 0.0f, 4.000f);
+            AddCycle(MotionCommand.SideStepRight, MotionInterp.SidestepAnimSpeed, 0.0f);
+            fileCache[StubMotionTableId] = table;
         }
 
         [TestMethod]
@@ -952,30 +978,30 @@ namespace ACE.Server.Tests
                 ForwardSpeed = 1.0f
             };
 
-            var fwdWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(0, raw, 2.0f, 1.0f, HoldKey.None);
-            var fwdRun = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(0, raw, 2.0f, 1.0f, HoldKey.Run);
+            var fwdWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.None);
+            var fwdRun = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.Run);
             Assert.AreEqual(0.0f, fwdWalk.X, 1e-4f);
             Assert.AreEqual(2.602f, fwdWalk.Y, 1e-3f);
             Assert.AreEqual(8.000f, fwdRun.Y, 1e-3f);
 
             raw.ForwardCommand = (uint)MotionCommand.WalkBackwards;
-            var backWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(0, raw, 2.0f, 1.0f, HoldKey.None);
-            var backRun = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(0, raw, 2.0f, 1.0f, HoldKey.Run);
+            var backWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.None);
+            var backRun = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.Run);
             Assert.AreEqual(-2.602f * MotionInterp.BackwardsFactor, backWalk.Y, 1e-3f);
             Assert.AreEqual(-2.602f * MotionInterp.BackwardsFactor * 2.0f, backRun.Y, 1e-3f);
 
             raw.ForwardCommand = (uint)MotionCommand.Ready;
             raw.SideStepCommand = (uint)MotionCommand.SideStepRight;
             raw.SideStepSpeed = 1.0f;
-            var strafeWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(0, raw, 3.0f, 1.0f, HoldKey.None);
-            var strafeRunCapped = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(0, raw, 3.0f, 1.0f, HoldKey.Run);
+            var strafeWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 3.0f, 1.0f, HoldKey.None);
+            var strafeRunCapped = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 3.0f, 1.0f, HoldKey.Run);
             Assert.AreEqual(1.56f, strafeWalk.X, 1e-2f);
             Assert.AreEqual(3.75f, strafeRunCapped.X, 1e-2f);
 
             raw.ForwardCommand = (uint)MotionCommand.WalkForward;
             raw.SideStepCommand = (uint)MotionCommand.SideStepLeft;
-            var diagWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(0, raw, 2.0f, 1.0f, HoldKey.None);
-            var diagRun = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(0, raw, 2.0f, 1.0f, HoldKey.Run);
+            var diagWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.None);
+            var diagRun = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.Run);
             Assert.AreEqual(-1.56f, diagWalk.X, 1e-2f);
             Assert.AreEqual(2.602f, diagWalk.Y, 1e-3f);
             Assert.AreEqual(-3.12f, diagRun.X, 1e-2f);
@@ -1210,6 +1236,7 @@ namespace ACE.Server.Tests
             {
                 PropertiesFloat = new Dictionary<PropertyFloat, double>(),
                 PropertiesInt = new Dictionary<PropertyInt, int>(),
+                PropertiesDID = new Dictionary<PropertyDataId, uint> { [PropertyDataId.MotionTable] = StubMotionTableId },
                 PropertiesAttribute = new Dictionary<PropertyAttribute, PropertiesAttribute>
                 {
                     [PropertyAttribute.Strength] = new PropertiesAttribute

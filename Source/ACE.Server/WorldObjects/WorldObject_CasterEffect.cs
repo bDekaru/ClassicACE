@@ -1,8 +1,10 @@
 using System;
 
+using ACE.Common;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Server.Entity;
+using ACE.Server.Entity.Actions;
 using ACE.Server.Factories.Tables;
 
 namespace ACE.Server.WorldObjects
@@ -159,6 +161,49 @@ namespace ACE.Server.WorldObjects
             if (name.EndsWith(" I"))
                 return name.Substring(0, name.Length - 2);
             return name;
+        }
+    }
+
+    partial class Player
+    {
+        /// <summary>
+        /// Boosts the spell, or queues the caster's extra proc spell, on a successful cast
+        /// </summary>
+        private void ApplyCasterEffect(WorldObject caster, Spell spell, WorldObject target)
+        {
+            if (caster.ActiveCasterEffect == CasterEffect.ExtraSpellIntensity && caster.MatchesCasterEffectSpell(spell))
+            {
+                spell.IntensityMod *= CasterEffectIntensityMod;
+                return;
+            }
+
+            var now = Time.GetUnixTime();
+            if (caster.NextCasterEffectTriggerTime > now || !caster.CanTriggerCasterEffectProc(spell, target, out var procLevel1SpellId, out var procOnSelf))
+                return;
+
+            if (ThreadSafeRandom.Next(0.0f, 1.0f) >= (caster.CasterEffectTriggerChance ?? CasterEffectExtraSpellChance))
+                return;
+
+            caster.NextCasterEffectTriggerTime = now + CasterEffectTriggerInterval;
+
+            var procSpellId = SpellLevelProgression.GetSpellAtLevel(procLevel1SpellId, Math.Max(1, (int)spell.Level - 1), true);
+            if (procSpellId == SpellId.Undef)
+                return;
+
+            var procSpell = new Spell(procSpellId) { IsCasterEffectProc = true };
+            var procTarget = procOnSelf ? this : target;
+
+            var extraSpellChain = new ActionChain();
+            extraSpellChain.AddDelaySeconds(0.3);
+            extraSpellChain.AddAction(this, () =>
+            {
+                if (IsDead || IsDestroyed || procTarget == null || procTarget.IsDestroyed || (procTarget is Creature procCreature && procCreature.IsDead))
+                    return;
+                if (procTarget != this && CheckPKStatusVsTarget(procTarget, procSpell) != null)
+                    return;
+                CreatePlayerSpell(procTarget, procSpell, false);
+            });
+            extraSpellChain.EnqueueChain();
         }
     }
 }

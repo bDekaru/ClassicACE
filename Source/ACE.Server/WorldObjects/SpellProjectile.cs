@@ -344,8 +344,7 @@ namespace ACE.Server.WorldObjects
                         var currentTime = Time.GetUnixTime();
                         if (player.NextTechniqueNegativeActivationTime <= currentTime)
                         {
-                            var techniqueTrinket = player.GetEquippedTrinket();
-                            if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId == (int)TacticAndTechniqueType.Opportunist)
+                            if (player.GetEquippedTechnique() == TacticAndTechniqueType.Opportunist)
                             {
                                 var chance = 0.3f;
                                 if (chance > ThreadSafeRandom.Next(0.0f, 1.0f))
@@ -547,15 +546,9 @@ namespace ACE.Server.WorldObjects
             if (sourceCreature != null)
                 attackSkill = sourceCreature.GetCreatureSkill(Spell.School);
 
-            TacticAndTechniqueType techniqueId = TacticAndTechniqueType.None;
-            WorldObject techniqueTrinket = null;
-
+            var techniqueId = TacticAndTechniqueType.None;
             if (sourcePlayer != null && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
-            {
-                techniqueTrinket = sourcePlayer.GetEquippedTrinket();
-                if (techniqueTrinket != null && techniqueTrinket.TacticAndTechniqueId.HasValue)
-                    techniqueId = (TacticAndTechniqueType)techniqueTrinket.TacticAndTechniqueId.Value;
-            }
+                techniqueId = sourcePlayer.GetEquippedTechnique();
 
             // critical hit
             var criticalChance = GetWeaponMagicCritFrequency(weapon, sourceCreature, attackSkill, target, isPvP);

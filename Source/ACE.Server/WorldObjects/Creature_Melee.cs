@@ -110,8 +110,7 @@ namespace ACE.Server.WorldObjects
         {
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                var techniqueTrinket = GetEquippedTrinket();
-                if (techniqueTrinket == null || techniqueTrinket.TacticAndTechniqueId != (int)TacticAndTechniqueType.Cleave)
+                if (GetEquippedTechnique() != TacticAndTechniqueType.Cleave)
                     return 0;
 
                 return weapon != null && weapon.IsTwoHanded ? 2 : 1;

@@ -495,10 +495,11 @@ namespace ACE.Server.WorldObjects
         /// <returns>TRUE if object moves to a different landblock</returns>
         public bool UpdatePlayerPosition(ACE.Entity.Position newPosition, bool forceUpdate = false, double? sampleTime = null, bool? sampleContact = null, bool isAutonomousPosition = false)
         {
+            //Console.WriteLine($"{Name}.UpdatePlayerPhysics({newPosition}, {forceUpdate}, {Teleporting})");
+            bool verifyContact = false;
+
             var currentTime = sampleTime ?? Time.GetUnixTime();
             var clientContact = sampleContact ?? LastContact;
-
-            //Console.WriteLine($"{Name}.UpdatePlayerPhysics({newPosition}, {forceUpdate}, {Teleporting})");
 
             // possible bug: while teleporting, client can still send AutoPos packets from old landblock
             if (Teleporting && !forceUpdate) return false;
@@ -553,22 +554,17 @@ namespace ACE.Server.WorldObjects
                         {
                             var blockDist = PhysicsObj.GetBlockDist(Location.Cell, newPosition.Cell);
 
+                            // verify movement
                             if (!enforcing && distSq > MaxSpeedSq && blockDist > 1)
                             {
                                 //Session.Network.EnqueueSend(new GameMessageSystemChat("Movement error", ChatMessageType.Broadcast));
                                 log.LogWarning("MOVEMENT SPEED: {Name} trying to move from {Location} to {NewPosition}, speed: {Sqrt}", Name, Location, newPosition, Math.Sqrt(distSq));
                                 return false;
                             }
-                        }
 
-                        Physics.Common.Position oldPhys = null;
-                        Physics.Common.Position newPhys = null;
-                        var maxAllowedPathDist = 0.0f;
-                        var nextTimeDebt = 0.0;
-                        if (enforcing && !MovementValidator.CheckHorizontalBudget(this, newPosition, currentTime, clientContact, out oldPhys, out newPhys, out maxAllowedPathDist, out nextTimeDebt, out var speedReason))
-                        {
-                            MovementValidator.Rollback(this, useGroundPosition: false, speedReason, currentTime);
-                            return false;
+                            // verify z-pos
+                            if (!PropertyManager.GetBool("enforce_player_movement").Item && blockDist == 0 && LastGroundPos != null && newPosition.PositionZ - LastGroundPos.PositionZ > 10 && DateTime.UtcNow - LastJumpTime > TimeSpan.FromSeconds(1) && GetCreatureSkill(Skill.Jump).Current < 1000)
+                                verifyContact = true;
                         }
 
                         var invalidIndoorCell = (newPosition.Cell & 0xFFFF) >= 0x100 &&
@@ -578,54 +574,56 @@ namespace ACE.Server.WorldObjects
                         if (curCell != null)
                         {
                             //if (PhysicsObj.CurCell == null || curCell.ID != PhysicsObj.CurCell.ID)
-                            //PhysicsObj.change_cell_server(curCell);
+                                //PhysicsObj.change_cell_server(curCell);
 
                             PhysicsObj.set_request_pos(newPosition.Pos, newPosition.Rotation, curCell, Location.LandblockId.Raw);
 
-                            if (enforcing)
-                            {
-                                if (!MovementValidator.StepAndValidatePhysics(this, curCell, newPosition, maxAllowedPathDist, currentTime, out var supportKind, out var physicsReason))
-                                {
-                                    MovementValidator.Rollback(this, useGroundPosition: false, physicsReason, currentTime);
-                                    return false;
-                                }
-
-                                if (Teleporting && !forceUpdate)
-                                    return true;
-
-                                if (!MovementValidator.CheckVerticalAndSupport(this, newPosition, currentTime, supportKind, out var verticalReason, oldPhys, newPhys))
-                                {
-                                    MovementValidator.Rollback(this, useGroundPosition: true, verticalReason, currentTime);
-                                    return false;
-                                }
-
-                                MovementValidator.CommitAcceptedMove(this, newPosition, currentTime, nextTimeDebt, supportKind, clientContact);
-                                if (!forceUpdate)
-                                    MovementValidator.ProcessAcceptedSampleForRunWalkInference(this, curCell, newPosition, currentTime, clientContact, supportKind, isAutonomousPosition);
-                            }
-                            else
-                            {
+                            if (!enforcing)
                                 MovementValidator.RecordPreSnapSimulatedPosition(PhysicsObj);
 
-                                if (FastTick)
-                                    success = PhysicsObj.update_object_server_new(true);
-                                else
-                                    success = PhysicsObj.update_object_server();
+                            if (enforcing)
+                            {
+                                if (!MovementValidator.TryAcceptMove(this, curCell, newPosition, currentTime, clientContact, isAutonomousPosition))
+                                    return false;
 
-                                if (success && !(Teleporting && !forceUpdate))
+                                // the accepted step can use a portal
+                                if (Teleporting)
+                                    return true;
+                            }
+                            else if (FastTick)
+                                success = PhysicsObj.update_object_server_new();
+                            else
+                                success = PhysicsObj.update_object_server();
+
+                            if (PhysicsObj.CurCell == null && curCell.ID >> 16 != 0x18A)
+                            {
+                                PhysicsObj.CurCell = curCell;
+                            }
+
+                            if (verifyContact && IsJumping)
+                            {
+                                var blockDist = PhysicsObj.GetBlockDist(newPosition.Cell, LastGroundPos.Cell);
+
+                                if (blockDist <= 1)
                                 {
-                                    if (forceUpdate)
-                                        MovementValidator.OnServerPositionSet(this, newPosition, currentTime);
-                                    else
-                                    {
-                                        MovementValidator.RecordUnenforcedMove(this, newPosition, currentTime);
-                                        MovementValidator.ProcessAcceptedSampleForRunWalkInference(this, curCell, newPosition, currentTime, clientContact, clientContact ? SupportKind.Walkable : SupportKind.None, isAutonomousPosition);
-                                    }
+                                    log.LogWarning("z-pos hacking detected for {Name}, lastGroundPos: {LastGroundPos} - requestPos: {NewPosition}", Name, LastGroundPos.ToLOCString(), newPosition.ToLOCString());
+                                    Location = new ACE.Entity.Position(LastGroundPos);
+                                    Sequences.GetNextSequence(SequenceType.ObjectForcePosition);
+                                    SendUpdatePosition();
+                                    return false;
                                 }
                             }
 
-                            if (PhysicsObj.CurCell == null && curCell.ID >> 16 != 0x18A)
-                                PhysicsObj.CurCell = curCell;
+                            if (!enforcing && success && !(Teleporting && !forceUpdate))
+                            {
+                                if (forceUpdate)
+                                    MovementValidator.OnServerPositionSet(this, newPosition, currentTime);
+                                else
+                                {
+                                    MovementValidator.RecordUnenforcedMove(this, newPosition, currentTime);
+                                    MovementValidator.ProcessAcceptedSampleForRunWalkInference(this, curCell, newPosition, currentTime, clientContact, clientContact ? SupportKind.Walkable : SupportKind.None, isAutonomousPosition);
+                                }
+                            }
 
                             CheckMonsters();
                         }

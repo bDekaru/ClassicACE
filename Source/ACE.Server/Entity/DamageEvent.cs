@@ -265,23 +265,17 @@ namespace ACE.Server.Entity
             HeritageMod = attacker.GetHeritageBonus(Weapon) ? 1.05f : 1.0f;
 
             TacticAndTechniqueType attackerTechniqueId = TacticAndTechniqueType.None;
-            WorldObject attackerTechniqueTrinket;
             TacticAndTechniqueType defenderTechniqueId = TacticAndTechniqueType.None;
-            WorldObject defenderTechniqueTrinket;
 
             var extraDamageMod = 1.0f;
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                defenderTechniqueTrinket = defender.GetEquippedTrinket();
-                if (defenderTechniqueTrinket != null && defenderTechniqueTrinket.TacticAndTechniqueId.HasValue)
-                    defenderTechniqueId = (TacticAndTechniqueType)defenderTechniqueTrinket.TacticAndTechniqueId.Value;
+                defenderTechniqueId = defender.GetEquippedTechnique();
 
                 if (playerAttacker != null)
                 {
-                    attackerTechniqueTrinket = attacker.GetEquippedTrinket();
-                    if (attackerTechniqueTrinket != null && attackerTechniqueTrinket.TacticAndTechniqueId.HasValue)
-                        attackerTechniqueId = (TacticAndTechniqueType)attackerTechniqueTrinket.TacticAndTechniqueId.Value;
+                    attackerTechniqueId = attacker.GetEquippedTechnique();
 
                     if (attackerTechniqueId == TacticAndTechniqueType.Reckless)
                     {

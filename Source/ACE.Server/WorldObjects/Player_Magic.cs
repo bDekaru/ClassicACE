@@ -900,37 +900,7 @@ namespace ACE.Server.WorldObjects
                     if (!spell.IsFellowshipSpell)
                     {
                         if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !isWeaponSpell && caster != null)
-                        {
-                            var casterEffect = caster.ActiveCasterEffect;
-                            if (casterEffect == CasterEffect.ExtraSpellIntensity && caster.MatchesCasterEffectSpell(spell))
-                                spell.IntensityMod *= WorldObject.CasterEffectIntensityMod;
-                            else if (caster.NextCasterEffectTriggerTime <= Time.GetUnixTime() && caster.CanTriggerCasterEffectProc(spell, target, out var procLevel1SpellId, out var procOnSelf))
-                            {
-                                var now = Time.GetUnixTime();
-                                if (ThreadSafeRandom.Next(0.0f, 1.0f) < (caster.CasterEffectTriggerChance ?? WorldObject.CasterEffectExtraSpellChance))
-                                {
-                                    caster.NextCasterEffectTriggerTime = now + WorldObject.CasterEffectTriggerInterval;
-                                    var procLevel = Math.Max(1, (int)spell.Level - 1);
-                                    var procSpellId = SpellLevelProgression.GetSpellAtLevel(procLevel1SpellId, procLevel, true);
-                                    if (procSpellId != SpellId.Undef)
-                                    {
-                                        var procSpell = new Spell(procSpellId) { IsCasterEffectProc = true };
-                                        var procTarget = procOnSelf ? this : target;
-                                        var extraSpellChain = new ActionChain();
-                                        extraSpellChain.AddDelaySeconds(0.3);
-                                        extraSpellChain.AddAction(this, () =>
-                                        {
-                                            if (IsDead || IsDestroyed || procTarget == null || procTarget.IsDestroyed || (procTarget is Creature procCreature && procCreature.IsDead))
-                                                return;
-                                            if (procTarget != this && CheckPKStatusVsTarget(procTarget, procSpell) != null)
-                                                return;
-                                            CreatePlayerSpell(procTarget, procSpell, false);
-                                        });
-                                        extraSpellChain.EnqueueChain();
-                                    }
-                                }
-                            }
-                        }
+                            ApplyCasterEffect(caster, spell, target);
 
                         CreatePlayerSpell(target, spell, isWeaponSpell);
                     }

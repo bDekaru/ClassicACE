@@ -395,11 +395,8 @@ namespace ACE.Server.Physics
             if (WeenieObj != null && transition.ObjectInfo.State.HasFlag(ObjectInfoState.IsViewer) && WeenieObj.IsCreature)
                 return TransitionState.OK;
 
-            var state = transition.ObjectInfo.State;
-            var isCreature = State.HasFlag(PhysicsState.Missile) || WeenieObj != null && WeenieObj.IsCreature;
-            var ignoreCreature = isCreature &&
-                                 WeenieObj?.WorldObject?.CreatureType != CreatureType.Wall &&
-                                 state.HasFlag(ObjectInfoState.IgnoreCreatures);
+            var ignoreCreature = transition.ObjectInfo.State.HasFlag(ObjectInfoState.IgnoreCreatures) &&
+                (State.HasFlag(PhysicsState.Missile) || WeenieObj != null && WeenieObj.IsCreature) && WeenieObj?.WorldObject?.CreatureType != CreatureType.Wall;
 
             if (State.HasFlag(PhysicsState.Ethereal) || !State.HasFlag(PhysicsState.Static) && transition.ObjectInfo.Ethereal || ignoreCreature)
             {
@@ -409,6 +406,8 @@ namespace ACE.Server.Physics
             }
             transition.SpherePath.ObstructionEthereal = ethereal;
 
+            var state = transition.ObjectInfo.State;
+
             // TODO: reverse this check to make it more readable
             // TODO: investigate not initting WeenieObj for DatObjects
             var exemption = !( /*WeenieObj == null*/ DatObject || !WeenieObj.IsPlayer || !state.HasFlag(ObjectInfoState.IsPlayer) ||
@@ -416,6 +415,9 @@ namespace ACE.Server.Physics
                 state.HasFlag(ObjectInfoState.IsPK) && WeenieObj.IsPK() || state.HasFlag(ObjectInfoState.IsPKLite) && WeenieObj.IsPKLite());
 
             var missileIgnore = transition.ObjectInfo.MissileIgnore(this);
+
+            var isCreature = State.HasFlag(PhysicsState.Missile) || WeenieObj != null && WeenieObj.IsCreature;
+            //isCreature = false; // hack?
 
             if (!State.HasFlag(PhysicsState.HasPhysicsBSP) || missileIgnore || exemption)
             {
