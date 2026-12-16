@@ -135,7 +135,8 @@ namespace ACE.Server.WorldObjects
 
             // visible targets are only kept for monsters and combat pets
             var nearby = helped is Player ? helped.PhysicsObj.ObjMaint.GetVisibleObjectsValuesOfTypeCreature() : helped.PhysicsObj.ObjMaint.GetVisibleTargetsValuesOfTypeCreature();
-            var fighting = nearby.Where(c => c is not Player && c.IsAwake && c.UsesCustomDMAI && (c.AttackTarget == helped || c.GetThreat(helped, currentUnixTime) > 0)).ToList();
+            var helpedGroup = helped.CurrentLandblock?.CurrentLandblockGroup;
+            var fighting = nearby.Where(c => c is not Player && !c.IsDead && c.IsAwake && c.UsesCustomDMAI && c.CurrentLandblock?.CurrentLandblockGroup == helpedGroup && (c.AttackTarget == helped || c.GetThreat(helped, currentUnixTime) > 0)).ToList();
 
             foreach (var creature in fighting)
                 creature.AddThreat(helper, threat(creature) / fighting.Count);

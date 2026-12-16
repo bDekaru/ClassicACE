@@ -245,7 +245,7 @@ namespace ACE.Server.Entity
             foreach (var instance in instances)
             {
                 var instanceWeenie = DatabaseManager.World.GetCachedWeenie(instance.WeenieClassId);
-                if (instanceWeenie.WeenieType == WeenieType.Portal)
+                if (instanceWeenie == null || instanceWeenie.WeenieType == WeenieType.Portal)
                     continue;
 
                 Position instancePos = new Position(instance.ObjCellId, instance.OriginX, instance.OriginY, instance.OriginZ, instance.AnglesX, instance.AnglesY, instance.AnglesZ, instance.AnglesW);
@@ -565,15 +565,13 @@ namespace ACE.Server.Entity
         /// </summary>
         private void SpawnEncounters()
         {
-            // get the encounter spawns for this landblock
-            var encounters = DatabaseManager.World.GetCachedEncountersByLandblock(Id.Landblock, out var wasCached);
+            // get the encounter spawns for this landblock (copy locally so minimum density padding never mutates the shared cache)
+            var encounters = new List<Encounter>(DatabaseManager.World.GetCachedEncountersByLandblock(Id.Landblock, out _));
 
             if (PropertyManager.GetBool("increase_minimum_encounter_spawn_density").Item)
             {
-                if(!wasCached)
+                if (encounters.Count > 0)
                 {
-                    if (encounters.Count > 0)
-                    {
                         // Landscape spawn density multiplier
                         // The maximum amount of encounters that will fit in a landblock is 64.
                         int newCount;
@@ -642,7 +640,6 @@ namespace ACE.Server.Entity
                             }
                         }
                     }
-                }
             }
 
             List<LandblockInstance> landblockInstances = null;

@@ -480,7 +480,7 @@ namespace ACE.Server.Managers
                 {
                     var filteredFireSaleTowns = PossibleFireSaleTowns.Where(t => t.Name.Contains(forceTown)).ToList();
                     if (filteredFireSaleTowns.Count > 0)
-                        newFireTownSale = forceTown;
+                        newFireTownSale = filteredFireSaleTowns[0].Name;
                 }
 
                 if (newFireTownSale != "")

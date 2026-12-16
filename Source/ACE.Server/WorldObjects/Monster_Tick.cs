@@ -150,6 +150,9 @@ namespace ACE.Server.WorldObjects
             if (IsMoveToHomePending)
                 return;
 
+            creatureTarget = AttackTarget as Creature;
+            playerTarget = AttackTarget as Player;
+
             if (AttackTarget == null)
             {
                 TryMoveToHome();

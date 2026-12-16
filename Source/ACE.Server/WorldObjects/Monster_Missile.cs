@@ -87,13 +87,16 @@ namespace ACE.Server.WorldObjects
             var launchTime = EnqueueMotion(actionChain, aimLevel);
             //Console.WriteLine("LaunchTime: " + launchTime);
 
+            var cancelled = false;
+
             // launch projectile
             actionChain.AddAction(this, () =>
             {
                 try
                 {
-                    if (AttackTarget == null || IsDead || targetCreature.IsDead)
+                    if (AttackTarget == null || IsDead || targetCreature == null || targetCreature.IsDead)
                     {
+                        cancelled = true;
                         EndAttack();
                         return;
                     }
@@ -120,6 +123,7 @@ namespace ACE.Server.WorldObjects
                 {
                     log.LogError($"[Monster_Missile] 0x{Guid.Full:X8} {Name}: failed to launch a missile: {e}");
 
+                    cancelled = true;
                     EndAttack();
                 }
             });
@@ -158,10 +162,17 @@ namespace ACE.Server.WorldObjects
 
             //log.LogInformation($"{Name}.Reload time: launchTime({launchTime}) + reloadTime({reloadTime}) + linkTime({linkTime})");
 
-            actionChain.AddAction(this, () => EnqueueBroadcast(new GameMessageParentEvent(this, ammo,
-                ACE.Entity.Enum.ParentLocation.RightHand, ACE.Entity.Enum.Placement.RightHandCombat)));
+            actionChain.AddAction(this, () =>
+            {
+                if (!cancelled && !IsDead)
+                    EnqueueBroadcast(new GameMessageParentEvent(this, ammo, ACE.Entity.Enum.ParentLocation.RightHand, ACE.Entity.Enum.Placement.RightHandCombat));
+            });
 
-            actionChain.AddAction(this, () => EndAttack());
+            actionChain.AddAction(this, () =>
+            {
+                if (!cancelled)
+                    EndAttack();
+            });
 
             actionChain.EnqueueChain();
 
@@ -399,10 +410,9 @@ namespace ACE.Server.WorldObjects
                         swapChain.AddAction(this, () => CurrentMotionState.Stance = newStance);
                         swapChain.EnqueueChain();
 
+                        EndSwitchWeapons();
                     });
                     innerChain.EnqueueChain();
-
-                    EndSwitchWeapons();
                 }
                 catch (Exception e)
                 {
@@ -518,10 +528,9 @@ namespace ACE.Server.WorldObjects
                         swapChain.AddAction(this, () => CurrentMotionState.Stance = newStance);
                         swapChain.EnqueueChain();
 
+                        EndSwitchWeapons();
                     });
                     innerChain.EnqueueChain();
-
-                    EndSwitchWeapons();
                 }
                 catch (Exception e)
                 {

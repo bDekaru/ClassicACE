@@ -41,11 +41,11 @@ namespace ACE.Server.WorldObjects
                 switch (roll)
                 {
                     case 1:
-                        if (LastWanderTime + MaxWanderFrequency < currentUnixTime && WanderChance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                        if (!IsImmobile && LastWanderTime + MaxWanderFrequency < currentUnixTime && WanderChance > ThreadSafeRandom.Next(0.0f, 1.0f))
                             TryWandering(-45, 45, 4);
                         break;
                     case 2:
-                        if (CanRoute && !LastRouteStartAttemptWasNullRoute)
+                        if (!IsImmobile && CanRoute && !LastRouteStartAttemptWasNullRoute)
                         {
                             if (LastWanderTime + MaxWanderFrequency < currentUnixTime && WanderChance > ThreadSafeRandom.Next(0.0f, 1.0f))
                                 TryWandering(160, 200, 5);
@@ -176,12 +176,11 @@ namespace ACE.Server.WorldObjects
                         swapChain.AddDelaySeconds(2.0f);
                         swapChain.AddAction(this, () => CurrentMotionState.Stance = newStance);
                         swapChain.EnqueueChain();
+
+                        CustomDM_EndSwitchWeapons();
+                        TryRouteToTargetOutOfReach();
                     });
                     innerChain.EnqueueChain();
-
-                    TryRouteToTargetOutOfReach();
-
-                    CustomDM_EndSwitchWeapons();
                 }
                 catch (Exception e)
                 {

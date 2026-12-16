@@ -253,7 +253,7 @@ namespace ACE.Server.WorldObjects
             if (landblockGroup == null)
                 return false;
 
-            foreach (var other in PhysicsObj.ObjMaint.GetVisibleTargetsValuesOfTypeCreature())
+            foreach (var other in PhysicsObj.ObjMaint.GetVisibleObjectsValuesOfTypeCreature())
             {
                 // creatures of one landblock group tick one after another, so only theirs hold still while this one looks
                 if (other == this || other is Player || !other.IsAwake || !other.UsesCustomDMAI || !other.IsRouting || !SameFaction(other) && other.CreatureType != CreatureType || other.CurrentLandblock?.CurrentLandblockGroup != landblockGroup)

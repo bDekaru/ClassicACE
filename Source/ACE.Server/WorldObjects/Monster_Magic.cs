@@ -186,7 +186,8 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private void MagicAttack()
         {
-            var targetCreature = SpellAllyTarget ?? AttackTarget as Creature;
+            var allyTarget = SpellAllyTarget;
+            var targetCreature = allyTarget ?? AttackTarget as Creature;
 
             var spell = CurrentSpell;
 
@@ -214,7 +215,8 @@ namespace ACE.Server.WorldObjects
                 try
                 {
                     // an ally that has moved out of reach during the windup is not healed
-                    if (AttackTarget == null || IsDead || targetCreature.IsDead || SpellAllyTarget != null && PhysicsObj.get_distance_to_object(SpellAllyTarget.PhysicsObj, true) > GetSpellMaxRange(spell))
+                    if (AttackTarget == null || IsDead || targetCreature == null || targetCreature.IsDead
+                        || (allyTarget != null && (SpellAllyTarget != allyTarget || PhysicsObj.get_distance_to_object(allyTarget.PhysicsObj, true) > GetSpellMaxRange(spell))))
                     {
                         EndAttack();
                         return;

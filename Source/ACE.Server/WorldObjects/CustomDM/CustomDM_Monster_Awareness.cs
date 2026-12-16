@@ -415,6 +415,8 @@ namespace ACE.Server.WorldObjects
                 }
                 else
                 {
+                    var currentTargetValid = AttackTarget is Creature currentCreature && visibleTargets.Contains(currentCreature);
+
                     switch (CurrentTargetingTactic)
                     {
                         case TargetingTactic.None:
@@ -431,16 +433,18 @@ namespace ACE.Server.WorldObjects
 
                         case TargetingTactic.Focused:
 
+                            if (!currentTargetValid)
+                                AttackTarget = targetDistances[0].Target;
                             break; // always stick with original target?
 
                         case TargetingTactic.LastDamager:
 
-                            AttackTarget = SelectLastAttacker(visibleTargets, currentUnixTime) ?? AttackTarget;
+                            AttackTarget = SelectLastAttacker(visibleTargets, currentUnixTime) ?? (currentTargetValid ? AttackTarget : targetDistances[0].Target);
                             break;
 
                         case TargetingTactic.TopDamager:
 
-                            AttackTarget = SelectTopThreat(visibleTargets, currentUnixTime) ?? AttackTarget;
+                            AttackTarget = SelectTopThreat(visibleTargets, currentUnixTime) ?? (currentTargetValid ? AttackTarget : targetDistances[0].Target);
                             break;
 
                         // these below don't seem to be used in PY16 yet...

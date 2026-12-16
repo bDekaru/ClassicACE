@@ -329,7 +329,7 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).MoveTo({target.Name}, {distanceToObject}, {speed}, {clientOnly})");
 
-            var motion = GetMoveToMotion(target, distanceToObject, standOff: standOff);
+            var motion = GetMoveToMotion(target, distanceToObject, speed, standOff: standOff);
 
             if (interruptAnimations)
                 motion.MotionFlags |= MotionFlags.AnimationBreak;
@@ -506,7 +506,7 @@ namespace ACE.Server.WorldObjects
 
             if (IsSnared)
             {
-                motion.MoveToParameters.MovementParameters ^= MovementParams.CanWalk;
+                motion.MoveToParameters.MovementParameters |= MovementParams.CanWalk;
                 motion.MoveToParameters.MovementParameters &= ~(MovementParams.CanRun | MovementParams.Sticky);
 
                 motion.MotionFlags &= ~MotionFlags.StickToObject;

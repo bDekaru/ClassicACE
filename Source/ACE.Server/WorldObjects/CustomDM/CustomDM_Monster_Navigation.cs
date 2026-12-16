@@ -169,7 +169,7 @@ namespace ACE.Server.WorldObjects
 
         private void CustomDM_MoveToHome()
         {
-            if (!MoveReady(true))
+            if (IsImmobile || !MoveReady(true))
                 return;
 
             // Planning the route home takes route planning time like any other plan (see CanPlanRouteThisTick): without
@@ -216,6 +216,9 @@ namespace ACE.Server.WorldObjects
                 StopMovingHomeToFight();
                 return;
             }
+
+            if (IsImmobile)
+                return;
 
             if (IsRouting)
             {
@@ -517,7 +520,7 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).TryGrantPassage()");
 
-            if (Activity is MonsterActivity.GrantPassage or MonsterActivity.Flee || requester == null)
+            if (IsDead || IsImmobile || AiIncapableOfAnyMotion || Activity is MonsterActivity.GrantPassage or MonsterActivity.Flee || requester == null)
                 return;
 
             if (LastGrantPassageTime + MaxGrantPassageFrequency > Time.GetUnixTime())

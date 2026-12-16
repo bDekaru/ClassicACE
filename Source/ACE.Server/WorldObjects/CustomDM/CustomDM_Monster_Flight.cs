@@ -169,7 +169,7 @@ namespace ACE.Server.WorldObjects
             else
                 UpdatePosition();
 
-            FlightVelocity = Vector3.Normalize(way) * FlightSpeed;
+            FlightVelocity = way.LengthSquared() > 0.0001f ? Vector3.Normalize(way) * FlightSpeed : Vector3.Zero;
             PhysicsObj.set_velocity(FlightVelocity, false);
             EnqueueBroadcast(new GameMessageVectorUpdate(this));
         }

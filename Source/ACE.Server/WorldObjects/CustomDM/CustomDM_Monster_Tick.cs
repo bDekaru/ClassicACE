@@ -60,7 +60,7 @@ namespace ACE.Server.WorldObjects
 
             // a jump runs undisturbed: no attacks and no re-planning until it lands. In the air it is seen through even if
             // the creature is stunned or put to sleep; before the leap it waits.
-            if (IsRouteJumping && !IsDead && (IsJumpInFlight || !interruptTick && IsAwake))
+            if (IsRouteJumping && !IsDead && (IsJumpInFlight || !interruptTick && !IsImmobile && IsAwake))
             {
                 UpdateJump();
                 return;
@@ -168,11 +168,10 @@ namespace ACE.Server.WorldObjects
 
             // pets keep their own targeting
             if (combatPet == null)
-            {
                 CheckAttackers(currentUnixTime);
-                creatureTarget = AttackTarget as Creature;
-                playerTarget = AttackTarget as Player;
-            }
+
+            creatureTarget = AttackTarget as Creature;
+            playerTarget = AttackTarget as Player;
 
             if (AttackTarget == null)
             {

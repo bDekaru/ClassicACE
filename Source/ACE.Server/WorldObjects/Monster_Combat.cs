@@ -246,7 +246,7 @@ namespace ACE.Server.WorldObjects
             if (Timers.RunningTime < NextAttackTime)
                 return false;
 
-            return !PhysicsObj.IsAnimating || !HasPendingMovement;
+            return !PhysicsObj.IsAnimating && !HasPendingMovement;
         }
 
         /// <summary>

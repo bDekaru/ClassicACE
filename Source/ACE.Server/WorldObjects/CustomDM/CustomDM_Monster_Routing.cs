@@ -189,7 +189,7 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private void TryRouteToTargetOutOfReach()
         {
-            if (!CanRoute || AttackTarget == null)
+            if (!CanRoute || IsImmobile || AttackTarget == null)
                 return;
 
             if ((!IsRanged && (!IsMeleeVisible(AttackTarget, true) || !HasWalkableLineTo(AttackTarget))) || (IsRanged && (!IsDirectVisible(AttackTarget, true) || GetDistanceToTarget() > GetMaxMissileRange() || !HasClearShot(AttackTarget))))
@@ -201,7 +201,7 @@ namespace ACE.Server.WorldObjects
             if (DebugMove)
                 Console.WriteLine($"{Name} ({Guid}).TryRoute()");
 
-            if (!CanRoute || AttackTarget == null || IsRouting)
+            if (!CanRoute || IsImmobile || AttackTarget == null || IsRouting)
                 return;
 
             RequestActivity(MonsterActivity.RouteToTarget);
@@ -220,7 +220,7 @@ namespace ACE.Server.WorldObjects
         /// </summary>
         private bool TryStartRouteTo(Position destination)
         {
-            if (!CanRoute || destination == null || IsRouting)
+            if (!CanRoute || IsImmobile || destination == null || IsRouting)
                 return false;
 
             RouteAttackTarget = null;
