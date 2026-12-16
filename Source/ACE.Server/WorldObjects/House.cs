@@ -894,27 +894,27 @@ namespace ACE.Server.WorldObjects
         public float GeteAdditionalLevelRequirement()
         {
             if (!IsCustomHouse)
-                return 1.0f;
+                return 0.0f;
 
             if (!Tier.HasValue)
                 DetermineTier();
 
             if (Tier.HasValue)
                 return (float)Math.Round((Tier.Value - 1) * 6);
-            return 1.0f;
+            return 0.0f;
         }
 
         public float GetAdditionalAllegianceLevelRequirement()
         {
             if (!IsCustomHouse)
-                return 1.0f;
+                return 0.0f;
 
             if (!Tier.HasValue)
                 DetermineTier();
 
             if (Tier.HasValue)
                 return (float)Math.Round(Tier.Value - 1);
-            return 1.0f;
+            return 0.0f;
         }
 
         public void DetermineTier()
@@ -925,6 +925,8 @@ namespace ACE.Server.WorldObjects
             if (!Tier.HasValue)
             {
                 var landblockDescription = DatabaseManager.World.GetLandblockDescriptionsByLandblock(Location.LandblockId.Landblock).FirstOrDefault();
+                if (landblockDescription == null || string.IsNullOrEmpty(landblockDescription.Reference))
+                    return;
 
                 var startIndex = landblockDescription.Reference.LastIndexOf("in ");
                 if (startIndex == -1)

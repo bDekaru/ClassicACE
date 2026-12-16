@@ -20,6 +20,7 @@ namespace ACE.Server.Factories.Entity
 
         public TreasureDeathExtended(TreasureDeathExtended other) : base(other)
         {
+            ExtendedTier = other.ExtendedTier;
             ForceTreasureItemType = other.ForceTreasureItemType;
             ForceArmorType = other.ForceArmorType;
             ForceWeaponType = other.ForceWeaponType;

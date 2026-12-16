@@ -36,7 +36,7 @@ namespace ACE.Server.Factories
             if (roll.LifeCreatureEnchantments != null)
                 spells.AddRange(roll.LifeCreatureEnchantments);
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.EoR || (!roll.IsJewelry && !roll.IsClothing))
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.EoR || (!roll.IsJewelry && !roll.IsClothing) || roll.IsClothArmor || roll.HasArmorLevel(wo))
             {
                 roll.Cantrips = RollCantrips(wo, profile, roll);
 

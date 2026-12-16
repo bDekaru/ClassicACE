@@ -49,12 +49,16 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            if (!fromAcademy && !confirmed && Exploration1KillProgressTracker != 0)
+            var hasAssignments = Exploration1LandblockId != 0 || Exploration2LandblockId != 0 || Exploration3LandblockId != 0;
+            if (!fromAcademy && !confirmed && hasAssignments)
             {
                 if (sourceObject != null)
                 {
                     if (!ConfirmationManager.EnqueueSend(new Confirmation_Custom(Guid, () => RefreshExplorationAssignments(sourceObject, true), () => GiveFromEmote(sourceObject, (uint)Factories.Enum.WeenieClassName.blankExplorationContract)), "This will overwrite all current exploration assignments.\nProceed?"))
+                    {
+                        GiveFromEmote(sourceObject, (uint)Factories.Enum.WeenieClassName.blankExplorationContract);
                         SendWeenieError(WeenieError.ConfirmationInProgress);
+                    }
                 }
                 else
                 {
@@ -352,7 +356,7 @@ namespace ACE.Server.WorldObjects
                 Session.Network.EnqueueSend(new GameMessageSystemChat($"{(useName ? $"{sourceObject.Name} tells you, \"" : "")}{"None of your assignments are complete!"}{(useName ? $"\"" : "")}", useName ? ChatMessageType.Tell : ChatMessageType.Broadcast));
             else
             {
-                Session.Network.EnqueueSend(new GameMessageSystemChat($"{sourceObject.Name} tells you, \"Here's your reward for the completed assignments:\"", ChatMessageType.Tell));
+                Session.Network.EnqueueSend(new GameMessageSystemChat($"{(useName ? $"{sourceObject.Name} tells you, \"" : "")}Here's your reward for the completed assignments:{(useName ? "\"" : "")}", useName ? ChatMessageType.Tell : ChatMessageType.Broadcast));
 
                 var rewardAmount = 0;
 
@@ -388,7 +392,7 @@ namespace ACE.Server.WorldObjects
                 }
 
                 GiveFromEmote(sourceObject, (uint)Factories.Enum.WeenieClassName.explorationScrip, rewardAmount);
-                Session.Network.EnqueueSend(new GameMessageSystemChat($"{sourceObject.Name} tells you, \"Look for the Exploration Society Quartermasters, they will trade salvage for your scrip.\"", ChatMessageType.Tell));
+                Session.Network.EnqueueSend(new GameMessageSystemChat($"{(useName ? $"{sourceObject.Name} tells you, \"" : "")}Look for the Exploration Society Quartermasters, they will trade salvage for your scrip.{(useName ? "\"" : "")}", useName ? ChatMessageType.Tell : ChatMessageType.Broadcast));
             }
 
             if (sourceObject != null && ((hasAssignment1 && !assignment1Complete) || (hasAssignment2 && !assignment2Complete) || (hasAssignment3 && !assignment3Complete)))

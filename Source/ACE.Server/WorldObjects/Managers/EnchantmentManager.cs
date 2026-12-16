@@ -1597,6 +1597,9 @@ namespace ACE.Server.WorldObjects.Managers
                 var tickAmount = enchantment.StatModValue;
 
                 WorldObject damager = enchantment.CachedCasterObject as WorldObject;
+                if (damager is Player && targetPlayer != null && !targetPlayer.IsPKType)
+                    continue;
+
                 if (enchantment.CachedModifiedStatModValue != null)
                     tickAmount = enchantment.CachedModifiedStatModValue.Value;
                 else

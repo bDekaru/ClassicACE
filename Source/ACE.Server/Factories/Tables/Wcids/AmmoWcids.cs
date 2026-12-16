@@ -192,13 +192,6 @@ namespace ACE.Server.Factories.Tables.Wcids
 
                 T6_T8_Chances = new ChanceTable<WeenieClassName>(ChanceTableType.Weight)
                 {
-                    ( WeenieClassName.healthtonic,        1.0f ),
-                    ( WeenieClassName.manatonic,          1.0f ),
-                    ( WeenieClassName.staminatonic,       1.0f ),
-                    ( WeenieClassName.healthphiltre,      3.0f ),
-                    ( WeenieClassName.manaphiltre,        3.0f ),
-                    ( WeenieClassName.staminaphiltre,     3.0f ),
-
                     ( WeenieClassName.arrowshaft,             1.0f ),
                     ( WeenieClassName.quarrelshaft,           1.0f ),
                     ( WeenieClassName.atlatldartshaft,        0.5f ),

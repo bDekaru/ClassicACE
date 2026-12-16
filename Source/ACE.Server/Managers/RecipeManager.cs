@@ -1471,14 +1471,18 @@ namespace ACE.Server.Managers
 
                         foreach(var tinker in tinkers)
                         {
-                            if (int.TryParse(tinker, out var materialType))
+                            if (int.TryParse(tinker, out var materialOrWcid))
                             {
-                                var wcid = (uint)Player.MaterialSalvage[materialType];
+                                var wcid = Player.MaterialSalvage.TryGetValue(materialOrWcid, out var salvageWcid) ? (uint)salvageWcid : (uint)materialOrWcid;
                                 var salvageBag = WorldObjectFactory.CreateNewWorldObject(wcid);
+                                if (salvageBag == null)
+                                    continue;
 
                                 var tinkerRecipe = GetRecipe(player, salvageBag, result);
                                 if (tinkerRecipe != null)
                                     CreateDestroyItems(player, tinkerRecipe, salvageBag, result, 1, true);
+                                else
+                                    salvageBag.Destroy();
                             }
                         }
 
@@ -1956,6 +1960,9 @@ namespace ACE.Server.Managers
             var newWeenieName = newWeenie.GetProperty(PropertyString.Name);
 
             var previousTargetDesc = target.GetProperty(PropertyString.LongDesc);
+            if (string.IsNullOrEmpty(previousTargetDesc) || string.IsNullOrEmpty(previousWeenieName) || string.IsNullOrEmpty(newWeenieName))
+                return;
+
             var newTargetDesc = previousTargetDesc.Replace(previousWeenieName, newWeenieName);
 
             target.SetProperty(PropertyString.LongDesc, newTargetDesc);

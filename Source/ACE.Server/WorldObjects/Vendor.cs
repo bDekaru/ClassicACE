@@ -37,9 +37,8 @@ namespace ACE.Server.WorldObjects
                 result = a.ItemType.CompareTo(b.ItemType);
                 if (result == 0)
                 {
-                    if (a.WeaponSkill != Skill.None)
-                        result = a.WeaponSkill.CompareTo(b.WeaponSkill);
-                    else if (a.ArmorType != 0)
+                    result = a.WeaponSkill.CompareTo(b.WeaponSkill);
+                    if (result == 0)
                     {
                         int armorTypeA = a.ArmorType ?? 0;
                         int armorTypeB = b.ArmorType ?? 0;
@@ -249,6 +248,7 @@ namespace ACE.Server.WorldObjects
                 var stack = existing.First();
                 stack.MaxStackSize = (ushort)((stack.StackSize ?? 1) + (item.StackSize ?? 1));
                 stack.SetStackSize((stack.StackSize ?? 1) + (item.StackSize ?? 1));
+                item.Destroy();
                 return;
 
                 //var stackLeft = existing.FirstOrDefault(i => (i.StackSize ?? 1) < (i.MaxStackSize ?? 1));
@@ -296,6 +296,7 @@ namespace ACE.Server.WorldObjects
                 if (stackAmount > amountToRemove)
                 {
                     item.SetStackSize(stackAmount - amountToRemove);
+                    amountToRemove = 0;
                 }
                 else
                 {
@@ -751,6 +752,7 @@ namespace ACE.Server.WorldObjects
             long totalPrice = 0;
             long totalPriceAfterHaggling = 0;
 
+            List<(CreatureSkill Skill, uint Difficulty)> haggleSuccesses = null;
             foreach (var item in purchaseItems)
             {
                 var cost = GetSellCost(item);
@@ -773,19 +775,22 @@ namespace ACE.Server.WorldObjects
 
                             if (chance3 > roll)
                             {
-                                Proficiency.OnSuccessUse(player, appraisalSkill, diff3);
+                                haggleSuccesses ??= new List<(CreatureSkill, uint)>();
+                                haggleSuccesses.Add((appraisalSkill, diff3));
 
                                 totalPriceAfterHaggling += (uint)Math.Max(Math.Ceiling(cost * 0.85f), 1);
                             }
                             else if (chance2 > roll)
                             {
-                                Proficiency.OnSuccessUse(player, appraisalSkill, diff2);
+                                haggleSuccesses ??= new List<(CreatureSkill, uint)>();
+                                haggleSuccesses.Add((appraisalSkill, diff2));
 
                                 totalPriceAfterHaggling += (uint)Math.Max(Math.Ceiling(cost * 0.90f), 1);
                             }
                             else if (chance1 > roll)
                             {
-                                Proficiency.OnSuccessUse(player, appraisalSkill, diff1);
+                                haggleSuccesses ??= new List<(CreatureSkill, uint)>();
+                                haggleSuccesses.Add((appraisalSkill, diff1));
 
                                 totalPriceAfterHaggling += (uint)Math.Max(Math.Ceiling(cost * 0.95f), 1);
                             }
@@ -808,11 +813,9 @@ namespace ACE.Server.WorldObjects
                 return false;
             }
 
-            if(totalPriceAfterHaggling != totalPrice)
-            {
-                player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your appraisal skill allows you to haggle for a discount of {totalPrice - totalPriceAfterHaggling:N0} Pyreals!", ChatMessageType.Broadcast));
+            var haggleDiscount = totalPriceAfterHaggling != totalPrice ? totalPrice - totalPriceAfterHaggling : 0;
+            if (haggleDiscount > 0)
                 totalPrice = totalPriceAfterHaggling;
-            }
 
             // verify player has enough currency
             if (AlternateCurrency == null)
@@ -835,6 +838,14 @@ namespace ACE.Server.WorldObjects
             }
 
             // everything is verified at this point
+            if (haggleSuccesses != null)
+            {
+                foreach (var (skill, diff) in haggleSuccesses)
+                    Proficiency.OnSuccessUse(player, skill, diff);
+            }
+
+            if (haggleDiscount > 0)
+                player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your appraisal skill allows you to haggle for a discount of {haggleDiscount:N0} Pyreals!", ChatMessageType.Broadcast));
 
             // send transaction to player for further processing
             player.FinalizeBuyTransaction(this, defaultItems, uniqueItems, (uint)totalPrice);
@@ -919,6 +930,9 @@ namespace ACE.Server.WorldObjects
                     if (item.WeenieType == WeenieType.Food && item.MaxStackSize != null && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                     {
                         item.SoldTimestamp = Time.GetUnixTime();
+                        if (item.BiotaOriginatedFromOrHasBeenSavedToDatabase())
+                            biotaIdsToRemove.Add(item.Biota.Id);
+                        item.RemoveBiotaFromDatabase(false);
                         AddDefaultItem(item); // Sold food and potions are incorporated into the vendor's base stockpile.
                     }
                     else
@@ -1119,7 +1133,7 @@ namespace ACE.Server.WorldObjects
             }
 
             if (IsStarterOutpostVendor)
-                MerchandiseItemTypes ^= (int)ItemType.Misc;
+                MerchandiseItemTypes &= ~(int)ItemType.Misc;
 
             sellsRandomArmor = ((ItemType)MerchandiseItemTypes & ItemType.Armor) == ItemType.Armor;
             sellsRandomMeleeWeapons = ((ItemType)MerchandiseItemTypes & ItemType.MeleeWeapon) == ItemType.MeleeWeapon;
@@ -1176,8 +1190,7 @@ namespace ACE.Server.WorldObjects
                 var extraValueMod = Tier % 1;
                 switch (Math.Floor(Tier ?? 1))
                 {
-                    default:
-                    case 1:
+                    case <= 1:
                         MerchandiseMaxValue = 3000 + (int)(extraValueMod * 9000);
                         break;
                     case 2:
@@ -1192,7 +1205,7 @@ namespace ACE.Server.WorldObjects
                     case 5:
                         MerchandiseMaxValue = 40000 + (int)(extraValueMod * 10000);
                         break;
-                    case 6:
+                    default:
                         MerchandiseMaxValue = 50000;
                         break;
                 }
@@ -1236,7 +1249,7 @@ namespace ACE.Server.WorldObjects
             var minutesSinceLastDecay = (currentTime - VendorIncomeDecayTimestamp) / 60;
             if (minutesSinceLastDecay > 0)
             {
-                var decayAmount = Math.Abs(ThreadSafeRandom.Next(VendorHappyMean ?? 125, VendorHappyMean ?? 125 + VendorHappyVariance ?? 125) * minutesSinceLastDecay / 100);
+                var decayAmount = Math.Abs(ThreadSafeRandom.Next(VendorHappyMean ?? 125, (VendorHappyMean ?? 125) + (VendorHappyVariance ?? 125)) * minutesSinceLastDecay / 100);
                 RecentMoneyOutflow = (int)Math.Max(RecentMoneyOutflow - decayAmount, 0);
                 RecentMoneyIncome = (int)Math.Max(RecentMoneyIncome - decayAmount, 0);
                 VendorIncomeDecayTimestamp = currentTime;
@@ -1346,19 +1359,20 @@ namespace ACE.Server.WorldObjects
             if (message.Length == 0)
                 message = $"{Name} is now selling";
 
-            var itemsForSale = new Dictionary<uint, WorldObject>();
+            var itemsForSale = new List<WorldObject>();
+            var seenUnmutatedWcids = new HashSet<uint>();
 
             // Concatenate non mutated entries.
             foreach(var itemEntry in UniqueItemsForSale)
             {
                 var item = itemEntry.Value;
-                if (item.Workmanship.HasValue || !itemsForSale.ContainsKey(item.WeenieClassId))
-                    itemsForSale.Add(item.WeenieClassId, item);
+                if (item.Workmanship.HasValue || seenUnmutatedWcids.Add(item.WeenieClassId))
+                    itemsForSale.Add(item);
             }
 
             for (int i = 0; i < itemsForSale.Count; i++)
             {
-                var item = itemsForSale.Values.ElementAt(i);
+                var item = itemsForSale[i];
                 int value;
                 if (item.MaxStackSize > 1)
                     value = item.StackUnitValue ?? 0;
