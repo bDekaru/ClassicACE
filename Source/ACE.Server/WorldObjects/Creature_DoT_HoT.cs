@@ -31,6 +31,11 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
+            if (totalAmount <= 0)
+                return;
+
+            tickAmount = Math.Max(1, tickAmount);
+
             var sourcePlayer = source as Player;
             var targetPlayer = this as Player;
 

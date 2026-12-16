@@ -216,53 +216,56 @@ namespace ACE.Server.WorldObjects
             healer.NextUseTime = DateTime.UtcNow.AddSeconds(stanceTime + animLength);
         }
 
-        private double NextAlchemyProcAttemptTime = 0;
-        private static double AlchemyProcAttemptInterval = 120;
+        public const double AlchemyProcAttemptInterval = 120;
+        public const float CustomDMHealingSkillMod = 1.30f;
+        public const float AlchemyHoTTotalMultiplier = 1.25f;
+        public const int AlchemyHoTTicks = 5;
+
+        public static int GetAlchemyProcDifficulty(int playerLevel) => (int)Math.Round(25 + 2.0 * Math.Max(1, playerLevel));
+
         public void TryProcAlchemyHoT(Player healer, Creature target, int difficulty, int healAmount, PropertyAttribute2nd vital)
         {
             if (Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                 return;
 
-            if (target.IsDead)
-                return;
-
-            var isSelfTarget = healer == target;
-
-            var currentTime = Time.GetUnixTime();
-            if (NextAlchemyProcAttemptTime > currentTime)
+            if (target.IsDead || healAmount <= 0)
                 return;
 
             var skill = healer.GetCreatureSkill(Skill.Alchemy);
-            if (skill.AdvancementClass >= SkillAdvancementClass.Trained)
+            if (skill.AdvancementClass < SkillAdvancementClass.Trained)
+                return;
+
+            var currentTime = Time.GetUnixTime();
+            if (healer.NextAlchemyProcAttemptTime > currentTime)
+                return;
+
+            var alchemyDifficulty = GetAlchemyProcDifficulty(healer.Level ?? 1);
+            var skillCheck = SkillCheck.GetSkillChance((int)skill.Current, alchemyDifficulty);
+
+            var rng = ThreadSafeRandom.Next(0.0f, 1.0f);
+            if (rng >= skillCheck)
+                return;
+
+            var vitalType = DamageType.Undef;
+            switch (vital)
             {
-                var skillCheck = SkillCheck.GetSkillChance((int)skill.Current, difficulty);
-
-                var rng = ThreadSafeRandom.Next(0.0f, 1.0f);
-                if (rng >= skillCheck)
-                    return;
-
-                var vitalType = DamageType.Undef;
-                switch (vital)
-                {
-                    case PropertyAttribute2nd.MaxHealth:
-                        vitalType = DamageType.Health;
-                        break;
-                    case PropertyAttribute2nd.MaxStamina:
-                        vitalType = DamageType.Stamina;
-                        break;
-                    case PropertyAttribute2nd.MaxMana:
-                        vitalType = DamageType.Mana;
-                        break;
-                }
-
-                if (isSelfTarget)
-                    healer.ApplyHoT((int)(healAmount / 2.5), healAmount * 4, vitalType, healer, CombatType.Melee);
-                else
-                    target.ApplyHoT((int)(healAmount / 2.5), healAmount * 4, vitalType, healer, CombatType.Melee);
+                case PropertyAttribute2nd.MaxHealth:
+                    vitalType = DamageType.Health;
+                    break;
+                case PropertyAttribute2nd.MaxStamina:
+                    vitalType = DamageType.Stamina;
+                    break;
+                case PropertyAttribute2nd.MaxMana:
+                    vitalType = DamageType.Mana;
+                    break;
             }
 
-            NextAlchemyProcAttemptTime = currentTime + AlchemyProcAttemptInterval;
-            Proficiency.OnSuccessUse(healer, skill, difficulty);
+            var totalHeal = (int)Math.Round(healAmount * AlchemyHoTTotalMultiplier);
+            var tickHeal = Math.Max(1, (int)Math.Round((double)totalHeal / AlchemyHoTTicks));
+            target.ApplyHoT(tickHeal, totalHeal, vitalType, healer, CombatType.Melee);
+
+            healer.NextAlchemyProcAttemptTime = currentTime + AlchemyProcAttemptInterval;
+            Proficiency.OnSuccessUse(healer, skill, alchemyDifficulty);
         }
 
         public void DoHealing(Player healer, Player target, uint missingVital)
@@ -345,7 +348,9 @@ namespace ACE.Server.WorldObjects
             // (healing skill + healing kit boost) * trainedMod
             // vs. damage * 2 * combatMod
             var healingSkill = healer.GetCreatureSkill(Skill.Healing);
-            var trainedMod = healingSkill.AdvancementClass == SkillAdvancementClass.Specialized ? 1.5f : 1.1f;
+            var trainedMod = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM
+                ? CustomDMHealingSkillMod
+                : healingSkill.AdvancementClass == SkillAdvancementClass.Specialized ? 1.5f : 1.1f;
 
             var combatMod = healer.CombatMode == CombatMode.NonCombat ? 1.0f : 1.1f;
 

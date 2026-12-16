@@ -383,6 +383,8 @@ namespace ACE.Server.WorldObjects
             // update health
             var damageTaken = (uint)-UpdateVitalDelta(Health, (int)-damage);
             DamageHistory.Add(this, DamageType.Bludgeon, damageTaken);
+            if (damageTaken > 0 && IsSneaking)
+                EndSneaking();
 
             var msg = Strings.GetFallMessage(damageTaken, Health.MaxValue);
 

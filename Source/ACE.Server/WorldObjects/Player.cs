@@ -98,6 +98,8 @@ namespace ACE.Server.WorldObjects
         public double NextRessOfferTime = 0;
         public static double RessOfferInterval = 60;
 
+        public double NextAlchemyProcAttemptTime = 0;
+
         private bool? CachedAttemptToTaunt = null;
         public bool IsAttemptingToTaunt
         {

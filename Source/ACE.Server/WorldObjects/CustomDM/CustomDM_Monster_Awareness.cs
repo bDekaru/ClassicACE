@@ -268,6 +268,8 @@ namespace ACE.Server.WorldObjects
                 TurnTo(home);
         }
 
+        public const int ActiveTauntKeepBonus = 30;
+
         public Creature CheckForTauntingTargets(List<TargetDistance> targetDistances)
         {
             if (targetDistances.Count <= 1)
@@ -301,7 +303,7 @@ namespace ACE.Server.WorldObjects
                 else
                 {
                     var defenseSkill = GetCreatureSkill(Skill.AssessCreature);
-                    var avoidChance = 1.0f - SkillCheck.GetSkillChance(skill.Current, defenseSkill.Current);
+                    var avoidChance = 1.0f - SkillCheck.GetSkillChance((int)skill.Current + ActiveTauntKeepBonus, (int)defenseSkill.Current);
 
                     if (avoidChance > ThreadSafeRandom.Next(0.0f, 1.0f))
                     {
@@ -343,7 +345,7 @@ namespace ACE.Server.WorldObjects
                     if (ThreadSafeRandom.Next(0.0f, 1.0f) > activationChance)
                         continue;
 
-                    if (target.attacksReceivedPerSecond >= skill.Current / 50.0f)
+                    if (target.attacksReceivedPerSecond >= Math.Ceiling(skill.Current / 50.0f))
                     {
                         target.Session.Network.EnqueueSend(new GameMessageSystemChat($"You're too busy with your current targets to attempt to taunt any others!", ChatMessageType.CombatSelf));
                         continue;

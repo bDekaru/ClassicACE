@@ -119,6 +119,15 @@ namespace ACE.Server.Entity
             return WeenieError.None;
         }
 
+        public static uint GetAppraisalDifficulty(int trueValue) =>
+            25 + (uint)(0.65 * Math.Sqrt(Math.Min(Math.Max(trueValue, 0), 250000)));
+
+        public static (uint Tier1, uint Tier2, uint Tier3) GetBuyHaggleDifficulties(uint unitCost)
+        {
+            var diff1 = 40 + (uint)(0.60 * Math.Sqrt(Math.Min(unitCost, 250000)));
+            return (diff1, diff1 + 45, diff1 + 90);
+        }
+
         public static void PerformAppraisal(Player player, WorldObject target, bool fromVendorSell = false)
         {
             if (target is Container container)
@@ -151,7 +160,7 @@ namespace ACE.Server.Entity
                     var currValue = item.Value ?? 0;
                     var trueValue = item.OriginalValue ?? currValue;
 
-                    var diff = 25 + (uint)Math.Sqrt(Math.Min(trueValue, 250000));
+                    var diff = GetAppraisalDifficulty(trueValue);
                     var chance = SkillCheck.GetSkillChance(appraisalSkill.Current, diff);
 
                     if (chance > ThreadSafeRandom.Next(0.0f, 1.0f))
@@ -219,7 +228,7 @@ namespace ACE.Server.Entity
                 var currValue = target.Value ?? 0;
                 var trueValue = target.OriginalValue ?? currValue;
 
-                var diff = 25 + (uint)Math.Sqrt(Math.Min(trueValue, 250000));
+                var diff = GetAppraisalDifficulty(trueValue);
                 var chance = SkillCheck.GetSkillChance(appraisalSkill.Current, diff);
 
                 if (chance > ThreadSafeRandom.Next(0.0f, 1.0f))

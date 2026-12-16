@@ -1419,7 +1419,12 @@ namespace ACE.Server.WorldObjects
 
             var activationChance = 0.25f;
             if (sourceAsPlayer != null)
-                activationChance += sourceAsPlayer.ScaleWithPowerAccuracyBar(0.25f);
+            {
+                if (combatType == CombatType.Magic)
+                    activationChance = 0.35f;
+                else
+                    activationChance += sourceAsPlayer.ScaleWithPowerAccuracyBar(0.25f);
+            }
 
             if (activationChance < ThreadSafeRandom.Next(0.0f, 1.0f))
                 return;
@@ -1480,13 +1485,10 @@ namespace ACE.Server.WorldObjects
             }
 
             var spellLevels = SpellLevelProgression.GetSpellLevels(spellId);
-            int maxUsableSpellLevel = Math.Min(spellLevels.Count, 5);
-
             if (spellLevels.Count == 0)
                 return;
 
-            int minSpellLevel = Math.Min(Math.Max(0, (int)Math.Floor(((float)skill.Current - 150) / 50.0)), maxUsableSpellLevel);
-            int maxSpellLevel = Math.Max(0, Math.Min((int)Math.Floor(((float)skill.Current - 50) / 50.0), maxUsableSpellLevel));
+            var (minSpellLevel, maxSpellLevel) = GetAssessDebuffSpellLevelRange(skill.Current, combatType, spellLevels.Count);
 
             int spellLevel = ThreadSafeRandom.Next(minSpellLevel, maxSpellLevel);
             var spell = new Spell(spellLevels[spellLevel]);
@@ -1512,6 +1514,26 @@ namespace ACE.Server.WorldObjects
                 sourceAsPlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your assess knowledge allows you to expose {spellTypePrefix} {spellType} vulnerability on {target.Name}!", ChatMessageType.Magic));
             if (targetAsPlayer != null)
                 targetAsPlayer.Session.Network.EnqueueSend(new GameMessageSystemChat($"{Name}'s assess knowledge exposes {spellTypePrefix} {spellType} vulnerability on you!", ChatMessageType.Magic));
+        }
+
+        public static (int MinLevel, int MaxLevel) GetAssessDebuffSpellLevelRange(uint assessSkill, CombatType combatType, int spellLevelCount)
+        {
+            if (spellLevelCount <= 0)
+                return (0, 0);
+
+            if (combatType == CombatType.Magic)
+            {
+                // Magic checks use a steeper 0.07 sigmoid than physical 0.03, so Magic Yield II (-15) matches Vulnerability VI (-35).
+                var maxMagicIndex = Math.Min(spellLevelCount - 1, 1);
+                var minMagic = Math.Clamp((int)Math.Floor((assessSkill - 150.0) / 100.0), 0, maxMagicIndex);
+                var maxMagic = Math.Clamp((int)Math.Floor((assessSkill - 50.0) / 100.0), 0, maxMagicIndex);
+                return (minMagic, maxMagic);
+            }
+
+            var maxIndex = Math.Min(spellLevelCount - 1, 5);
+            var minLevel = Math.Clamp((int)Math.Floor((assessSkill - 110.0) / 40.0), 0, maxIndex);
+            var maxLevel = Math.Clamp((int)Math.Floor((assessSkill - 30.0) / 40.0), 0, maxIndex);
+            return (minLevel, maxLevel);
         }
 
         /// <summary>

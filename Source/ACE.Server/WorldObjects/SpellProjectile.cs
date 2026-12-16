@@ -1045,6 +1045,9 @@ namespace ACE.Server.WorldObjects
                     //targetPlayer.Fellowship.OnVitalUpdate(targetPlayer);
             }
 
+            if (targetPlayer != null && ProjectileSource != targetPlayer && damage > 0 && targetPlayer.IsSneaking)
+                targetPlayer.EndSneaking();
+
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && targetPlayer != null && targetPlayer.CombatMode != CombatMode.NonCombat && blocked && !isPerfectBlock)
                 targetPlayer.ConsumeCombatStamina(SkillFormula.GetShieldBlockStaminaCost(targetPlayer.GetEquippedShield()?.ArmorCategory));
 

@@ -203,7 +203,7 @@ namespace ACE.Server.WorldObjects
             // verify player has enough pack slots / burden to receive these pyreals
             var itemsToReceive = new ItemsToReceive(this);
 
-            itemsToReceive.Add((uint)ACE.Entity.Enum.WeenieClassName.W_COINSTACK_CLASS, payoutCoinAmount);
+            itemsToReceive.Add((uint)ACE.Entity.Enum.WeenieClassName.W_COINSTACK_CLASS, payoutCoinAmountAfterHaggling);
 
             if (itemsToReceive.PlayerExceedsLimits)
             {
@@ -217,9 +217,9 @@ namespace ACE.Server.WorldObjects
                 return;
             }
 
-            var payoutCoinStacks = CreatePayoutCoinStacks(payoutCoinAmount);
+            var payoutCoinStacks = CreatePayoutCoinStacks(payoutCoinAmountAfterHaggling);
 
-            vendor.AddMoneyOutflow(payoutCoinAmount);
+            vendor.AddMoneyOutflow(payoutCoinAmountAfterHaggling);
 
             // remove sell items from player inventory
             foreach (var item in sellList.Values)
@@ -247,7 +247,7 @@ namespace ACE.Server.WorldObjects
             // UpdateCoinValue removed -- already handled in TryCreateInInventoryWithNetworking
 
             Session.Network.EnqueueSend(new GameMessageSound(Guid, Sound.PickUpItem));
-            if(payoutCoinAmount != payoutCoinAmountAfterHaggling)
+            if (payoutCoinAmountAfterHaggling > payoutCoinAmount)
                 Session.Network.EnqueueSend(new GameMessageSystemChat($"Your appraisal skill allows you to haggle for an extra {payoutCoinAmountAfterHaggling - payoutCoinAmount:N0} Pyreals!", ChatMessageType.Broadcast));
 
             SendUseDoneEvent();

@@ -551,6 +551,8 @@ namespace ACE.Server.WorldObjects
 
             // update health
             var damageTaken = (uint)-UpdateVitalDelta(Health, (int)-amount);
+            if (amount > 0 && IsSneaking)
+                EndSneaking();
 
             // update stamina
             //UpdateVitalDelta(Stamina, -1);
@@ -666,6 +668,8 @@ namespace ACE.Server.WorldObjects
             // update health
             var damageTaken = (uint)-UpdateVitalDelta(Health, (int)-amount);
             DamageHistory.Add(source, damageType, damageTaken);
+            if (source != this && _amount > 0 && IsSneaking)
+                EndSneaking();
 
             // update stamina
             if (CombatMode != CombatMode.NonCombat)

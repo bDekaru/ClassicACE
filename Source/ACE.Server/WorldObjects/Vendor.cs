@@ -764,10 +764,8 @@ namespace ACE.Server.WorldObjects
                     {
                         if (item.ItemType != ItemType.PromissoryNote)
                         {
-                            var unitCost = cost / item.StackSize ?? 1;
-                            var diff1 = 50 + (uint)Math.Sqrt(Math.Min(unitCost, 250000));
-                            var diff2 = diff1 + 50;
-                            var diff3 = diff2 + 50;
+                            var unitCost = cost / (uint)(item.StackSize ?? 1);
+                            var (diff1, diff2, diff3) = MagnifyingGlass.GetBuyHaggleDifficulties(unitCost);
                             var chance1 = SkillCheck.GetSkillChance(appraisalSkill.Current, diff1);
                             var chance2 = SkillCheck.GetSkillChance(appraisalSkill.Current, diff2);
                             var chance3 = SkillCheck.GetSkillChance(appraisalSkill.Current, diff3);

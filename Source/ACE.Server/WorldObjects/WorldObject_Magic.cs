@@ -799,6 +799,9 @@ namespace ACE.Server.WorldObjects
                     break;
             }
 
+            if (tryBoost < 0 && targetCreature is Player sneakingBoostTarget && this != sneakingBoostTarget && sneakingBoostTarget.IsSneaking)
+                sneakingBoostTarget.EndSneaking();
+
             Creature.CustomDM_OnVitalRestored(this, targetCreature, spell.VitalDamageType == DamageType.Health, boost);
 
             if (player != null)
@@ -1214,6 +1217,9 @@ namespace ACE.Server.WorldObjects
 
                     break;
             }
+
+            if (isDrain && srcVitalChange > 0 && transferSource is Player sneakingDrainTarget && this != sneakingDrainTarget && sneakingDrainTarget.IsSneaking)
+                sneakingDrainTarget.EndSneaking();
 
             // Apply the scaled change in vitals to the caster
             switch (spell.Destination)

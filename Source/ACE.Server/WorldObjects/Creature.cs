@@ -541,6 +541,7 @@ namespace ACE.Server.WorldObjects
             hiddenChest.Generator = this;
             hiddenChest.Tier = tier;
             hiddenChest.ResistAwareness = GetAwarenessDifficultyForLevel(Level ?? 1);
+            hiddenChest.ResistLockpick = hiddenChest.ResistAwareness;
 
             if (ThreadSafeRandom.Next(0.0f, 1.0f) < 0.5f)
                 hiddenChest.IsLocked = true;
