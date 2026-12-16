@@ -164,7 +164,7 @@ namespace ACE.Server.Factories.Tables.Wcids
                 {
                     ( WeenieClassName.healthdraught,      1.0f ),
                     ( WeenieClassName.manadraught,        1.0f ),
-                    ( WeenieClassName.staminapotion,      1.0f ),
+                    ( WeenieClassName.staminadraught,     1.0f ),
                     ( WeenieClassName.healthpotion,       2.0f ),
                     ( WeenieClassName.manapotion,         2.0f ),
                     ( WeenieClassName.staminapotion,      2.0f ),

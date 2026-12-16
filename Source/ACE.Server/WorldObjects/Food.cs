@@ -134,13 +134,19 @@ namespace ACE.Server.WorldObjects
         	}
         }
 
-        public float GetCookingMod(Player player, int? difficultyOverride = null)
+        public const float FoodCookingSlope = 0.003f;
+        public const float CustomDMInstantPotionCookingSlope = 0.0015f;
+
+        public float GetCookingMod(Player player, int? difficultyOverride = null, bool isInstantPotion = false)
         {
             var skillMod = 1.0f;
             var playerSkill = player.GetCreatureSkill(Skill.Cooking);
             if (playerSkill.AdvancementClass >= SkillAdvancementClass.Trained)
             {
-                skillMod = Math.Max(1f + ((playerSkill.Current - 50) * 0.003f), 1.0f);
+                var slope = isInstantPotion && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM
+                    ? CustomDMInstantPotionCookingSlope
+                    : FoodCookingSlope;
+                skillMod = Math.Max(1f + ((playerSkill.Current - 50) * slope), 1.0f);
                 var difficulty = difficultyOverride ?? BoostValue;
                 Proficiency.OnSuccessUse(player, playerSkill, difficulty);
             }
@@ -240,7 +246,7 @@ namespace ACE.Server.WorldObjects
 
             if (boostValue > 0)
             {
-                var cookingMod = GetCookingMod(player);
+                var cookingMod = GetCookingMod(player, isInstantPotion: true);
                 boostValue = (int)(boostValue * cookingMod);
             }
 
