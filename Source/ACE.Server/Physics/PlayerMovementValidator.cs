@@ -119,6 +119,8 @@ namespace ACE.Server.Physics
         public const double AirFallHoverSampleInterval = 0.30;
         public const double AirHoverSampleInterval = 0.45;
         public const float AirMinDescentPerInterval = 0.15f;
+        // Honest air samples report no ground contact; a cheat that floats the character keeps claiming it.
+        public const double ContactClaimGraceSeconds = 0.20;
 
         public const float JumpVelocityClampTolerance = 0.05f;
         public const float JumpVelocityForceSyncThreshold = 0.15f;
@@ -152,6 +154,7 @@ namespace ACE.Server.Physics
         private float lastLandingDrop;
         private double lastAirCheckTime;
         private float lastAirZ;
+        private double contactClaimSince;
 
         private float trackedPeakRunRate;
         private double runRateDropTime;
@@ -350,6 +353,7 @@ namespace ACE.Server.Physics
         {
             Air = AirState.Grounded;
             JumpVz = 0.0f;
+            contactClaimSince = 0.0;
         }
 
         public void ClearQueue()
@@ -1236,9 +1240,12 @@ namespace ACE.Server.Physics
             SupportKind supportKind,
             out string failureReason,
             Physics.Common.Position oldPhys = null,
-            Physics.Common.Position newPhys = null)
+            Physics.Common.Position newPhys = null,
+            bool clientContact = false)
         {
             failureReason = null;
+            if (supportKind != SupportKind.None || !clientContact)
+                contactClaimSince = 0.0;
             oldPhys ??= LastValidPosition.PhysPosition();
             newPhys ??= newPosition.PhysPosition();
             var offset = oldPhys.GetOffset(newPhys);
@@ -1274,6 +1281,14 @@ namespace ACE.Server.Physics
 
             if (supportKind == SupportKind.SteepSlope)
                 return true;
+
+            if (contactClaimSince == 0.0)
+                contactClaimSince = now;
+            else if (now - contactClaimSince > ContactClaimGraceSeconds)
+            {
+                failureReason = $"ground contact claimed for {now - contactClaimSince:F2}s with no support at z={newZ:F2} (air={Air})";
+                return false;
+            }
 
             var apexTime = JumpVz / (-PhysicsGlobals.Gravity);
             var airElapsed = now - AirStartTime;
@@ -1352,7 +1367,7 @@ namespace ACE.Server.Physics
             if (player.Teleporting)
                 return true;
 
-            if (!CheckVerticalAndSupport(player, newPosition, now, supportKind, out reason, oldPhys, newPhys))
+            if (!CheckVerticalAndSupport(player, newPosition, now, supportKind, out reason, oldPhys, newPhys, clientContact))
             {
                 Rollback(player, useGroundPosition: true, reason, now);
                 return false;
@@ -1380,7 +1395,7 @@ namespace ACE.Server.Physics
                     landed = cell != null && DetermineSupport(player.PhysicsObj, cell, newPosition.PhysPosition(), null) == SupportKind.Walkable;
                 }
 
-                if (!CheckVerticalAndSupport(player, newPosition, now, landed ? SupportKind.Walkable : SupportKind.None, out var reason))
+                if (!CheckVerticalAndSupport(player, newPosition, now, landed ? SupportKind.Walkable : SupportKind.None, out var reason, clientContact: clientContact))
                 {
                     Rollback(player, useGroundPosition: true, reason, now);
                     return false;

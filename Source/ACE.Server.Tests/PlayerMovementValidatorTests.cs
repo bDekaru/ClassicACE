@@ -802,6 +802,27 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
+        public void CheckVerticalAndSupport_RejectsGroundContactClaimedInOpenAir()
+        {
+            var player = CreateStubPlayerWithRunSkill(300, stamina: 100);
+            var groundPos = new Position(0x019E0131, 30.3f, -41.0f, 0.10f, 0f, 0f, 0f, 1f);
+            player.MovementValidator.OnServerPositionSet(player, groundPos, 100.0);
+
+            var airPos = new Position(0x019E0131, 30.3f, -41.0f, 0.30f, 0f, 0f, 0f, 1f);
+            Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 100.1, SupportKind.None, out _, clientContact: true));
+            Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 100.2, SupportKind.None, out _, clientContact: true));
+            Assert.IsFalse(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 100.4, SupportKind.None, out var reason, clientContact: true));
+            StringAssert.Contains(reason, "ground contact claimed");
+
+            // an honest fall reports no contact, and a sample without the claim restarts the timer
+            player.MovementValidator.OnServerPositionSet(player, groundPos, 110.0);
+            Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 110.05, SupportKind.None, out _, clientContact: true));
+            Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 110.15, SupportKind.None, out _, clientContact: false));
+            Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 110.2, SupportKind.None, out _, clientContact: true));
+            Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 110.3, SupportKind.None, out _, clientContact: true));
+        }
+
+        [TestMethod]
         public void CommitAcceptedMove_PreservesActiveJumpDuringInitialTakeoffMoveToState()
         {
             var player = CreateStubPlayerWithRunSkill(470, stamina: 500);
