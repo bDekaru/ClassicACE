@@ -820,6 +820,11 @@ namespace ACE.Server.Tests
             Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 110.15, SupportKind.None, out _, clientContact: false));
             Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 110.2, SupportKind.None, out _, clientContact: true));
             Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 110.3, SupportKind.None, out _, clientContact: true));
+
+            // a sample that claims no contact must not start the timer: the first claim (a stale one at a jump's landing) gets the full grace
+            player.MovementValidator.OnServerPositionSet(player, groundPos, 120.0);
+            Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 120.05, SupportKind.None, out _, clientContact: false));
+            Assert.IsTrue(player.MovementValidator.CheckVerticalAndSupport(player, airPos, 120.3, SupportKind.None, out _, clientContact: true));
         }
 
         [TestMethod]

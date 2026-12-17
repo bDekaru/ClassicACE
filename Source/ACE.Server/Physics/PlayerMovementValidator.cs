@@ -121,6 +121,13 @@ namespace ACE.Server.Physics
         public const float AirMinDescentPerInterval = 0.15f;
         // Honest air samples report no ground contact; a cheat that floats the character keeps claiming it.
         public const double ContactClaimGraceSeconds = 0.20;
+        public const float ContactClaimGroundDepth = 3.0f;
+
+        // A grounded move longer than this is probed along its path for open air, which one long sample could otherwise cross without a jump.
+        public const float PathGapMinMoveMeters = 1.5f;
+        public const float PathGapProbeSpacing = 0.75f;
+        public const float PathGapProbeDepth = 1.5f;
+        public const float PathGapMaxMeters = 1.5f;
 
         public const float JumpVelocityClampTolerance = 0.05f;
         public const float JumpVelocityForceSyncThreshold = 0.15f;
@@ -1175,7 +1182,7 @@ namespace ACE.Server.Physics
             return trans;
         }
 
-        public static SupportKind DetermineSupport(PhysicsObj physObj, ObjCell cell, Physics.Common.Position pos, Transition moveTransition)
+        public static SupportKind DetermineSupport(PhysicsObj physObj, ObjCell cell, Physics.Common.Position pos, Transition moveTransition, float? probeDepth = null)
         {
             if (moveTransition != null &&
                 moveTransition.CollisionInfo.ContactPlaneValid &&
@@ -1190,7 +1197,7 @@ namespace ACE.Server.Physics
             if (physObj == null || cell == null)
                 return SupportKind.None;
 
-            var probeDrop = Math.Min(SupportProbeDepth, Math.Max(0.25f, physObj.GetStepDownHeight() * 0.5f));
+            var probeDrop = probeDepth ?? Math.Min(SupportProbeDepth, Math.Max(0.25f, physObj.GetStepDownHeight() * 0.5f));
             var downPos = new Physics.Common.Position(pos);
             downPos.Frame.Origin.Z -= probeDrop;
 
@@ -1233,6 +1240,71 @@ namespace ACE.Server.Physics
             return kind;
         }
 
+        /// <summary>
+        /// Probes a straight move between two supported points for open air in between.
+        /// Returns the longest unsupported stretch in meters; 0 when the move is short or the probe cannot follow the path.
+        /// </summary>
+        public static float MeasurePathGap(PhysicsObj physObj, ObjCell startCell, Physics.Common.Position startPos, Physics.Common.Position endPos, uint exemptDoorId)
+        {
+            var offset = startPos.GetOffset(endPos);
+            var horizDist = (float)offset.Length2D();
+            if (startCell == null || horizDist < PathGapMinMoveMeters)
+                return 0f;
+
+            var steps = (int)Math.Ceiling(horizDist / PathGapProbeSpacing);
+            var stepLength = horizDist / steps;
+            var stepXY = new Vector3(offset.X, offset.Y, 0f) / steps;
+
+            // The probe walks the ground: each step moves on along the last slope, then drops to the ground below, so terrain
+            // that curves between the two ends does not read as open air.
+            var slope = Math.Clamp(offset.Z / horizDist, -WalkableSlopeMaxTan, WalkableSlopeMaxTan);
+            var cell = startCell;
+            var pos = startPos;
+            var run = 0f;
+            var longest = 0f;
+            for (var i = 0; i < steps; i++)
+            {
+                var target = new Physics.Common.Position(pos);
+                target.Frame.Origin += stepXY + new Vector3(0f, 0f, slope * stepLength);
+
+                var moved = RunValidationTransition(physObj, cell, pos, target, exemptDoorId, true);
+                if (moved?.SpherePath.CurCell == null || pos.Distance(moved.SpherePath.CurPos) < stepLength * 0.5f)
+                {
+                    Transition.Release(moved);
+                    return 0f;
+                }
+
+                var reachedCell = moved.SpherePath.CurCell;
+                var reached = new Physics.Common.Position(moved.SpherePath.CurPos);
+                Transition.Release(moved);
+
+                var drop = new Physics.Common.Position(reached);
+                drop.Frame.Origin.Z -= PathGapProbeDepth;
+                var landed = RunValidationTransition(physObj, reachedCell, reached, drop, exemptDoorId, false);
+                if (landed == null)
+                    return 0f;
+
+                if (landed.CollisionInfo.ContactPlaneValid)
+                {
+                    var groundPos = new Physics.Common.Position(landed.SpherePath.CurPos);
+                    slope = Math.Clamp((groundPos.Frame.Origin.Z - pos.Frame.Origin.Z) / stepLength, -WalkableSlopeMaxTan, WalkableSlopeMaxTan);
+                    cell = landed.SpherePath.CurCell ?? reachedCell;
+                    pos = groundPos;
+                    run = 0f;
+                }
+                else
+                {
+                    cell = reachedCell;
+                    pos = reached;
+                    longest = Math.Max(longest, run += stepLength);
+                }
+
+                Transition.Release(landed);
+            }
+
+            return longest;
+        }
+
         public bool CheckVerticalAndSupport(
             Player player,
             ACE.Entity.Position newPosition,
@@ -1268,7 +1340,8 @@ namespace ACE.Server.Physics
             }
 
             // SteepSlope or open air
-            if (!IsAirborne)
+            var leavesGround = !IsAirborne;
+            if (leavesGround)
                 LeaveGround(AirState.Falling, now, oldZ + stepUpHeight + LedgeAirMargin, newZ);
 
             if (newZ > AirCeilingZ)
@@ -1282,12 +1355,25 @@ namespace ACE.Server.Physics
             if (supportKind == SupportKind.SteepSlope)
                 return true;
 
-            if (contactClaimSince == 0.0)
-                contactClaimSince = now;
-            else if (now - contactClaimSince > ContactClaimGraceSeconds)
+            // A claim of ground contact with no ground well below is a float whatever the sample timing; honest air samples claim none.
+            // A landing can report contact with a stale height from a few samples earlier, so only the sample that leaves the ground
+            // is judged at once (a blink claims contact in its first air sample); later air samples keep to the timers, and jumps to their own ceiling.
+            if (clientContact && leavesGround && !HasActiveJump && player.PhysicsObj != null && LScape.get_landcell(newPosition.Cell) is { } claimCell &&
+                DetermineSupport(player.PhysicsObj, claimCell, newPhys, null, ContactClaimGroundDepth) == SupportKind.None)
             {
-                failureReason = $"ground contact claimed for {now - contactClaimSince:F2}s with no support at z={newZ:F2} (air={Air})";
+                failureReason = $"ground contact claimed with no ground within {ContactClaimGroundDepth:F1}m below z={newZ:F2} (air={Air})";
                 return false;
+            }
+
+            if (clientContact)
+            {
+                if (contactClaimSince == 0.0)
+                    contactClaimSince = now;
+                else if (now - contactClaimSince > ContactClaimGraceSeconds)
+                {
+                    failureReason = $"ground contact claimed for {now - contactClaimSince:F2}s with no support at z={newZ:F2} (air={Air})";
+                    return false;
+                }
             }
 
             var apexTime = JumpVz / (-PhysicsGlobals.Gravity);
@@ -1366,6 +1452,16 @@ namespace ACE.Server.Physics
 
             if (player.Teleporting)
                 return true;
+
+            if (!IsAirborne && supportKind == SupportKind.Walkable && clientContact)
+            {
+                var gap = MeasurePathGap(player.PhysicsObj, LScape.get_landcell(LastValidPosition.Cell), oldPhys, newPhys, GetLegitimateOverlappingClosedDoorId(player));
+                if (gap > PathGapMaxMeters)
+                {
+                    Rollback(player, useGroundPosition: true, $"open air for {gap:F1}m along a grounded move to {newPosition.ToLOCString()}", now);
+                    return false;
+                }
+            }
 
             if (!CheckVerticalAndSupport(player, newPosition, now, supportKind, out reason, oldPhys, newPhys, clientContact))
             {
