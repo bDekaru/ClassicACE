@@ -8,7 +8,7 @@ namespace ACE.Server.Factories.Tables.Wcids
 {
     public static class SpearWcids
     {
-        private static ChanceTable<WeenieClassName> SpearWcids_Aluvian_T1;
+        private static ChanceTable<WeenieClassName> SpearWcids_Aluvian_T1 = new ChanceTable<WeenieClassName>();
 
         private static ChanceTable<WeenieClassName> SpearWcids_Aluvian = new ChanceTable<WeenieClassName>()
         {
@@ -29,7 +29,7 @@ namespace ACE.Server.Factories.Tables.Wcids
             ( WeenieClassName.swordstafffrost,    0.05f ),
         };
 
-        private static ChanceTable<WeenieClassName> SpearWcids_Gharundim_T1;
+        private static ChanceTable<WeenieClassName> SpearWcids_Gharundim_T1 = new ChanceTable<WeenieClassName>();
 
         private static ChanceTable<WeenieClassName> SpearWcids_Gharundim = new ChanceTable<WeenieClassName>()
         {

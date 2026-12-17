@@ -9,7 +9,7 @@ namespace ACE.Server.Factories.Tables.Wcids
 {
     public static class UnarmedWcids
     {
-        private static ChanceTable<WeenieClassName> UnarmedWcids_Aluvian_T1;
+        private static ChanceTable<WeenieClassName> UnarmedWcids_Aluvian_T1 = new ChanceTable<WeenieClassName>();
         private static ChanceTable<WeenieClassName> UnarmedWcids_Aluvian = new ChanceTable<WeenieClassName>()
         {
             ( WeenieClassName.cestus,         0.40f ),
@@ -19,7 +19,7 @@ namespace ACE.Server.Factories.Tables.Wcids
             ( WeenieClassName.cestusfrost,    0.15f ),
         };
 
-        private static ChanceTable<WeenieClassName> UnarmedWcids_Gharundim_T1;
+        private static ChanceTable<WeenieClassName> UnarmedWcids_Gharundim_T1 = new ChanceTable<WeenieClassName>();
         private static ChanceTable<WeenieClassName> UnarmedWcids_Gharundim = new ChanceTable<WeenieClassName>()
         {
             ( WeenieClassName.katar,         0.40f ),
@@ -29,7 +29,7 @@ namespace ACE.Server.Factories.Tables.Wcids
             ( WeenieClassName.katarfrost,    0.15f ),
         };
 
-        private static ChanceTable<WeenieClassName> UnarmedWcids_Sho_T1;
+        private static ChanceTable<WeenieClassName> UnarmedWcids_Sho_T1 = new ChanceTable<WeenieClassName>();
         private static ChanceTable<WeenieClassName> UnarmedWcids_Sho = new ChanceTable<WeenieClassName>()
         {
             ( WeenieClassName.nekode,         0.40f ),

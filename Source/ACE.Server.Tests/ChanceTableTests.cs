@@ -26,7 +26,7 @@ namespace ACE.Server.Tests
         // left empty outside CustomDM, which is the only ruleset that rolls them
         private static readonly string[] CustomDMTables = { "Robe_NumCantrips", "clothArmorCantrips", "spellSelectionGroup21", "AmmoWcids." };
 
-        // the pre-ToD weapon tables, which can't be loaded in EoR
+        // the pre-ToD weapon tables, whose T1 tables are left empty in EoR
         private static readonly string[] LegacyWeaponTypes = { "AxeWcids", "DaggerWcids", "MaceWcids", "SpearWcids", "StaffWcids", "SwordWcids", "UnarmedWcids" };
 
         /// <summary>
@@ -64,6 +64,9 @@ namespace ACE.Server.Tests
 
                 // the pre-ToD low level bows
                 if (ruleset == Ruleset.EoR && name.StartsWith("BowWcids") && name.EndsWith(".T1_Chances"))
+                    continue;
+
+                if (ruleset == Ruleset.EoR && LegacyWeaponTypes.Any(name.StartsWith) && name.Contains("_T1"))
                     continue;
 
                 var isChance = table.GetType().GetField("TableType", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(table).ToString() == "Chance";
@@ -111,9 +114,6 @@ namespace ACE.Server.Tests
             {
                 // GemCountChance is built from the world database
                 if (type.ContainsGenericParameters || type.Name == "GemCountChance")
-                    continue;
-
-                if (ruleset == Ruleset.EoR && LegacyWeaponTypes.Any(type.Name.StartsWith))
                     continue;
 
                 var fields = type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
