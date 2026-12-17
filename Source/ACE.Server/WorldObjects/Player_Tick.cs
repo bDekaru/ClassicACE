@@ -579,7 +579,7 @@ namespace ACE.Server.WorldObjects
                             PhysicsObj.set_request_pos(newPosition.Pos, newPosition.Rotation, curCell, Location.LandblockId.Raw);
 
                             if (!enforcing)
-                                MovementValidator.RecordPreSnapSimulatedPosition(PhysicsObj);
+                                MovementValidator.RunWalk?.RecordPreSnapSimulatedPosition(PhysicsObj);
 
                             if (enforcing)
                             {
@@ -621,7 +621,7 @@ namespace ACE.Server.WorldObjects
                                 else
                                 {
                                     MovementValidator.RecordUnenforcedMove(this, newPosition, currentTime);
-                                    MovementValidator.ProcessAcceptedSampleForRunWalkInference(this, curCell, newPosition, currentTime, clientContact, clientContact ? SupportKind.Walkable : SupportKind.None, isAutonomousPosition);
+                                    MovementValidator.RunWalk?.ProcessAcceptedSample(this, curCell, newPosition, currentTime, clientContact, clientContact ? SupportKind.Walkable : SupportKind.None, isAutonomousPosition);
                                 }
                             }
 
@@ -642,7 +642,7 @@ namespace ACE.Server.WorldObjects
                             return false;
 
                         if (!Teleporting && !forceUpdate)
-                            MovementValidator.ProcessStationarySampleForRunWalkInference(this, newPosition, currentTime, clientContact, isAutonomousPosition);
+                            MovementValidator.RunWalk?.ProcessStationarySample(this, newPosition, currentTime, clientContact, isAutonomousPosition);
                     }
                 }
 

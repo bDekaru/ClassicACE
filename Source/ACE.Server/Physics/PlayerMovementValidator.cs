@@ -1,12 +1,12 @@
 using System;
-using System.Collections.Concurrent;
+using System.Linq;
 using System.Numerics;
+using System.Threading;
 
 using Microsoft.Extensions.Logging;
 
 using ACE.Common;
 using ACE.Common.Logging;
-using ACE.DatLoader;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
 using ACE.Server.Managers;
@@ -24,6 +24,25 @@ namespace ACE.Server.Physics
         None,
         SteepSlope,
         Walkable
+    }
+
+    public enum AirState
+    {
+        Grounded,
+        Falling,
+        Jumping
+    }
+
+    /// <summary>
+    /// The extra sweeps TryAcceptMove falls back on, counted when one of them is what let a move through.
+    /// </summary>
+    public enum SweepRescue
+    {
+        CornerSlide,
+        LedgeDrop,
+        NoStepUp,
+        FromLastValid,
+        FromLastValidNoStepUp
     }
 
     public readonly struct MovementStamps
@@ -63,6 +82,7 @@ namespace ACE.Server.Physics
         private static readonly ILogger log = LogManager.GetLogger(System.Reflection.MethodBase.GetCurrentMethod().DeclaringType);
 
         public const int MaxQueuedSamples = 8;
+        public const int MaxSamplesPerTick = 3;
 
         public const double RunRateGraceSeconds = 2.0;
         public const double ChargeGraceSeconds = 0.5;
@@ -72,7 +92,7 @@ namespace ACE.Server.Physics
 
         public const double MaxJitterCreditSeconds = 3.2;
         public const double IdleCreditCapSeconds = 0.55;
-        public const double MaxAllowedTimeDebtSeconds = 0.50;
+        public const double MaxAllowedTimeDebtSeconds = 0.80;
         public const double RetransmissionBurstMaxGapSeconds = 0.25;
         public const double ReadyDecelGraceSeconds = 1.50;
         public const float MaxStationaryReadyDrift = 0.65f;
@@ -83,6 +103,7 @@ namespace ACE.Server.Physics
         public const double MaxAirborneStepSeconds = 8.0;
         public const float SingleStepStrideMargin = 0.65f;
         public const float MaxDownhillSlideSpeed = 35.0f;
+        public const double PostLandingSlideSeconds = 2.0;
 
         public const float TransitionAcceptEpsilon = 0.06f;
         public const float MinSlideProgress = 0.02f;
@@ -93,6 +114,9 @@ namespace ACE.Server.Physics
         public const float JumpApexMargin = 0.40f;
         public const float LedgeAirMargin = 0.35f;
         public const double AirHoverGraceSeconds = 1.25;
+        // Without a jump the fall starts at once, so a level float is flagged much sooner (about 1 m of drop by 0.45 s).
+        public const double AirFallHoverGraceSeconds = 0.20;
+        public const double AirFallHoverSampleInterval = 0.30;
         public const double AirHoverSampleInterval = 0.45;
         public const float AirMinDescentPerInterval = 0.15f;
 
@@ -101,18 +125,9 @@ namespace ACE.Server.Physics
 
         public const double LogCooldownSeconds = 4.0;
 
-        public const double MinRunWalkInferenceInterval = 0.25;
-        public const double MaxRunWalkInferenceInterval = 2.5;
-        public const float MinRunWalkSpeedSeparation = 0.45f;
-        public const float SinglePacketSpeedSeparation = 1.25f;
-        public const float MaxRunWalkTurnRadians = 2.60f;
-        public const float MinRunWalkDirectionCos = 0.85f;
-        public const float WalkObstacleMinProbeDistance = 0.55f;
-        public const float WalkObstacleProbeClearance = 0.20f;
-        public const float WalkObstacleProbeMinProgressRatio = 0.80f;
-
-        private static readonly ConcurrentDictionary<(uint TableId, uint Style, uint Motion, byte Kind), Vector2> MotionVelocityCache =
-            new ConcurrentDictionary<(uint TableId, uint Style, uint Motion, byte Kind), Vector2>();
+        private static readonly long[] sweepRescues = new long[Enum.GetValues<SweepRescue>().Length];
+        private static long sweepCount;
+        private static long sweepFailures;
 
         private readonly object queueLock = new object();
         private readonly PendingMoveSample[] pendingSamples = new PendingMoveSample[MaxQueuedSamples];
@@ -125,14 +140,16 @@ namespace ACE.Server.Physics
         public double TimeDebt { get; private set; }
         public double LastSampleTime { get; private set; }
 
-        public bool HasActiveJump { get; private set; }
-        public bool IsAirborne { get; private set; }
-        public double JumpStartTime { get; private set; }
+        public AirState Air { get; private set; }
+        public bool IsAirborne => Air != AirState.Grounded;
+        public bool HasActiveJump => Air == AirState.Jumping;
+        public double AirStartTime { get; private set; }
+        public float AirCeilingZ { get; private set; }
         public float JumpVz { get; private set; }
-        public float JumpMaxApexZ { get; private set; }
 
-        private double airborneStartTime;
-        private float airborneMaxZ;
+        // A landing on a steep slope turns the fall speed into a slide, so the fall height still counts for a moment.
+        private double lastLandingTime = double.NegativeInfinity;
+        private float lastLandingDrop;
         private double lastAirCheckTime;
         private float lastAirZ;
 
@@ -152,15 +169,10 @@ namespace ACE.Server.Physics
         private double lastSidestepTime;
         private bool pendingIdleTakeoff;
 
-        private bool hasRunWalkAnchor;
-        private ACE.Entity.Position runWalkAnchorPos;
-        private double runWalkAnchorTime;
-        private double runWalkAnchorPhysicsTime;
-        private Physics.Common.Position lastSimulatedPhysPos;
-        private double lastControlChangeTime;
-        private double lastRunRateChangeTime;
-        private float lastInferenceRunRate;
-        private int narrowGapToggleVotes;
+        private RunWalkInference runWalk;
+        /// <summary>Null on CustomDM, which does not infer run/walk.</summary>
+        public RunWalkInference RunWalk => ConfigManager.Config.Server.WorldRuleset == Ruleset.CustomDM ? null : runWalk ??= new RunWalkInference(this);
+
 
         public bool HasPendingSamples
         {
@@ -310,8 +322,7 @@ namespace ACE.Server.Physics
 
             TimeDebt = -IdleCreditCapSeconds;
             LastSampleTime = currentTime;
-            HasActiveJump = false;
-            IsAirborne = false;
+            Land();
             trackedPeakRunRate = 0.0f;
             runRateDropTime = 0.0;
             lastChargeTargetId = 0;
@@ -320,9 +331,25 @@ namespace ACE.Server.Physics
             lastSidestepTime = 0.0;
             pendingIdleTakeoff = false;
             wasEnforcing = PropertyManager.GetBool("enforce_player_movement").Item && !IsExempt(player);
-            ResetRunWalkInference();
+            RunWalk?.Reset();
 
             ClearQueue();
+        }
+
+        private void LeaveGround(AirState state, double now, float ceilingZ, float z, float takeoffVz = 0.0f)
+        {
+            Air = state;
+            AirStartTime = now;
+            AirCeilingZ = ceilingZ;
+            JumpVz = takeoffVz;
+            lastAirCheckTime = now;
+            lastAirZ = z;
+        }
+
+        private void Land()
+        {
+            Air = AirState.Grounded;
+            JumpVz = 0.0f;
         }
 
         public void ClearQueue()
@@ -389,20 +416,20 @@ namespace ACE.Server.Physics
             }
         }
 
-        public bool ProcessPendingSamples(Player player)
+        /// <summary>
+        /// Validates the oldest queued samples. The rest wait for the next tick, so a packet burst or flood cannot stall one.
+        /// </summary>
+        public bool ProcessPendingSamples(Player player, int maxSamples = MaxSamplesPerTick)
         {
             var landblockUpdate = false;
             var startLandblock = player.Location?.Landblock;
 
-            while (TryDequeueSample(out var sample))
+            for (var i = 0; i < maxSamples && TryDequeueSample(out var sample); i++)
             {
-                player.RequestedLocation = sample.Position;
                 player.RequestedLocationBroadcast = sample.Broadcast;
 
                 if (player.UpdatePlayerPosition(sample.Position, false, sample.ReceiveTime, sample.ClientContact, sample.IsAutonomousPosition))
                     landblockUpdate = true;
-
-                player.RequestedLocation = null;
 
                 if (player.Teleporting)
                 {
@@ -413,6 +440,20 @@ namespace ACE.Server.Physics
 
             // a rollback can also change landblock, and inside the landblock tick only this result relocates the player
             return landblockUpdate || player.Location?.Landblock != startLandblock;
+        }
+
+        public bool IsChargingOrSticky(double now)
+        {
+            return IsChargeActive(now) || IsStickyActive(now);
+        }
+
+        private bool IsChargeActive(double now) => lastChargeTime > 0.0 && now - lastChargeTime <= ChargeGraceSeconds;
+
+        private bool IsStickyActive(double now) => lastStickyTargetId != 0 && now - lastStickyTime <= StickyGraceSeconds;
+
+        public bool IsRunRateDropping(double now)
+        {
+            return runRateDropTime > 0.0 && now - runRateDropTime < RunRateGraceSeconds;
         }
 
         public float UpdateEffectiveRunRate(float currentRunRate, double now)
@@ -509,7 +550,7 @@ namespace ACE.Server.Physics
                 }
             }
 
-            if (lastChargeTime <= 0.0 || now - lastChargeTime > ChargeGraceSeconds)
+            if (!IsChargeActive(now))
                 return false;
 
             if (lastChargeTargetId == 0 || physObj == null || oldPhys == null || newPhys == null)
@@ -641,9 +682,9 @@ namespace ACE.Server.Physics
             UpdateEffectiveRunRate(player.GetRunRate(), now);
             var effectiveHorizDist = ApplyStickyMeleeAllowance(player, oldPhys, newPhys, horizDist, trackedPeakRunRate, dt, now);
 
-            var airborneOrDropping = HasActiveJump || IsAirborne || !clientContact || deltaZ < -0.5f;
+            var airborneOrDropping = IsAirborne || !clientContact || deltaZ < -0.5f;
             var isCharging = IsValidDirectionalCharge(player, oldPhys, newPhys, now);
-            var hasActiveSticky = lastStickyTargetId != 0 && now - lastStickyTime <= StickyGraceSeconds;
+            var hasActiveSticky = IsStickyActive(now);
             var isBackpedaling = IsGroundedBackpedalStep(player, oldPhys, newPhys, offset, horizDist, airborneOrDropping, isCharging, hasActiveSticky);
             var maxGroundSpeed = GetEffectiveMaxGroundSpeed(player, now, oldPhys, newPhys, isBackpedaling);
             var currentlyStationaryReady = IsPlayerStationaryReady(player) && !airborneOrDropping && !isCharging && !hasActiveSticky;
@@ -666,7 +707,13 @@ namespace ACE.Server.Physics
             var effectiveSpeed = maxGroundSpeed;
             if (deltaZ < -0.5f && airborneOrDropping)
             {
-                var gravitySlideSpeed = Math.Min(MaxDownhillSlideSpeed, 0.65f * MathF.Sqrt(2.0f * (-PhysicsGlobals.Gravity) * (-deltaZ)));
+                // A long fall or slide keeps the speed it has gained, so size it by the drop since takeoff, not just this step's.
+                var dropZ = -deltaZ;
+                if (IsAirborne)
+                    dropZ = Math.Max(dropZ, AirCeilingZ - newPosition.PositionZ);
+                else if (now - lastLandingTime <= PostLandingSlideSeconds)
+                    dropZ = Math.Max(dropZ, lastLandingDrop);
+                var gravitySlideSpeed = Math.Min(MaxDownhillSlideSpeed, 0.65f * MathF.Sqrt(2.0f * (-PhysicsGlobals.Gravity) * dropZ));
                 effectiveSpeed = Math.Max(maxGroundSpeed, gravitySlideSpeed);
             }
 
@@ -675,7 +722,7 @@ namespace ACE.Server.Physics
                 effectiveSpeed,
                 dt,
                 airborneOrDropping,
-                HasActiveJump ? JumpVz : 0.0f,
+                JumpVz,
                 deltaZ,
                 stationaryIdle,
                 TimeDebt,
@@ -806,7 +853,7 @@ namespace ACE.Server.Physics
                 physObj.UpdateTime = physObj.PhysicsTimer_CurrentTime;
             }
 
-            RecordPreSnapSimulatedPosition(physObj);
+            RunWalk?.RecordPreSnapSimulatedPosition(physObj);
 
             if (player.Teleporting)
                 return true;
@@ -815,12 +862,17 @@ namespace ACE.Server.Physics
 
             var exemptDoorId = GetLegitimateOverlappingClosedDoorId(player);
 
-            var allowPrimaryStepUp = !IsAirborne && !HasActiveJump;
+            var allowPrimaryStepUp = !IsAirborne;
+            Interlocked.Increment(ref sweepCount);
 
             // Primary sweep: from current 30 Hz server-simulated physics position (preserves 3D jump arcs over low obstacles).
             var swept = TrySweepWithCornerSlide(physObj, physObj.CurCell, physObj.Position, physObj.RequestPos, maxAllowedPathDist, exemptDoorId, allowPrimaryStepUp, out var finalTransition);
             if (!swept && allowPrimaryStepUp)
+            {
                 swept = TrySweepWithCornerSlide(physObj, physObj.CurCell, physObj.Position, physObj.RequestPos, maxAllowedPathDist, exemptDoorId, false, out finalTransition);
+                if (swept)
+                    CountRescue(SweepRescue.NoStepUp);
+            }
 
             // Grounded fallback sweep: from LastValidPosition, rescuing dead-reckoning drift from mouselook turn throttling or Shift-walk toggles.
             if (!swept && LastValidPosition != null)
@@ -830,13 +882,20 @@ namespace ACE.Server.Physics
                 if (lastValidCell != null && PhysicsObj.GetBlockDist(lastValidPhys, physObj.RequestPos) <= 1)
                 {
                     swept = TrySweepWithCornerSlide(physObj, lastValidCell, lastValidPhys, physObj.RequestPos, maxAllowedPathDist, exemptDoorId, true, out finalTransition);
-                    if (!swept)
+                    if (swept)
+                        CountRescue(SweepRescue.FromLastValid);
+                    else
+                    {
                         swept = TrySweepWithCornerSlide(physObj, lastValidCell, lastValidPhys, physObj.RequestPos, maxAllowedPathDist, exemptDoorId, false, out finalTransition);
+                        if (swept)
+                            CountRescue(SweepRescue.FromLastValidNoStepUp);
+                    }
                 }
             }
 
             if (!swept)
             {
+                Interlocked.Increment(ref sweepFailures);
                 Transition.Release(finalTransition);
                 failureReason = $"blocked 3D transition from {LastValidPosition?.ToLOCString()} (sim {physObj.Position}) to {newPosition.ToLOCString()}";
                 return false;
@@ -883,6 +942,17 @@ namespace ACE.Server.Physics
             return true;
         }
 
+        private static void CountRescue(SweepRescue rescue)
+        {
+            Interlocked.Increment(ref sweepRescues[(int)rescue]);
+        }
+
+        public static string GetSweepStatistics()
+        {
+            var rescues = string.Join(", ", Enum.GetValues<SweepRescue>().Select(r => $"{r} {Interlocked.Read(ref sweepRescues[(int)r])}"));
+            return $"{Interlocked.Read(ref sweepCount)} sweeps, {Interlocked.Read(ref sweepFailures)} rejected, rescued by: {rescues}";
+        }
+
         private bool TrySweepWithCornerSlide(
             PhysicsObj physObj,
             ObjCell startCell,
@@ -909,6 +979,7 @@ namespace ACE.Server.Physics
                     var lipCell = horizTrans.SpherePath.CurCell;
                     if (IsSweepDestinationReached(horizTrans, targetPos, true))
                     {
+                        CountRescue(SweepRescue.LedgeDrop);
                         acceptedTransition = horizTrans;
                         return true;
                     }
@@ -920,6 +991,7 @@ namespace ACE.Server.Physics
                         {
                             if (IsSweepDestinationReached(dropTrans, targetPos, true))
                             {
+                                CountRescue(SweepRescue.LedgeDrop);
                                 MergeCollideObjects(horizTrans, dropTrans);
                                 Transition.Release(horizTrans);
                                 acceptedTransition = dropTrans;
@@ -1014,6 +1086,7 @@ namespace ACE.Server.Physics
                 return false;
             }
 
+            CountRescue(SweepRescue.CornerSlide);
             MergeCollideObjects(seg1, seg2);
             Transition.Release(seg1);
             acceptedTransition = seg2;
@@ -1041,7 +1114,9 @@ namespace ACE.Server.Physics
 
             // Omit pre-seeded ContactPlane/SlidingNormal so stale single-tick planes or creature slide normals cannot distort a chord sweep.
             var objectInfo = physObj.get_object_info(trans, true);
-            var state = (objectInfo.State & ~ObjectInfoState.EdgeSlide) | ObjectInfoState.IgnoreCreatures;
+            var state = objectInfo.State & ~ObjectInfoState.EdgeSlide;
+            if (PropertyManager.GetBool("movement_validation_ignores_creatures").Item)
+                state |= ObjectInfoState.IgnoreCreatures;
             if (allowStepUp)
                 state |= ObjectInfoState.Contact | ObjectInfoState.OnWalkable;
 
@@ -1176,7 +1251,7 @@ namespace ACE.Server.Physics
             if (supportKind == SupportKind.Walkable)
             {
                 var maxWalkClimb = WalkableSlopeMaxTan * horizDist + stepUpHeight + JumpApexMargin;
-                if (deltaZ > maxWalkClimb && (!HasActiveJump || newZ > JumpMaxApexZ))
+                if (deltaZ > maxWalkClimb && (!HasActiveJump || newZ > AirCeilingZ))
                 {
                     failureReason = $"vertical climb {deltaZ:F2}m onto walkable exceeds max {maxWalkClimb:F2}m without jump apex (z={newZ:F2})";
                     return false;
@@ -1185,52 +1260,28 @@ namespace ACE.Server.Physics
                 return true;
             }
 
-            if (supportKind == SupportKind.SteepSlope)
+            // SteepSlope or open air
+            if (!IsAirborne)
+                LeaveGround(AirState.Falling, now, oldZ + stepUpHeight + LedgeAirMargin, newZ);
+
+            if (newZ > AirCeilingZ)
             {
-                if (!IsAirborne && !HasActiveJump)
-                {
-                    IsAirborne = true;
-                    airborneStartTime = now;
-                    airborneMaxZ = oldZ + stepUpHeight + LedgeAirMargin;
-                    lastAirCheckTime = now;
-                    lastAirZ = newZ;
-                }
-
-                var slopeCeilingZ = HasActiveJump ? JumpMaxApexZ : airborneMaxZ;
-                if (newZ > slopeCeilingZ)
-                {
-                    failureReason = $"unwalkable slope climb z {newZ:F2} > ceiling {slopeCeilingZ:F2}";
-                    return false;
-                }
-
-                return true;
-            }
-
-            // SupportKind.None (open air)
-            if (!IsAirborne && !HasActiveJump)
-            {
-                IsAirborne = true;
-                airborneStartTime = now;
-                airborneMaxZ = oldZ + stepUpHeight + LedgeAirMargin;
-                lastAirCheckTime = now;
-                lastAirZ = newZ;
-            }
-
-            var allowedCeilingZ = HasActiveJump ? JumpMaxApexZ : airborneMaxZ;
-            if (newZ > allowedCeilingZ)
-            {
-                failureReason = $"airborne z {newZ:F2} > ceiling {allowedCeilingZ:F2}";
+                failureReason = supportKind == SupportKind.SteepSlope
+                    ? $"unwalkable slope climb z {newZ:F2} > ceiling {AirCeilingZ:F2}"
+                    : $"airborne z {newZ:F2} > ceiling {AirCeilingZ:F2}";
                 return false;
             }
 
-            var airStart = HasActiveJump ? JumpStartTime : airborneStartTime;
-            var apexTime = HasActiveJump ? (JumpVz / (-PhysicsGlobals.Gravity)) : 0.0;
-            var airElapsed = now - airStart;
+            if (supportKind == SupportKind.SteepSlope)
+                return true;
 
-            if (airElapsed > apexTime + AirHoverGraceSeconds)
+            var apexTime = JumpVz / (-PhysicsGlobals.Gravity);
+            var airElapsed = now - AirStartTime;
+
+            if (airElapsed > apexTime + (HasActiveJump ? AirHoverGraceSeconds : AirFallHoverGraceSeconds))
             {
                 var checkDt = now - lastAirCheckTime;
-                if (checkDt >= AirHoverSampleInterval)
+                if (checkDt >= (HasActiveJump ? AirHoverSampleInterval : AirFallHoverSampleInterval))
                 {
                     if (newZ > lastAirZ - AirMinDescentPerInterval)
                     {
@@ -1263,27 +1314,26 @@ namespace ACE.Server.Physics
             var ascendingTakeoff = HasActiveJump &&
                                    !clientContact &&
                                    acceptedPosition.PositionZ >= prevZ - 0.05f &&
-                                   now - JumpStartTime < Math.Min(1.5, Math.Max(0.15, JumpVz / (-PhysicsGlobals.Gravity)));
+                                   now - AirStartTime < Math.Min(1.5, Math.Max(0.15, JumpVz / (-PhysicsGlobals.Gravity)));
             LastValidPosition = new ACE.Entity.Position(acceptedPosition);
             LastSampleTime = now;
             TimeDebt = nextTimeDebt;
 
             if (supportKind == SupportKind.Walkable && !ascendingTakeoff)
             {
-                HasActiveJump = false;
-                IsAirborne = false;
+                if (IsAirborne)
+                {
+                    lastLandingDrop = Math.Max(0.0f, AirCeilingZ - acceptedPosition.PositionZ);
+                    lastLandingTime = now;
+                }
+
+                Land();
                 LastValidGroundPosition = new ACE.Entity.Position(acceptedPosition);
                 player.SnapPos = LastValidGroundPosition;
                 player.LastGroundPos = LastValidGroundPosition;
             }
             else if (supportKind == SupportKind.SteepSlope && !IsAirborne)
-            {
-                IsAirborne = true;
-                airborneStartTime = now;
-                airborneMaxZ = acceptedPosition.PositionZ + (player.PhysicsObj?.GetStepUpHeight() ?? 0.6f) + LedgeAirMargin;
-                lastAirCheckTime = now;
-                lastAirZ = acceptedPosition.PositionZ;
-            }
+                LeaveGround(AirState.Falling, now, acceptedPosition.PositionZ + (player.PhysicsObj?.GetStepUpHeight() ?? 0.6f) + LedgeAirMargin, acceptedPosition.PositionZ);
         }
 
         /// <summary>
@@ -1309,7 +1359,7 @@ namespace ACE.Server.Physics
             }
 
             CommitAcceptedMove(player, newPosition, now, nextTimeDebt, supportKind, clientContact);
-            ProcessAcceptedSampleForRunWalkInference(player, curCell, newPosition, now, clientContact, supportKind, isAutonomousPosition);
+            RunWalk?.ProcessAcceptedSample(player, curCell, newPosition, now, clientContact, supportKind, isAutonomousPosition);
             return true;
         }
 
@@ -1322,9 +1372,9 @@ namespace ACE.Server.Physics
             // A jump that lands on the spot it left sends no moved sample to end it. The reported position is probed (the
             // simulated one may still be falling), and not before the apex, while the character may not have left the ground.
             var landed = false;
-            if (IsAirborne || HasActiveJump)
+            if (IsAirborne)
             {
-                if (clientContact && (!HasActiveJump || now - JumpStartTime > JumpVz / (-PhysicsGlobals.Gravity)))
+                if (clientContact && (!HasActiveJump || now - AirStartTime > JumpVz / (-PhysicsGlobals.Gravity)))
                 {
                     var cell = LScape.get_landcell(newPosition.Cell);
                     landed = cell != null && DetermineSupport(player.PhysicsObj, cell, newPosition.PhysPosition(), null) == SupportKind.Walkable;
@@ -1366,25 +1416,22 @@ namespace ACE.Server.Physics
 
             if (LastValidPosition != null && newPosition != null)
                 LastValidPosition.Rotation = newPosition.Rotation;
-            if (LastValidGroundPosition != null && newPosition != null && !IsAirborne && !HasActiveJump)
+            if (LastValidGroundPosition != null && newPosition != null && !IsAirborne)
                 LastValidGroundPosition.Rotation = newPosition.Rotation;
         }
 
         public bool ValidateAndClampJump(Player player, JumpPack jump, double now, out bool forceSyncClient)
         {
             forceSyncClient = false;
-            ResetRunWalkInference();
+            RunWalk?.Reset();
 
             var gravityMag = -PhysicsGlobals.Gravity;
             var startZ = LastValidPosition?.PositionZ ?? player.Location?.PositionZ ?? 0.0f;
+            var takeoffVz = Math.Max(0.0f, jump.Velocity.Z);
             var enforcing = PropertyManager.GetBool("enforce_player_movement").Item;
             if (!enforcing || IsExempt(player))
             {
-                HasActiveJump = true;
-                IsAirborne = true;
-                JumpStartTime = now;
-                JumpVz = Math.Max(0.0f, jump.Velocity.Z);
-                JumpMaxApexZ = startZ + (JumpVz * JumpVz) / (2.0f * gravityMag) + 2.0f;
+                // No air state here: nothing validates the landing, so it would stay Jumping and stop run/walk inference.
                 lastActiveLocomotionTime = now;
                 pendingIdleTakeoff = false;
                 return true;
@@ -1442,14 +1489,8 @@ namespace ACE.Server.Physics
                 jump.Velocity.Y *= scaleRatio;
             }
 
-            HasActiveJump = true;
-            IsAirborne = true;
-            JumpStartTime = now;
-            JumpVz = Math.Max(0.0f, jump.Velocity.Z);
-            startZ = LastValidPosition?.PositionZ ?? player.Location?.PositionZ ?? 0.0f;
-            JumpMaxApexZ = startZ + (JumpVz * JumpVz) / (2.0f * gravityMag) + physObj.GetStepUpHeight() + JumpApexMargin;
-            lastAirCheckTime = now;
-            lastAirZ = startZ;
+            takeoffVz = Math.Max(0.0f, jump.Velocity.Z);
+            LeaveGround(AirState.Jumping, now, startZ + takeoffVz * takeoffVz / (2.0f * gravityMag) + physObj.GetStepUpHeight() + JumpApexMargin, startZ, takeoffVz);
             lastActiveLocomotionTime = now;
             pendingIdleTakeoff = false;
 
@@ -1502,15 +1543,12 @@ namespace ACE.Server.Physics
             LastValidPosition = new ACE.Entity.Position(rollbackPos);
 
             if (useGroundPosition)
-            {
-                HasActiveJump = false;
-                IsAirborne = false;
-            }
+                Land();
 
             TimeDebt = 0.0;
             LastSampleTime = currentTime;
             pendingIdleTakeoff = false;
-            ResetRunWalkInference();
+            RunWalk?.Reset();
             ClearQueue();
 
             player.Sequences.GetNextSequence(SequenceType.ObjectForcePosition);
@@ -1610,8 +1648,7 @@ namespace ACE.Server.Physics
 
         public void OnMoveToState(double now, Player player = null, bool wasStationaryBefore = false, MoveToState moveToState = null)
         {
-            lastControlChangeTime = now;
-            ResetRunWalkInference();
+            RunWalk?.OnControlChanged(now);
 
             if (player == null)
                 return;
@@ -1637,25 +1674,6 @@ namespace ACE.Server.Physics
             }
         }
 
-        public void OnRunRateChanged(double now)
-        {
-            lastRunRateChangeTime = now;
-            narrowGapToggleVotes = 0;
-        }
-
-        public void ResetRunWalkInference()
-        {
-            hasRunWalkAnchor = false;
-            runWalkAnchorPos = null;
-            lastSimulatedPhysPos = null;
-            narrowGapToggleVotes = 0;
-        }
-
-        public void RecordPreSnapSimulatedPosition(PhysicsObj physObj)
-        {
-            lastSimulatedPhysPos = physObj?.Position != null ? new Physics.Common.Position(physObj.Position) : null;
-        }
-
         public void RecordUnenforcedMove(Player player, ACE.Entity.Position acceptedPosition, double now)
         {
             if (acceptedPosition == null)
@@ -1667,483 +1685,6 @@ namespace ACE.Server.Physics
             player.SnapPos = LastValidGroundPosition;
             LastSampleTime = now;
             TimeDebt = 0.0;
-        }
-
-        private void SeedRunWalkAnchor(ACE.Entity.Position position, double now, bool preserveVotes = false)
-        {
-            hasRunWalkAnchor = true;
-            runWalkAnchorPos = new ACE.Entity.Position(position);
-            runWalkAnchorTime = now;
-            runWalkAnchorPhysicsTime = PhysicsTimer.CurrentTime;
-            if (!preserveVotes)
-                narrowGapToggleVotes = 0;
-        }
-
-        public void ProcessStationarySampleForRunWalkInference(
-            Player player,
-            ACE.Entity.Position newPosition,
-            double now,
-            bool clientContact,
-            bool isAutonomousPosition)
-        {
-            if (ConfigManager.Config.Server.WorldRuleset == Ruleset.CustomDM)
-                return;
-
-            if (now < lastControlChangeTime)
-                return;
-
-            if (!IsCleanGroundedLocomotion(player, clientContact, SupportKind.Walkable, now))
-            {
-                ResetRunWalkInference();
-                return;
-            }
-
-            // A 0-distance MoveToState when starting movement from rest seeds the initial anchor; a 0-distance AutoPos means pinned against an obstacle.
-            if (!isAutonomousPosition || !hasRunWalkAnchor)
-                SeedRunWalkAnchor(newPosition, now);
-            else
-            {
-                runWalkAnchorTime = now;
-                runWalkAnchorPhysicsTime = PhysicsTimer.CurrentTime;
-                narrowGapToggleVotes = 0;
-            }
-        }
-
-        /// <summary>
-        /// Retail acclient omits 0xF61C MoveToState when Shift (ToggleRunWalk) or Caps Lock (ToggleRun_PlayerOption)
-        /// flips CurrentHoldKey while moving. Infers the toggle from accepted 0xF753 AutonomousPosition intervals
-        /// using stance-exact MotionTable 2D velocities and obstacle/turn guards.
-        /// </summary>
-        public bool ProcessAcceptedSampleForRunWalkInference(
-            Player player,
-            ObjCell requestCell,
-            ACE.Entity.Position newPosition,
-            double now,
-            bool clientContact,
-            SupportKind supportKind,
-            bool isAutonomousPosition)
-        {
-            // CustomDM clients send 0xF61C MoveToState directly when Shift or Caps Lock flips CurrentHoldKey.
-            if (ConfigManager.Config.Server.WorldRuleset == Ruleset.CustomDM)
-                return false;
-
-            var currentRunRate = player.GetRunRate();
-            if (lastInferenceRunRate > 0.0f && MathF.Abs(currentRunRate - lastInferenceRunRate) > 0.02f)
-            {
-                lastRunRateChangeTime = now;
-                narrowGapToggleVotes = 0;
-            }
-            lastInferenceRunRate = currentRunRate;
-
-            if (!IsCleanGroundedLocomotion(player, clientContact, supportKind, now))
-            {
-                ResetRunWalkInference();
-                return false;
-            }
-
-            if (now < lastControlChangeTime)
-                return false;
-
-            if (!isAutonomousPosition || !hasRunWalkAnchor || runWalkAnchorPos == null || PhysicsObj.GetBlockDist(runWalkAnchorPos.Cell, newPosition.Cell) > 1)
-            {
-                SeedRunWalkAnchor(newPosition, now);
-                return false;
-            }
-
-            var dt = now - runWalkAnchorTime;
-            if (dt < MinRunWalkInferenceInterval)
-                return false;
-
-            if (dt > MaxRunWalkInferenceInterval)
-            {
-                SeedRunWalkAnchor(newPosition, now);
-                return false;
-            }
-
-            var physObj = player.PhysicsObj;
-            var minterp = physObj.get_minterp();
-            var anchorPhys = runWalkAnchorPos.PhysPosition();
-            var newPhys = newPosition.PhysPosition();
-            var offset = anchorPhys.GetOffset(newPhys);
-            var horizDist = (float)offset.Length2D();
-
-            if (MathF.Abs(offset.Z) > horizDist * WalkableSlopeMaxTan + physObj.GetStepUpHeight() + 0.15f)
-            {
-                SeedRunWalkAnchor(newPosition, now);
-                return false;
-            }
-
-            var vWalk = ComputeExpectedLocalGroundVelocity(player.MotionTableId, minterp.RawState, currentRunRate, physObj.Scale, HoldKey.None);
-            var vRun = ComputeExpectedLocalGroundVelocity(player.MotionTableId, minterp.RawState, currentRunRate, physObj.Scale, HoldKey.Run);
-
-            var angle0 = GetHeadingAngleRadians(runWalkAnchorPos.Rotation);
-            var angle1 = GetHeadingAngleRadians(newPosition.Rotation);
-            var deltaYaw = MathF.IEEERemainder(angle1 - angle0, 2.0f * MathF.PI);
-            var absYaw = MathF.Abs(deltaYaw);
-            var chordFactor = absYaw > 0.02f ? MathF.Sin(0.5f * absYaw) / (0.5f * absYaw) : 1.0f;
-
-            var expWalkVel = vWalk * chordFactor;
-            var expRunVel = vRun * chordFactor;
-            var walkSpeed = expWalkVel.Length();
-            var runSpeed = expRunVel.Length();
-            var speedGap = runSpeed - walkSpeed;
-
-            if (walkSpeed < 0.1f || speedGap < MinRunWalkSpeedSeparation)
-            {
-                SeedRunWalkAnchor(newPosition, now);
-                return false;
-            }
-
-            var midAngle = angle0 + 0.5f * deltaYaw;
-            var midFwd = new Vector2(MathF.Sin(midAngle), MathF.Cos(midAngle));
-            var midRight = new Vector2(midFwd.Y, -midFwd.X);
-
-            var worldVel = new Vector2(offset.X, offset.Y) / (float)dt;
-            var obsLocalVel = new Vector2(Vector2.Dot(worldVel, midRight), Vector2.Dot(worldVel, midFwd));
-            var obsSpeed = obsLocalVel.Length();
-
-            var isRunning = player.CheckIsRunning();
-            var inRunRateGrace = (lastRunRateChangeTime > 0.0 && now - lastRunRateChangeTime < RunRateGraceSeconds) ||
-                                 (runRateDropTime > 0.0 && now - runRateDropTime < RunRateGraceSeconds);
-            var midpoint = 0.5f * (walkSpeed + runSpeed);
-            var hysteresis = Math.Max(0.18f, 0.12f * speedGap);
-            var wantToggle = false;
-
-            if (isRunning)
-            {
-                if (!inRunRateGrace && absYaw <= MaxRunWalkTurnRadians && obsSpeed >= 0.65f * walkSpeed && obsSpeed <= midpoint - hysteresis)
-                {
-                    var simElapsed = PhysicsTimer.CurrentTime - runWalkAnchorPhysicsTime;
-                    var simUnobstructed = true;
-                    if (lastSimulatedPhysPos != null && simElapsed >= 0.80 * dt)
-                    {
-                        var simOffset = anchorPhys.GetOffset(lastSimulatedPhysPos);
-                        var simHorizSpeed = (float)simOffset.Length2D() / (float)simElapsed;
-                        simUnobstructed = simHorizSpeed >= 0.78f * runSpeed;
-                    }
-
-                    var dirCos = Vector2.Dot(obsLocalVel, expWalkVel) / (obsSpeed * walkSpeed);
-                    if (simUnobstructed && dirCos >= MinRunWalkDirectionCos)
-                    {
-                        var expWorldVec = midRight * expWalkVel.X + midFwd * expWalkVel.Y;
-                        var expWorldDir = Vector2.Normalize(expWorldVec);
-                        if (!IsBlockedAheadInDirection(physObj, requestCell, newPhys, expWorldDir))
-                            wantToggle = true;
-                    }
-                }
-            }
-            else
-            {
-                if (obsSpeed >= midpoint + hysteresis && obsSpeed <= 1.35f * runSpeed && obsSpeed > PhysicsGlobals.EPSILON)
-                {
-                    var dirCos = Vector2.Dot(obsLocalVel, expRunVel) / (obsSpeed * runSpeed);
-                    if (dirCos >= MinRunWalkDirectionCos)
-                        wantToggle = true;
-                }
-            }
-
-            SeedRunWalkAnchor(newPosition, now, preserveVotes: true);
-
-            if (!wantToggle)
-            {
-                narrowGapToggleVotes = 0;
-                return false;
-            }
-
-            if (speedGap < SinglePacketSpeedSeparation)
-            {
-                narrowGapToggleVotes++;
-                if (narrowGapToggleVotes < 2)
-                    return false;
-            }
-
-            narrowGapToggleVotes = 0;
-            return ApplyInferredRunWalkState(player, !isRunning);
-        }
-
-        private bool IsCleanGroundedLocomotion(Player player, bool clientContact, SupportKind supportKind, double now)
-        {
-            if (player.Teleporting || player.PKLogout || player.IsDead)
-                return false;
-
-            if (IsAirborne || HasActiveJump || !clientContact || supportKind != SupportKind.Walkable)
-                return false;
-
-            if (player.IsJumping || player.IsMoving || player.IsPlayerMovingTo || player.IsPlayerMovingTo2)
-                return false;
-
-            if (player.MagicState != null && player.MagicState.IsCasting)
-                return false;
-
-            if (lastChargeTime > 0.0 && now - lastChargeTime <= ChargeGraceSeconds)
-                return false;
-
-            if (lastStickyTargetId != 0 && now - lastStickyTime <= StickyGraceSeconds)
-                return false;
-
-            var physObj = player.PhysicsObj;
-            if (physObj == null || physObj.TransientState.HasFlag(TransientStateFlags.Sliding))
-                return false;
-
-            var sticky = physObj.PositionManager?.StickyManager;
-            if (sticky != null && sticky.TargetID != 0)
-                return false;
-
-            var minterp = physObj.get_minterp();
-            var raw = minterp?.RawState;
-            if (raw == null || player.CurrentMoveToState?.RawMotionState == null)
-                return false;
-
-            if (raw.Actions != null && raw.Actions.Count > 0)
-                return false;
-
-            if (minterp.PendingMotions != null)
-                foreach (var node in minterp.PendingMotions)
-                    if ((node.Motion & (uint)CommandMask.Action) != 0)
-                        return false;
-
-            if (physObj.PartArray?.Sequence != null && !physObj.PartArray.Sequence.is_first_cyclic())
-                return false;
-
-            var fwd = raw.ForwardCommand;
-            var side = raw.SideStepCommand;
-            var hasFwd = fwd == (uint)MotionCommand.WalkForward || fwd == (uint)MotionCommand.WalkBackwards;
-            var hasSide = side == (uint)MotionCommand.SideStepRight || side == (uint)MotionCommand.SideStepLeft;
-
-            if (!hasFwd && !hasSide)
-                return false;
-
-            if (!hasFwd && fwd != (uint)MotionCommand.Ready && fwd != 0)
-                return false;
-
-            return true;
-        }
-
-        private static bool ApplyInferredRunWalkState(Player player, bool shouldRun)
-        {
-            var minterp = player.PhysicsObj?.get_minterp();
-            var moveToState = player.CurrentMoveToState;
-            if (minterp?.RawState == null || moveToState?.RawMotionState == null)
-                return false;
-
-            var targetHoldKey = shouldRun ? HoldKey.Run : HoldKey.None;
-            minterp.RawState.CurrentHoldKey = targetHoldKey;
-
-            var netRaw = moveToState.RawMotionState;
-            netRaw.CurrentHoldKey = targetHoldKey;
-            if (shouldRun)
-                netRaw.Flags |= Network.Enum.RawMotionFlags.CurrentHoldKey;
-            else
-                netRaw.Flags &= ~Network.Enum.RawMotionFlags.CurrentHoldKey;
-
-            if (netRaw.CommandListLength > 0)
-            {
-                netRaw.Commands?.Clear();
-                netRaw.CommandListLength = 0;
-            }
-
-            var allowJump = minterp.motion_allows_jump(minterp.InterpretedState.ForwardCommand) == WeenieError.None;
-            minterp.apply_raw_movement(true, allowJump);
-
-            if (player.Session?.Network != null && player.PhysicsObj?.ObjMaint != null)
-                player.BroadcastMovement(moveToState);
-            else
-                player.CurrentMovementData = new MovementData(player, moveToState);
-
-            return true;
-        }
-
-        private static float GetHeadingAngleRadians(Quaternion orientation)
-        {
-            var matrix = Matrix4x4.CreateFromQuaternion(orientation);
-            return MathF.Atan2(matrix.M21, matrix.M22);
-        }
-
-        private static bool IsBlockedAheadInDirection(PhysicsObj physObj, ObjCell startCell, Physics.Common.Position startPos, Vector2 worldDirUnit)
-        {
-            if (physObj == null || startCell == null)
-                return false;
-
-            var livePhysics = PhysicsEngine.Instance != null;
-            var startHasFloor = livePhysics &&
-                                DetermineSupport(physObj, startCell, startPos, null) == SupportKind.Walkable;
-
-            var probe = Transition.MakeTransition();
-            if (probe == null)
-                return false;
-
-            var probeDist = Math.Max(WalkObstacleMinProbeDistance, physObj.GetWallCollisionRadius() + WalkObstacleProbeClearance);
-            var targetPos = new Physics.Common.Position(startPos);
-            targetPos.Frame.Origin.X += worldDirUnit.X * probeDist;
-            targetPos.Frame.Origin.Y += worldDirUnit.Y * probeDist;
-
-            var objectInfo = physObj.get_object_info(probe, true);
-            var state = (objectInfo.State & ~(ObjectInfoState.IgnoreCreatures | ObjectInfoState.EdgeSlide)) |
-                        ObjectInfoState.Contact |
-                        ObjectInfoState.OnWalkable |
-                        ObjectInfoState.PathClipped;
-
-            probe.InitObject(physObj, state);
-            if (physObj.PartArray == null || physObj.PartArray.GetNumSphere() == 0)
-                probe.InitSphere(1, PhysicsGlobals.DummySphere, 1.0f);
-            else
-                probe.InitSphere(physObj.PartArray.GetNumSphere(), physObj.PartArray.GetSphere(), physObj.Scale);
-
-            probe.InitPath(startCell, startPos, targetPos);
-
-            bool blocked;
-            if (!livePhysics)
-            {
-                probe.SpherePath.SetCheckPos(targetPos, startCell);
-                probe.SpherePath.CacheGlobalSphere(Vector3.Zero);
-                probe.SpherePath.CacheGlobalCurrCenter();
-                blocked = startCell.FindCollisions(probe) != TransitionState.OK;
-            }
-            else if (probe.FindValidPosition())
-            {
-                var moved = startPos.GetOffset(probe.SpherePath.CurPos);
-                var forwardProgress = moved.X * worldDirUnit.X + moved.Y * worldDirUnit.Y;
-                blocked = forwardProgress < probeDist * WalkObstacleProbeMinProgressRatio;
-
-                if (!blocked && startHasFloor)
-                    blocked = DetermineSupport(physObj, probe.SpherePath.CurCell ?? startCell, probe.SpherePath.CurPos, probe) != SupportKind.Walkable;
-            }
-            else
-                blocked = true;
-
-            Transition.Release(probe);
-            return blocked;
-        }
-
-        public static Vector2 ComputeExpectedLocalGroundVelocity(
-            uint motionTableId,
-            Physics.Animation.RawMotionState rawState,
-            float runRate,
-            float scale,
-            HoldKey candidateHoldKey)
-        {
-            if (rawState == null)
-                return Vector2.Zero;
-
-            var style = rawState.CurrentStyle != 0 ? rawState.CurrentStyle : (uint)MotionCommand.NonCombat;
-            var fwdCmd = rawState.ForwardCommand != 0 ? rawState.ForwardCommand : (uint)MotionCommand.Ready;
-            var fwdSpeed = rawState.ForwardSpeed != 0.0f ? rawState.ForwardSpeed : 1.0f;
-            var fwdHold = rawState.ForwardHoldKey != HoldKey.Invalid ? rawState.ForwardHoldKey : candidateHoldKey;
-
-            if (fwdCmd == (uint)MotionCommand.WalkBackwards)
-            {
-                fwdCmd = (uint)MotionCommand.WalkForward;
-                fwdSpeed *= -MotionInterp.BackwardsFactor;
-            }
-
-            if (fwdCmd == (uint)MotionCommand.WalkForward && fwdHold == HoldKey.Run)
-            {
-                if (fwdSpeed > 0.0f)
-                    fwdCmd = (uint)MotionCommand.RunForward;
-
-                fwdSpeed *= runRate;
-            }
-
-            var sideCmd = rawState.SideStepCommand;
-            var sideSpeed = rawState.SideStepSpeed != 0.0f ? rawState.SideStepSpeed : 1.0f;
-            if (sideCmd != 0)
-            {
-                var sideHold = rawState.SideStepHoldKey != HoldKey.Invalid ? rawState.SideStepHoldKey : candidateHoldKey;
-                if (sideCmd == (uint)MotionCommand.SideStepLeft)
-                {
-                    sideCmd = (uint)MotionCommand.SideStepRight;
-                    sideSpeed *= -1.0f;
-                }
-
-                sideSpeed *= MotionInterp.SidestepFactor * (MotionInterp.WalkAnimSpeed / MotionInterp.SidestepAnimSpeed);
-                if (sideHold == HoldKey.Run)
-                    sideSpeed = Math.Clamp(sideSpeed * runRate, -MotionInterp.MaxSidestepAnimRate, MotionInterp.MaxSidestepAnimRate);
-            }
-
-            Vector2 localVel;
-            if (fwdCmd == (uint)MotionCommand.Ready)
-            {
-                localVel = sideCmd != 0
-                    ? GetMotionBaseVelocity2D(motionTableId, style, sideCmd, isModifier: false) * sideSpeed
-                    : Vector2.Zero;
-            }
-            else
-            {
-                localVel = GetMotionBaseVelocity2D(motionTableId, style, fwdCmd, isModifier: false) * fwdSpeed;
-                if (sideCmd != 0)
-                    localVel += GetMotionBaseVelocity2D(motionTableId, style, sideCmd, isModifier: true) * sideSpeed;
-            }
-
-            return localVel * Math.Max(0.1f, scale);
-        }
-
-        private static Vector2 GetMotionBaseVelocity2D(uint motionTableId, uint style, uint motion, bool isModifier)
-        {
-            var key = (motionTableId, style, motion & 0xFFFFFF, isModifier ? (byte)1 : (byte)0);
-            return MotionVelocityCache.GetOrAdd(key, static k =>
-            {
-                var mtable = DatManager.PortalDat.ReadFromDat<ACE.DatLoader.FileTypes.MotionTable>(k.TableId);
-                if (mtable == null)
-                    return Vector2.Zero;
-
-                ACE.DatLoader.Entity.MotionData motionData;
-                if (k.Kind == 0)
-                {
-                    if (!mtable.Cycles.TryGetValue((k.Style << 16) | k.Motion, out motionData))
-                        mtable.Cycles.TryGetValue((mtable.DefaultStyle << 16) | k.Motion, out motionData);
-                }
-                else
-                {
-                    if (!mtable.Modifiers.TryGetValue((k.Style << 16) | k.Motion, out motionData))
-                        mtable.Modifiers.TryGetValue(k.Motion, out motionData);
-                }
-
-                return ComputeMotionDataVelocity2D(motionData);
-            });
-        }
-
-        private static Vector2 ComputeMotionDataVelocity2D(ACE.DatLoader.Entity.MotionData motionData)
-        {
-            if (motionData == null)
-                return Vector2.Zero;
-
-            var vel = new Vector2(motionData.Velocity.X, motionData.Velocity.Y);
-            if (motionData.Anims == null || motionData.Anims.Count == 0 || DatManager.PortalDat?.AllFiles == null)
-                return vel;
-
-            var totalOffset = Vector2.Zero;
-            var totalDuration = 0.0f;
-            foreach (var anim in motionData.Anims)
-            {
-                if (Math.Abs(anim.Framerate) <= PhysicsGlobals.EPSILON || !DatManager.PortalDat.AllFiles.ContainsKey(anim.AnimId))
-                    continue;
-
-                var animation = DatManager.PortalDat.ReadFromDat<ACE.DatLoader.FileTypes.Animation>(anim.AnimId);
-                if (animation?.PosFrames == null || animation.PosFrames.Count == 0)
-                    continue;
-
-                var low = Math.Max(0, anim.LowFrame);
-                var high = anim.HighFrame < 0 || anim.HighFrame >= animation.PosFrames.Count
-                    ? animation.PosFrames.Count - 1
-                    : anim.HighFrame;
-                if (high < low)
-                    continue;
-
-                var dirSign = anim.Framerate >= 0.0f ? 1.0f : -1.0f;
-                for (var i = low; i <= high; i++)
-                {
-                    var origin = animation.PosFrames[i].Origin;
-                    totalOffset.X += dirSign * origin.X;
-                    totalOffset.Y += dirSign * origin.Y;
-                }
-
-                totalDuration += (high - low + 1) / Math.Abs(anim.Framerate);
-            }
-
-            if (totalDuration > PhysicsGlobals.EPSILON)
-                vel += totalOffset / totalDuration;
-
-            return vel;
         }
     }
 }

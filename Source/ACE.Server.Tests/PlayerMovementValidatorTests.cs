@@ -174,10 +174,10 @@ namespace ACE.Server.Tests
 
             Assert.AreEqual(debtSingle, debtMulti, 1e-5);
 
-            // Packet-flood +25% speedhack (20 packets/sec of 0.625m = 12.5 m/s) -> caught within ~2 seconds despite tiny per-packet steps
+            // Packet-flood +25% speedhack (20 packets/sec of 0.625m = 12.5 m/s) -> caught within ~4 seconds despite tiny per-packet steps
             var floodDebt = 0.0;
             var caught = false;
-            for (var i = 0; i < 60; i++)
+            for (var i = 0; i < 80; i++)
             {
                 if (!PlayerMovementValidator.EvaluateHorizontalStep(
                     0.625f, MaxSpeed, 0.05, false, 0f, 0f, false, floodDebt,
@@ -810,11 +810,10 @@ namespace ACE.Server.Tests
 
             // Simulate takeoff jump followed 2ms later by MoveToState at z=0.203 (still within SupportProbeDepth of floor, !clientContact)
             var validatorType = typeof(PlayerMovementValidator);
-            validatorType.GetProperty(nameof(PlayerMovementValidator.HasActiveJump)).SetValue(player.MovementValidator, true);
-            validatorType.GetProperty(nameof(PlayerMovementValidator.IsAirborne)).SetValue(player.MovementValidator, true);
-            validatorType.GetProperty(nameof(PlayerMovementValidator.JumpStartTime)).SetValue(player.MovementValidator, 100.0);
+            validatorType.GetProperty(nameof(PlayerMovementValidator.Air)).SetValue(player.MovementValidator, AirState.Jumping);
+            validatorType.GetProperty(nameof(PlayerMovementValidator.AirStartTime)).SetValue(player.MovementValidator, 100.0);
             validatorType.GetProperty(nameof(PlayerMovementValidator.JumpVz)).SetValue(player.MovementValidator, 4.11f);
-            validatorType.GetProperty(nameof(PlayerMovementValidator.JumpMaxApexZ)).SetValue(player.MovementValidator, 1.87f);
+            validatorType.GetProperty(nameof(PlayerMovementValidator.AirCeilingZ)).SetValue(player.MovementValidator, 1.87f);
 
             var takeoffMoveToStatePos = new Position(0x019E0106, -0.235f, -29.048f, 0.203f, 0f, 0f, 0f, 1f);
             player.MovementValidator.CommitAcceptedMove(player, takeoffMoveToStatePos, 100.002, 0.0, SupportKind.Walkable, clientContact: false);
@@ -978,30 +977,30 @@ namespace ACE.Server.Tests
                 ForwardSpeed = 1.0f
             };
 
-            var fwdWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.None);
-            var fwdRun = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.Run);
+            var fwdWalk = RunWalkInference.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.None);
+            var fwdRun = RunWalkInference.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.Run);
             Assert.AreEqual(0.0f, fwdWalk.X, 1e-4f);
             Assert.AreEqual(2.602f, fwdWalk.Y, 1e-3f);
             Assert.AreEqual(8.000f, fwdRun.Y, 1e-3f);
 
             raw.ForwardCommand = (uint)MotionCommand.WalkBackwards;
-            var backWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.None);
-            var backRun = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.Run);
+            var backWalk = RunWalkInference.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.None);
+            var backRun = RunWalkInference.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.Run);
             Assert.AreEqual(-2.602f * MotionInterp.BackwardsFactor, backWalk.Y, 1e-3f);
             Assert.AreEqual(-2.602f * MotionInterp.BackwardsFactor * 2.0f, backRun.Y, 1e-3f);
 
             raw.ForwardCommand = (uint)MotionCommand.Ready;
             raw.SideStepCommand = (uint)MotionCommand.SideStepRight;
             raw.SideStepSpeed = 1.0f;
-            var strafeWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 3.0f, 1.0f, HoldKey.None);
-            var strafeRunCapped = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 3.0f, 1.0f, HoldKey.Run);
+            var strafeWalk = RunWalkInference.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 3.0f, 1.0f, HoldKey.None);
+            var strafeRunCapped = RunWalkInference.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 3.0f, 1.0f, HoldKey.Run);
             Assert.AreEqual(1.56f, strafeWalk.X, 1e-2f);
             Assert.AreEqual(3.75f, strafeRunCapped.X, 1e-2f);
 
             raw.ForwardCommand = (uint)MotionCommand.WalkForward;
             raw.SideStepCommand = (uint)MotionCommand.SideStepLeft;
-            var diagWalk = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.None);
-            var diagRun = PlayerMovementValidator.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.Run);
+            var diagWalk = RunWalkInference.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.None);
+            var diagRun = RunWalkInference.ComputeExpectedLocalGroundVelocity(StubMotionTableId, raw, 2.0f, 1.0f, HoldKey.Run);
             Assert.AreEqual(-1.56f, diagWalk.X, 1e-2f);
             Assert.AreEqual(2.602f, diagWalk.Y, 1e-3f);
             Assert.AreEqual(-3.12f, diagRun.X, 1e-2f);
@@ -1009,18 +1008,33 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
+        public void Jump_WithEnforcementOff_DoesNotLeaveAirState()
+        {
+            ConfigManager.Config.Server.WorldRuleset = Ruleset.EoR;
+            var player = CreateLocomotionTestPlayer(470, HoldKey.Run, MotionCommand.WalkForward, out var cell);
+            var startPos = new Position(cell.ID, 10f, 10f, 0.005f, 0f, 0f, 0f, 1f);
+            player.MovementValidator.OnServerPositionSet(player, startPos, 100.0);
+
+            PropertyManager.ModifyBool("enforce_player_movement", false);
+            try
+            {
+                var jump = new ACE.Server.Network.Structure.JumpPack { Extent = 1.0f, Velocity = new Vector3(0f, 5f, 8f), Position = startPos };
+                Assert.IsTrue(player.MovementValidator.ValidateAndClampJump(player, jump, 100.5, out _));
+                Assert.IsFalse(player.MovementValidator.IsAirborne, "nothing validates the landing, so the jump must not leave the validator airborne");
+            }
+            finally
+            {
+                PropertyManager.ModifyBool("enforce_player_movement", true);
+            }
+        }
+
+        [TestMethod]
         public void RunWalkInference_IsGatedOffOnCustomDMRuleset()
         {
             ConfigManager.Config.Server.WorldRuleset = Ruleset.CustomDM;
             var player = CreateLocomotionTestPlayer(470, HoldKey.Run, MotionCommand.WalkForward, out var cell);
-            var startPos = new Position(cell.ID, 0.0f, 0.0f, 0.005f, 0f, 0f, 0f, 1f);
             player.MovementValidator.OnMoveToState(100.0);
-            player.MovementValidator.ProcessStationarySampleForRunWalkInference(player, startPos, 100.0, clientContact: true, isAutonomousPosition: false);
-
-            var walkPos = new Position(cell.ID, 0.0f, 2.602f, 0.005f, 0f, 0f, 0f, 1f);
-            var toggled = player.MovementValidator.ProcessAcceptedSampleForRunWalkInference(
-                player, cell, walkPos, 101.0, clientContact: true, SupportKind.Walkable, isAutonomousPosition: true);
-            Assert.IsFalse(toggled, "CustomDM uses the patched client 0xF61C packet and must skip server-side Shift inference.");
+            Assert.IsNull(player.MovementValidator.RunWalk, "CustomDM uses the patched client 0xF61C packet and must skip server-side Shift inference.");
             Assert.IsTrue(player.CheckIsRunning());
         }
 
@@ -1036,13 +1050,13 @@ namespace ACE.Server.Tests
 
                 // Pressing W from rest sends a 0-distance MoveToState (isAutonomousPosition: false) that seeds the anchor.
                 player.MovementValidator.OnMoveToState(100.0);
-                player.MovementValidator.ProcessStationarySampleForRunWalkInference(player, startPos, 100.0, clientContact: true, isAutonomousPosition: false);
+                player.MovementValidator.RunWalk.ProcessStationarySample(player, startPos, 100.0, clientContact: true, isAutonomousPosition: false);
                 Assert.IsTrue(player.CheckIsRunning());
 
                 // Player immediately holds Shift and walks uphill (+2.2m Z on a ~40 deg slope, 2.602m horizontal) -> toggles Run -> Walk on the first 1.0s AutoPos!
                 var walkSpeed = 2.602f;
                 var uphillWalkPos = new Position(cell.ID, 0.0f, walkSpeed, 2.205f, 0f, 0f, 0f, 1f);
-                var toggledToWalk = player.MovementValidator.ProcessAcceptedSampleForRunWalkInference(
+                var toggledToWalk = player.MovementValidator.RunWalk.ProcessAcceptedSample(
                     player, cell, uphillWalkPos, 101.0, clientContact: true, SupportKind.Walkable, isAutonomousPosition: true);
                 Assert.IsTrue(toggledToWalk, "First 1.0s walking AutoPos after pressing W + Shift must toggle to walk despite uphill Z delta.");
                 Assert.IsFalse(player.CheckIsRunning());
@@ -1052,7 +1066,7 @@ namespace ACE.Server.Tests
                 var arcDelta = 2.0f * walkSpeed / MathF.PI;
                 var qEast = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -MathF.PI * 0.5f);
                 var arcWalkPos = new Position(cell.ID, arcDelta, walkSpeed + arcDelta, 2.205f, qEast.X, qEast.Y, qEast.Z, qEast.W);
-                var falseToggleOnTurn = player.MovementValidator.ProcessAcceptedSampleForRunWalkInference(
+                var falseToggleOnTurn = player.MovementValidator.RunWalk.ProcessAcceptedSample(
                     player, cell, arcWalkPos, 102.0, clientContact: true, SupportKind.Walkable, isAutonomousPosition: true);
                 Assert.IsFalse(falseToggleOnTurn, "Smooth 90-degree mouselook arc while walking must not cause a false toggle.");
                 Assert.IsFalse(player.CheckIsRunning());
@@ -1060,7 +1074,7 @@ namespace ACE.Server.Tests
                 // Player releases Shift while facing East (+X) and runs for 1.0s -> toggles Walk -> Run on the next AutoPos!
                 var runSpeed = 4.000f * runRate;
                 var eastRunPos = new Position(cell.ID, arcDelta + runSpeed, walkSpeed + arcDelta, 2.205f, qEast.X, qEast.Y, qEast.Z, qEast.W);
-                var toggledToRun = player.MovementValidator.ProcessAcceptedSampleForRunWalkInference(
+                var toggledToRun = player.MovementValidator.RunWalk.ProcessAcceptedSample(
                     player, cell, eastRunPos, 103.0, clientContact: true, SupportKind.Walkable, isAutonomousPosition: true);
                 Assert.IsTrue(toggledToRun, "Releasing Shift must toggle back to run on the next 1.0s AutoPos.");
                 Assert.IsTrue(player.CheckIsRunning());
@@ -1081,17 +1095,17 @@ namespace ACE.Server.Tests
                 var player = CreateLocomotionTestPlayer(470, HoldKey.Run, MotionCommand.WalkForward, out var cell);
                 var anchor = new Position(cell.ID, 10.0f, 10.0f, 0.005f, 0f, 0f, 0f, 1f);
                 player.MovementValidator.OnMoveToState(200.0);
-                player.MovementValidator.ProcessStationarySampleForRunWalkInference(player, anchor, 200.0, clientContact: true, isAutonomousPosition: false);
+                player.MovementValidator.RunWalk.ProcessStationarySample(player, anchor, 200.0, clientContact: true, isAutonomousPosition: false);
 
                 // 1. Running into an angled wall at ~72 deg so sideways wall-slide scalar speed equals 2.52 m/s (dx=2.40, dy=0.78)
                 var wallSlidePos = new Position(cell.ID, 12.40f, 10.78f, 0.005f, 0f, 0f, 0f, 1f);
-                Assert.IsFalse(player.MovementValidator.ProcessAcceptedSampleForRunWalkInference(
+                Assert.IsFalse(player.MovementValidator.RunWalk.ProcessAcceptedSample(
                     player, cell, wallSlidePos, 201.0, clientContact: true, SupportKind.Walkable, isAutonomousPosition: true));
                 Assert.IsTrue(player.CheckIsRunning(), "72-degree wall slide at 2.52 m/s scalar speed must not toggle to walk.");
 
                 // 2. Stalled nearly stationary against a perpendicular wall (0.40 m in 1.0 s)
                 var stalledPos = new Position(cell.ID, 12.40f, 11.18f, 0.005f, 0f, 0f, 0f, 1f);
-                Assert.IsFalse(player.MovementValidator.ProcessAcceptedSampleForRunWalkInference(
+                Assert.IsFalse(player.MovementValidator.RunWalk.ProcessAcceptedSample(
                     player, cell, stalledPos, 202.0, clientContact: true, SupportKind.Walkable, isAutonomousPosition: true));
                 Assert.IsTrue(player.CheckIsRunning(), "Stalling against a wall must not toggle to walk.");
 
@@ -1124,7 +1138,7 @@ namespace ACE.Server.Tests
                 cell.AddShadowObject(shadow);
                 try
                 {
-                    Assert.IsFalse(player.MovementValidator.ProcessAcceptedSampleForRunWalkInference(
+                    Assert.IsFalse(player.MovementValidator.RunWalk.ProcessAcceptedSample(
                         player, cell, blockedByMonsterPos, 203.0, clientContact: true, SupportKind.Walkable, isAutonomousPosition: true));
                     Assert.IsTrue(player.CheckIsRunning(), "Stopping against a blocking creature after 2.52m of run must not toggle to walk.");
                 }
@@ -1134,9 +1148,9 @@ namespace ACE.Server.Tests
                 }
 
                 // 4. Unobstructed 2.52 m step during RunRateGraceSeconds after a run-rate change
-                player.MovementValidator.OnRunRateChanged(203.5);
+                player.MovementValidator.RunWalk.OnRunRateChanged(203.5);
                 var gracePos = new Position(cell.ID, 12.40f, 16.22f, 0.005f, 0f, 0f, 0f, 1f);
-                Assert.IsFalse(player.MovementValidator.ProcessAcceptedSampleForRunWalkInference(
+                Assert.IsFalse(player.MovementValidator.RunWalk.ProcessAcceptedSample(
                     player, cell, gracePos, 204.0, clientContact: true, SupportKind.Walkable, isAutonomousPosition: true));
                 Assert.IsTrue(player.CheckIsRunning(), "Run-rate grace window must suppress Run -> Walk false toggles.");
             }

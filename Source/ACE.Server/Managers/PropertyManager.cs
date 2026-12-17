@@ -683,6 +683,7 @@ namespace ACE.Server.Managers
                 ("increase_minimum_encounter_spawn_density", new Property<bool>(false, "enable this to increase the density of random encounters that spawn in low density landblocks")),
                 ("command_who_enabled", new Property<bool>(true, "disable this to prevent players from listing online players in their allegiance")),
                 ("enforce_player_movement", new Property<bool>(true, "enable this to enforce server side verification of player movement")),
+                ("movement_validation_ignores_creatures", new Property<bool>(false, "enable this to make movement verification pass through creatures and NPCs, to avoid rolling back players where their positions differ between client and server")),
                 ("allow_PKs_to_go_NPK", new Property<bool>(true, "Allows PKs to go back to being NPKs by using the appropriate altar")),
                 ("show_discord_chat_ingame", new Property<bool>(false, "Display messages posted to Discord in general chat")),
                 ("allow_custom_gameplay_modes", new Property<bool>(true, "CustomDM: Allow creation of new characters using gameplay modes such as hardcore and solo self-found")),

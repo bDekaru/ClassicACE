@@ -1119,7 +1119,8 @@ namespace ACE.Server.WorldObjects
         public void HandleActionJump(JumpPack jump)
         {
             var forcePosBefore = PlayerMovementValidator.GetServerStamps(this).ForcePosition;
-            MovementValidator.ProcessPendingSamples(this);
+            // the jump is judged from the newest position
+            MovementValidator.ProcessPendingSamples(this, PlayerMovementValidator.MaxQueuedSamples);
             if (PlayerMovementValidator.GetServerStamps(this).ForcePosition != forcePosBefore)
                 return;
 
@@ -1282,7 +1283,7 @@ namespace ACE.Server.WorldObjects
 
             var movementEvent = new GameMessageUpdateMotion(this, CurrentMovementData);
 
-            MovementValidator.OnRunRateChanged(Time.GetUnixTime());
+            MovementValidator.RunWalk?.OnRunRateChanged(Time.GetUnixTime());
 
             if (ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
