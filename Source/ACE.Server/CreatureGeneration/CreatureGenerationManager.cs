@@ -114,7 +114,7 @@ namespace ACE.Server.CreatureGeneration
                 return null;
 
             var spread = Math.Clamp((int)Math.Round(mapLevel * SpreadShare), 1, MaxSpread);
-            var level = Math.Max(1, mapLevel + ThreadSafeRandom.Next(-spread, spread));
+            var level = Math.Clamp(mapLevel + ThreadSafeRandom.Next(-spread, spread), 1, CreatureCurve.MaxLevel);
 
             // A variant keeps its own weenie (emotes, loot, look) at the level; the main weenie of a rung can give way to another rung
             var rung = family.ChooseRung(placed, level);
