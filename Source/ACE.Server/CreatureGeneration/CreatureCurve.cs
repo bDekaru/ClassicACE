@@ -1,0 +1,98 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+
+using ACE.Common;
+
+namespace ACE.Server.CreatureGeneration
+{
+    /// <summary>
+    /// What a plain creature of each level is: the stats at which it is a standard fight for the reference player of that level.
+    /// Written by the balance sim (curve.json, camelCase), one row per level 1-100.
+    /// </summary>
+    public class CreatureCurve
+    {
+        public const int MaxLevel = 100;
+
+        private static readonly JsonSerializerOptions Options = new(ConfigManager.SerializerOptions) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+        public double Variance { get; set; }
+        public double PowerupTime { get; set; }
+        public List<CurveLevel> Levels { get; set; } = new();
+
+        /// <summary>
+        /// The row of a level, null outside 1-100: above it the curve has not been measured.
+        /// </summary>
+        public CurveLevel At(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1] : null;
+
+        /// <summary>
+        /// Throws a <see cref="JsonException"/> when the file is not valid JSON, an <see cref="InvalidDataException"/> when it fails <see cref="Validate"/>.
+        /// </summary>
+        public static CreatureCurve Load(string path)
+        {
+            var curve = JsonSerializer.Deserialize<CreatureCurve>(File.ReadAllText(path), Options) ?? throw new InvalidDataException("empty file");
+
+            var errors = curve.Validate();
+            if (errors.Count > 0)
+                throw new InvalidDataException(string.Join("; ", errors));
+
+            return curve;
+        }
+
+        /// <summary>
+        /// The reasons this curve can't be used; empty when it is sound.
+        /// </summary>
+        public List<string> Validate()
+        {
+            var errors = new List<string>();
+
+            if (Variance <= 0 || Variance > 1)
+                errors.Add("variance must be within (0, 1]");
+
+            if (PowerupTime <= 0)
+                errors.Add("powerupTime must be positive");
+
+            if (Levels == null || Levels.Count != MaxLevel || Levels.Select((l, i) => l?.Level == i + 1).Contains(false))
+                errors.Add($"levels must be the rows 1-{MaxLevel} in order");
+            else
+                errors.AddRange(Levels.Where(l => !l.IsSound).Select(l => $"level {l.Level} has a missing or non-positive value"));
+
+            return errors;
+        }
+    }
+
+    public class CurveLevel
+    {
+        public int Level { get; set; }
+        public double Health { get; set; }
+        public double Attack { get; set; }
+        public double MeleeDefense { get; set; }
+        public double MissileDefense { get; set; }
+        public double MagicDefense { get; set; }
+        public double Armor { get; set; }
+
+        /// <summary>
+        /// Damage per hit after the attribute modifier
+        /// </summary>
+        public double Damage { get; set; }
+        public double Stamina { get; set; }
+        public CurveAttributes Attributes { get; set; }
+
+        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && Damage > 0 && Stamina > 0
+            && Attributes != null && Attributes.Strength > 0 && Attributes.Endurance > 0 && Attributes.Coordination > 0 && Attributes.Focus > 0 && Attributes.Self > 0 && Attributes.Quickness > 0;
+    }
+
+    /// <summary>
+    /// The attributes of the plain creature: its skills count them, so they stay below what the skills are aimed at.
+    /// </summary>
+    public class CurveAttributes
+    {
+        public uint Strength { get; set; }
+        public uint Endurance { get; set; }
+        public uint Coordination { get; set; }
+        public uint Focus { get; set; }
+        public uint Self { get; set; }
+        public uint Quickness { get; set; }
+    }
+}

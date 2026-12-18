@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -12,6 +13,8 @@ namespace ACE.Server.Tests
     public class CreatureGenerationTests
     {
         private static string ShippedFolder => Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data", "families");
+
+        private static string ShippedCurve => Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data", "curve.json");
 
         private static LadderRung Rung(uint wcid, string name, int min, int max, string stage = "free", string archetype = "melee") =>
             new() { Wcid = wcid, Name = name, Stage = stage, Archetype = archetype, Levels = new[] { min, max } };
@@ -179,6 +182,67 @@ namespace ACE.Server.Tests
                 CollectionAssert.AreEqual(new[] { "a" }, set.Families.Select(f => f.Family).ToList());
                 Assert.IsTrue(problems.Any(p => p.StartsWith("b.json") && p.Contains("named Deux")));
                 Assert.IsTrue(problems.Any(p => p.StartsWith("c.json") && p.Contains("weenie 4 is named Other")), "a variant must carry the rung's name");
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        private static CreatureCurve SoundCurve() => new()
+        {
+            Variance = 0.7,
+            PowerupTime = 1,
+            Levels = Enumerable.Range(1, CreatureCurve.MaxLevel).Select(l => new CurveLevel
+            {
+                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, Damage = 17 + l, Stamina = 120,
+                Attributes = new CurveAttributes { Strength = 20, Endurance = 20, Coordination = 20, Focus = 20, Self = 20, Quickness = 20 }
+            }).ToList()
+        };
+
+        [TestMethod]
+        public void ShippedCurve_LoadsAndGrowsWithLevel()
+        {
+            var curve = CreatureCurve.Load(ShippedCurve);
+
+            Assert.AreEqual(1, curve.At(1).Level);
+            Assert.AreEqual(100, curve.At(100).Level);
+            Assert.IsNull(curve.At(0));
+            Assert.IsNull(curve.At(101), "above 100 the curve is not measured");
+
+            for (var level = 2; level <= CreatureCurve.MaxLevel; level++)
+            {
+                var (below, row) = (curve.At(level - 1), curve.At(level));
+
+                Assert.IsTrue(row.Health >= below.Health && row.Attack >= below.Attack && row.Damage >= below.Damage, $"level {level} is easier than level {level - 1}");
+            }
+        }
+
+        [TestMethod]
+        public void Validate_Curve_FlagsMissingRowsAndBadValues()
+        {
+            Assert.AreEqual(0, SoundCurve().Validate().Count);
+
+            var curve = SoundCurve();
+            curve.Levels.RemoveAt(50);
+            Assert.AreEqual(1, curve.Validate().Count, "a missing row");
+
+            curve = SoundCurve();
+            curve.Levels[9].Health = 0;
+            curve.Levels[19].Attributes = null;
+            curve.Variance = 0;
+            Assert.AreEqual(3, curve.Validate().Count, "a zero health, no attributes, no variance");
+        }
+
+        [TestMethod]
+        public void Load_Curve_ThrowsOnAnUnusableFile()
+        {
+            var folder = WriteFolder(("empty.json", "{}"), ("bad.json", "not json"));
+
+            try
+            {
+                Assert.ThrowsExactly<InvalidDataException>(() => CreatureCurve.Load(Path.Combine(folder, "empty.json")));
+                Assert.ThrowsExactly<JsonException>(() => CreatureCurve.Load(Path.Combine(folder, "bad.json")));
             }
             finally
             {

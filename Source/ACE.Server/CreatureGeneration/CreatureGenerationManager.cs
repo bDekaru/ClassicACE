@@ -18,12 +18,17 @@ namespace ACE.Server.CreatureGeneration
     {
         private static readonly ILogger log = LogManager.GetLogger(MethodBase.GetCurrentMethod().DeclaringType);
 
-        private static readonly string FamilyFolder = Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data", "families");
+        private static readonly string DataFolder = Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data");
 
         /// <summary>
         /// The families in use, replaced whole when loaded, so readers never see a half-loaded set.
         /// </summary>
         public static CreatureFamilySet Families { get; private set; } = new();
+
+        /// <summary>
+        /// The level curve, null when it failed to load: no creature is generated then.
+        /// </summary>
+        public static CreatureCurve Curve { get; private set; }
 
         /// <summary>
         /// Never throws: a file or family that fails its checks is logged and left out, so its creatures keep today's data.
@@ -32,7 +37,17 @@ namespace ACE.Server.CreatureGeneration
         {
             try
             {
-                Families = CreatureFamilySet.Load(FamilyFolder, wcid => DatabaseManager.World.GetCachedWeenie(wcid)?.GetProperty(PropertyString.Name), out var problems);
+                Curve = CreatureCurve.Load(Path.Combine(DataFolder, "curve.json"));
+            }
+            catch (Exception ex)
+            {
+                Curve = null;
+                log.LogError(ex, "Creature generation: loading the level curve failed");
+            }
+
+            try
+            {
+                Families = CreatureFamilySet.Load(Path.Combine(DataFolder, "families"), wcid => DatabaseManager.World.GetCachedWeenie(wcid)?.GetProperty(PropertyString.Name), out var problems);
 
                 foreach (var problem in problems)
                     log.LogError("Creature generation: {Problem}", problem);
