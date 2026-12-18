@@ -115,8 +115,8 @@ namespace ACE.Server.CreatureGeneration
             points ??= new FamilyPoints();
             row = WithPoints(row, points);
 
-            // An archer shoots at the same odds as a melee creature hits, against the reference players' missile defense
-            var archer = archetype == "archer";
+            // An archer (one that wields a launcher: the weenie may roll a melee weapon instead) shoots at the same odds as a melee creature hits, against the reference players' missile defense
+            var archer = archetype == "archer" && monster.GetEquippedMissileWeapon() != null;
             var attackTarget = archer ? row.Attack + row.RefDefenseMissile - row.RefDefenseMelee : row.Attack;
 
             // The wind-up between attacks; the swing's own animation stays, so a point shortens the whole cycle by a little under x1.1
@@ -187,22 +187,28 @@ namespace ACE.Server.CreatureGeneration
                 return part;
             });
 
-            // An armed creature hits with its weapon's damage, not its body part's, and a shooter with its ammo's (a bleed only follows melee strikes)
-            var striker = archer ? monster.GetMissileAmmo() : weapon;
-            if (striker != null)
-            {
-                var damage = striker.GetDamageMod(monster);
-                var attributeMod = monster.GetAttributeMod(archer ? monster.GetEquippedMissileWeapon() : weapon);
-                var maxDamage = row.Damage / (archer ? 1 : bleedFactor) / row.FactorOf(striker.W_DamageType) / attributeMod / damage.DamageMod - damage.DamageBonus - damage.ElementalBonus;
+            // An armed creature hits with its weapon's damage, not its body part's (a bleed only follows these melee strikes). An archer's
+            // shots take their damage from its ammo, and its melee weapon is the one it falls back to
+            if (weapon != null)
+                SetDamage(monster, row, curve, weapon, weapon, bleedFactor);
 
-                striker.SetProperty(PropertyInt.Damage, (int)Math.Max(1, Math.Round(maxDamage)));
-                striker.SetProperty(PropertyFloat.DamageVariance, curve.Variance);
+            if (archer)
+            {
+                var ammo = monster.GetMissileAmmo();
+                if (ammo != null)
+                    SetDamage(monster, row, curve, ammo, monster.GetEquippedMissileWeapon(), 1);
+                else
+                    ReportOffCurve(monster, "ammo", 0, 1);
             }
-            else if (archer)
-                ReportOffCurve(monster, "ammo", 0, 1);
 
             // Skills last: they count the attributes. A creature without Deception gets it untrained, which the aim below sets
-            Aim(monster, "attack", monster.GetCreatureSkill(monster.GetCurrentAttackSkill()), attackTarget, () => monster.GetEffectiveAttackSkill());
+            // An archer with a melee weapon keeps its melee skill on the melee target and aims the launcher's skill at the missile one
+            Aim(monster, "attack", monster.GetCreatureSkill(monster.GetCurrentAttackSkill()), weapon != null ? row.Attack : attackTarget, () => monster.GetEffectiveAttackSkill());
+            if (archer && weapon != null)
+            {
+                var shooting = monster.GetCreatureSkill(monster.GetEquippedMissileWeapon().WeaponSkill);
+                Aim(monster, "missile attack", shooting, attackTarget, () => shooting.Current);
+            }
             Aim(monster, "melee defense", monster.GetCreatureSkill(Skill.MeleeDefense), row.MeleeDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Melee, false));
             Aim(monster, "missile defense", monster.GetCreatureSkill(Skill.MissileDefense), row.MissileDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Missile, false));
             Aim(monster, "magic defense", monster.GetCreatureSkill(Skill.MagicDefense), row.MagicDefense, () => monster.GetEffectiveMagicDefense());
@@ -210,6 +216,15 @@ namespace ACE.Server.CreatureGeneration
 
             SetMaxValue(monster, "health", monster.Health, row.Health);
             SetMaxValue(monster, "stamina", monster.Stamina, row.Stamina);
+        }
+
+        private static void SetDamage(Creature monster, CurveLevel row, CreatureCurve curve, WorldObject item, WorldObject attributeSource, double divisor)
+        {
+            var damage = item.GetDamageMod(monster);
+            var maxDamage = row.Damage / divisor / row.FactorOf(item.W_DamageType) / monster.GetAttributeMod(attributeSource) / damage.DamageMod - damage.DamageBonus - damage.ElementalBonus;
+
+            item.SetProperty(PropertyInt.Damage, (int)Math.Max(1, Math.Round(maxDamage)));
+            item.SetProperty(PropertyFloat.DamageVariance, curve.Variance);
         }
 
         /// <summary>
