@@ -1,0 +1,299 @@
+{
+ "family": "drudge-virindi",
+ "levels": [
+  3,
+  130
+ ],
+ "points": {
+  "health": 0,
+  "defense": 0,
+  "armor": 0,
+  "attack": 0,
+  "damage": 0,
+  "speed": 0
+ },
+ "stages": {
+  "captive": {
+   "allies": [
+    "Tumerok",
+    "Banderling"
+   ],
+   "foes": []
+  },
+  "touched": {
+   "allies": [
+    "Virindi"
+   ],
+   "foes": []
+  },
+  "altered": {
+   "allies": [
+    "Virindi"
+   ],
+   "foes": []
+  },
+  "evolved": {
+   "allies": [
+    "Virindi"
+   ],
+   "foes": []
+  },
+  "seraph": {
+   "allies": [],
+   "foes": [
+    "Banderling"
+   ],
+   "group": true,
+   "hp": "weenie"
+  }
+ },
+ "ladder": [
+  {
+   "wcid": 1631,
+   "name": "Drudge Servant",
+   "stage": "captive",
+   "archetype": "melee",
+   "levels": [
+    4,
+    6
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.65
+   }
+  },
+  {
+   "wcid": 1632,
+   "name": "Drudge Slave",
+   "stage": "captive",
+   "archetype": "melee",
+   "levels": [
+    7,
+    9
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.25
+   },
+   "variants": [
+    1242,
+    1408,
+    1409
+   ]
+  },
+  {
+   "wcid": 1608,
+   "name": "Drudge Lurker",
+   "stage": "touched",
+   "archetype": "melee",
+   "levels": [
+    24,
+    33
+   ]
+  },
+  {
+   "wcid": 1609,
+   "name": "Drudge Stalker",
+   "stage": "touched",
+   "archetype": "melee",
+   "levels": [
+    34,
+    37
+   ]
+  },
+  {
+   "wcid": 1610,
+   "name": "Drudge Ravener",
+   "stage": "touched",
+   "archetype": "melee",
+   "levels": [
+    38,
+    50
+   ]
+  },
+  {
+   "wcid": 7089,
+   "name": "Altered Drudge",
+   "stage": "altered",
+   "archetype": "melee",
+   "levels": [
+    42,
+    59
+   ]
+  },
+  {
+   "wcid": 10775,
+   "name": "Augmented Drudge",
+   "stage": "altered",
+   "archetype": "caster",
+   "levels": [
+    48,
+    80
+   ]
+  },
+  {
+   "wcid": 24283,
+   "name": "Drudge Sage",
+   "stage": "evolved",
+   "archetype": "caster",
+   "levels": [
+    48,
+    68
+   ]
+  },
+  {
+   "wcid": 24280,
+   "name": "Murk Drudge",
+   "stage": "evolved",
+   "archetype": "melee",
+   "levels": [
+    48,
+    65
+   ]
+  },
+  {
+   "wcid": 7090,
+   "name": "Augmented Drudge",
+   "stage": "altered",
+   "archetype": "melee",
+   "levels": [
+    60,
+    79
+   ]
+  },
+  {
+   "wcid": 24279,
+   "name": "Gloom Drudge",
+   "stage": "evolved",
+   "archetype": "melee",
+   "levels": [
+    66,
+    71
+   ]
+  },
+  {
+   "wcid": 10776,
+   "name": "Unconquered Drudge",
+   "stage": "evolved",
+   "archetype": "caster",
+   "levels": [
+    69,
+    73
+   ]
+  },
+  {
+   "wcid": 23480,
+   "name": "Drudge Bloodletter",
+   "stage": "evolved",
+   "archetype": "melee",
+   "levels": [
+    72,
+    88
+   ],
+   "variants": [
+    27492
+   ]
+  },
+  {
+   "wcid": 24281,
+   "name": "Drudge Mystic",
+   "stage": "evolved",
+   "archetype": "caster",
+   "levels": [
+    74,
+    74
+   ]
+  },
+  {
+   "wcid": 24278,
+   "name": "Drudge Cabalist",
+   "stage": "evolved",
+   "archetype": "caster",
+   "levels": [
+    75,
+    94
+   ],
+   "variants": [
+    27493
+   ]
+  },
+  {
+   "wcid": 30680,
+   "name": "Withered Drudge Seraph",
+   "stage": "seraph",
+   "archetype": "melee",
+   "levels": [
+    76,
+    101
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.36
+   },
+   "variants": [
+    30681
+   ]
+  },
+  {
+   "wcid": 7091,
+   "name": "Ascendant Drudge",
+   "stage": "altered",
+   "archetype": "melee",
+   "levels": [
+    80,
+    118
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.7
+   }
+  },
+  {
+   "wcid": 24282,
+   "name": "Peerless Drudge",
+   "stage": "evolved",
+   "archetype": "melee",
+   "levels": [
+    89,
+    126
+   ],
+   "variants": [
+    27494
+   ]
+  },
+  {
+   "wcid": 22899,
+   "name": "Drudge Seraph",
+   "stage": "seraph",
+   "archetype": "melee",
+   "levels": [
+    102,
+    109
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.36
+   }
+  },
+  {
+   "wcid": 30682,
+   "name": "Withered Drudge Seraph Mystic",
+   "stage": "seraph",
+   "archetype": "melee",
+   "levels": [
+    110,
+    118
+   ]
+  },
+  {
+   "wcid": 25563,
+   "name": "Drudge Seraph Mystic",
+   "stage": "seraph",
+   "archetype": "melee",
+   "levels": [
+    119,
+    130
+   ]
+  }
+ ]
+}

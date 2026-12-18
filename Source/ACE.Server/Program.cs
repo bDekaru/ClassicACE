@@ -282,6 +282,8 @@ namespace ACE.Server
                 {
                     log.LogError($"Building the road network failed, /followroad builds it on first use: {ex}");
                 }
+
+                CreatureGeneration.CreatureGenerationManager.Load();
             }
 
             log.LogInformation("Initializing PlayerManager...");

@@ -1,0 +1,113 @@
+{
+ "family": "drudge-free",
+ "levels": [
+  1,
+  10
+ ],
+ "points": {
+  "health": 0,
+  "defense": 0,
+  "armor": 0,
+  "attack": 0,
+  "damage": 0,
+  "speed": 0
+ },
+ "stages": {
+  "free": {
+   "allies": [],
+   "foes": []
+  }
+ },
+ "ladder": [
+  {
+   "wcid": 7,
+   "name": "Drudge Skulker",
+   "stage": "free",
+   "archetype": "melee",
+   "levels": [
+    1,
+    2
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.13
+   },
+   "variants": [
+    1321
+   ]
+  },
+  {
+   "wcid": 193,
+   "name": "Drudge Slinker",
+   "stage": "free",
+   "archetype": "melee",
+   "levels": [
+    3,
+    3
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.17
+   },
+   "variants": [
+    1468,
+    5165
+   ]
+  },
+  {
+   "wcid": 940,
+   "name": "Drudge Sneaker",
+   "stage": "free",
+   "archetype": "melee",
+   "levels": [
+    4,
+    4
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.17
+   },
+   "variants": [
+    1322
+   ]
+  },
+  {
+   "wcid": 192,
+   "name": "Drudge Prowler",
+   "stage": "free",
+   "archetype": "melee",
+   "levels": [
+    5,
+    5
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.12
+   },
+   "variants": [
+    1255,
+    1521,
+    5370,
+    27893
+   ]
+  },
+  {
+   "wcid": 1464,
+   "name": "Drudge Robber",
+   "stage": "free",
+   "archetype": "melee",
+   "levels": [
+    6,
+    10
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.25
+   },
+   "variants": [
+    1407,
+    1410
+   ]
+  }
+ ]
+}

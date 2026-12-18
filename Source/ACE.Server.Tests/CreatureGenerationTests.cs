@@ -1,0 +1,189 @@
+using System;
+using System.IO;
+using System.Linq;
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+using ACE.Server.CreatureGeneration;
+
+namespace ACE.Server.Tests
+{
+    [TestClass]
+    public class CreatureGenerationTests
+    {
+        private static string ShippedFolder => Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data", "families");
+
+        private static LadderRung Rung(uint wcid, string name, int min, int max, string stage = "free", string archetype = "melee") =>
+            new() { Wcid = wcid, Name = name, Stage = stage, Archetype = archetype, Levels = new[] { min, max } };
+
+        private static CreatureFamily Family(params LadderRung[] rungs) => new()
+        {
+            Family = "test",
+            Levels = new[] { 1, 100 },
+            Stages = { ["free"] = new FamilyStage(), ["group"] = new FamilyStage { Group = true, Hp = "weenie" } },
+            Ladder = rungs.ToList()
+        };
+
+        private static string FamilyJson(string family, string rungs) =>
+            "{ \"family\": \"" + family + "\", \"levels\": [1, 50], \"stages\": { \"free\": {} }, \"ladder\": [" + rungs + "] }";
+
+        private static string RungJson(int wcid, string name, int min, int max) =>
+            "{ \"wcid\": " + wcid + ", \"name\": \"" + name + "\", \"stage\": \"free\", \"archetype\": \"melee\", \"levels\": [" + min + ", " + max + "] }";
+
+        private static string WriteFolder(params (string file, string json)[] files)
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "creaturegen-" + Guid.NewGuid());
+            Directory.CreateDirectory(folder);
+
+            foreach (var (file, json) in files)
+                File.WriteAllText(Path.Combine(folder, file), json);
+
+            return folder;
+        }
+
+        [TestMethod]
+        public void ShippedFamilies_LoadWithoutProblems()
+        {
+            var set = CreatureFamilySet.Load(ShippedFolder, null, out var problems);
+
+            Assert.AreEqual(0, problems.Count, string.Join("; ", problems));
+            CollectionAssert.AreEquivalent(new[] { "drudge-aerbax", "drudge-free", "drudge-virindi" }, set.Families.Select(f => f.Family).ToList());
+
+            Assert.IsTrue(set.TryGetRung(1631, out var family, out var rung));
+            Assert.AreEqual("drudge-virindi", family.Family);
+            Assert.AreEqual("Drudge Servant", rung.Name);
+
+            Assert.IsTrue(set.TryGetRung(1407, out _, out var variantRung), "a converted Slave variant belongs to the Robber rung");
+            Assert.AreEqual("Drudge Robber", variantRung.Name);
+        }
+
+        [TestMethod]
+        public void ShippedFamilies_SeraphsAreAGroupStageKeepingTheirHealth()
+        {
+            var set = CreatureFamilySet.Load(ShippedFolder, null, out _);
+
+            Assert.IsTrue(set.TryGetRung(22899, out var family, out var seraph));
+
+            var stage = family.Stages[seraph.Stage];
+            Assert.IsTrue(stage.Group);
+            Assert.AreEqual("weenie", stage.Hp);
+        }
+
+        [TestMethod]
+        public void Validate_SoundFamily_HasNoErrors()
+        {
+            var family = Family(Rung(1, "A", 1, 5), Rung(2, "B", 6, 10), Rung(3, "C", 5, 20, archetype: "caster"));
+
+            Assert.AreEqual(0, family.Validate().Count);
+        }
+
+        [TestMethod]
+        public void Validate_FlagsGapsAndOverlapsWithinOneLadderOnly()
+        {
+            Assert.AreEqual(1, Family(Rung(1, "A", 1, 5), Rung(2, "B", 7, 10)).Validate().Count, "gap");
+            Assert.AreEqual(1, Family(Rung(1, "A", 1, 6), Rung(2, "B", 6, 10)).Validate().Count, "overlap");
+            Assert.AreEqual(0, Family(Rung(1, "A", 1, 6), Rung(2, "B", 3, 10, stage: "group")).Validate().Count, "other stage");
+            Assert.AreEqual(0, Family(Rung(1, "A", 1, 6), Rung(2, "B", 3, 10, archetype: "archer")).Validate().Count, "other archetype");
+        }
+
+        [TestMethod]
+        public void Validate_FlagsBadValues()
+        {
+            Assert.IsTrue(Family(Rung(1, "A", 1, 5), Rung(1, "B", 6, 9)).Validate().Any(e => e.Contains("twice")));
+            Assert.IsTrue(Family(Rung(1, "A", 1, 5, stage: "nowhere")).Validate().Any(e => e.Contains("stage")));
+            Assert.IsTrue(Family(Rung(1, "A", 1, 5, archetype: "tank")).Validate().Any(e => e.Contains("archetype")));
+            Assert.IsTrue(Family(Rung(1, "A", 0, 5)).Validate().Any(e => e.Contains("outside")));
+
+            var family = Family(Rung(1, "A", 1, 5));
+            family.Points.Health = 1;
+            Assert.IsTrue(family.Validate().Any(e => e.Contains("points")), "points not summing to 0");
+
+            family.Points.Health = 4;
+            family.Points.Attack = -4;
+            Assert.IsTrue(family.Validate().Any(e => e.Contains("points")), "points beyond the cap");
+
+            family = Family(Rung(1, "A", 1, 5));
+            family.Stages["group"].Hp = null;
+            Assert.IsTrue(family.Validate().Any(e => e.Contains("group stage")));
+
+            family = Family(Rung(1, "A", 1, 5));
+            family.Levels = new[] { 1, CreatureFamily.MaxLevel + 1 };
+            Assert.IsTrue(family.Validate().Any(e => e.Contains("levels")));
+        }
+
+        [TestMethod]
+        public void ChooseRung_KeepsTheRungWhoseRangeFitsAndOtherwiseTakesTheNearest()
+        {
+            var a = Rung(1, "A", 1, 5);
+            var b = Rung(2, "B", 6, 10);
+            var other = Rung(3, "C", 1, 20, archetype: "caster");
+            var family = Family(a, b, other);
+
+            Assert.AreSame(a, family.ChooseRung(b, 3));
+            Assert.AreSame(b, family.ChooseRung(a, 8));
+            Assert.AreSame(b, family.ChooseRung(a, 40), "beyond the ladder takes the end rung");
+            Assert.AreSame(a, family.ChooseRung(b, 0), "below the ladder takes the first rung");
+            Assert.AreSame(other, family.ChooseRung(other, 50), "never leaves the archetype");
+        }
+
+        [TestMethod]
+        public void Load_SkipsOnlyTheFamilyThatFails()
+        {
+            var folder = WriteFolder(
+                ("a.json", FamilyJson("a", RungJson(1, "One", 1, 10))),
+                ("b.json", FamilyJson("b", RungJson(1, "One", 1, 10))),
+                ("c.json", FamilyJson("c", RungJson(3, "Three", 1, 5) + "," + RungJson(4, "Four", 8, 10))),
+                ("d.json", "{ not json"),
+                ("e.json", FamilyJson("e", RungJson(5, "Five", 1, 10))),
+                ("f.json", FamilyJson("f", RungJson(6, "Six", 1, 10)).Replace("\"levels\": [1, 50]", "\"points\": null, \"levels\": [1, 50]")),
+                ("g.json", FamilyJson("g", RungJson(7, "Seven", 1, 10)).Replace("\"family\"", "\"famly\"")));
+
+            try
+            {
+                var set = CreatureFamilySet.Load(folder, null, out var problems);
+
+                CollectionAssert.AreEqual(new[] { "a", "e" }, set.Families.Select(f => f.Family).ToList());
+                Assert.IsTrue(problems.Any(p => p.StartsWith("b.json") && p.Contains("already in family a")));
+                Assert.IsTrue(problems.Any(p => p.StartsWith("c.json") && p.Contains("gap")));
+                Assert.IsTrue(problems.Any(p => p.StartsWith("d.json")));
+                Assert.IsTrue(problems.Any(p => p.StartsWith("f.json")), "null content");
+                Assert.IsTrue(problems.Any(p => p.StartsWith("g.json")), "misspelled key");
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [TestMethod]
+        public void Load_MissingFolder_IsReportedNotThrown()
+        {
+            var set = CreatureFamilySet.Load(Path.Combine(Path.GetTempPath(), "creaturegen-missing-" + Guid.NewGuid()), null, out var problems);
+
+            Assert.AreEqual(0, set.Families.Count);
+            Assert.AreEqual(1, problems.Count);
+        }
+
+        [TestMethod]
+        public void Load_ChecksTheLadderAgainstTheWeenies()
+        {
+            var folder = WriteFolder(
+                ("a.json", FamilyJson("a", RungJson(1, "One", 1, 10))),
+                ("b.json", FamilyJson("b", RungJson(2, "Two", 1, 10))),
+                ("c.json", FamilyJson("c", RungJson(3, "Three", 1, 10).Replace("}", ", \"variants\": [4] }"))));
+
+            try
+            {
+                var set = CreatureFamilySet.Load(folder, wcid => wcid switch { 1 => "One", 2 => "Deux", 3 => "Three", 4 => "Other", _ => null }, out var problems);
+
+                CollectionAssert.AreEqual(new[] { "a" }, set.Families.Select(f => f.Family).ToList());
+                Assert.IsTrue(problems.Any(p => p.StartsWith("b.json") && p.Contains("named Deux")));
+                Assert.IsTrue(problems.Any(p => p.StartsWith("c.json") && p.Contains("weenie 4 is named Other")), "a variant must carry the rung's name");
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+    }
+}

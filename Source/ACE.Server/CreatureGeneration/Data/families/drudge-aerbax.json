@@ -1,0 +1,57 @@
+{
+ "family": "drudge-aerbax",
+ "levels": [
+  40,
+  130
+ ],
+ "points": {
+  "health": 0,
+  "defense": 0,
+  "armor": 0,
+  "attack": 0,
+  "damage": 0,
+  "speed": 0
+ },
+ "stages": {
+  "war-room": {
+   "allies": [],
+   "foes": []
+  }
+ },
+ "ladder": [
+  {
+   "wcid": 30647,
+   "name": "Drudge Ballast",
+   "stage": "war-room",
+   "archetype": "melee",
+   "levels": [
+    48,
+    79
+   ]
+  },
+  {
+   "wcid": 30646,
+   "name": "Drudge Laborer",
+   "stage": "war-room",
+   "archetype": "caster",
+   "levels": [
+    55,
+    92
+   ]
+  },
+  {
+   "wcid": 30649,
+   "name": "Drudge Toiler",
+   "stage": "war-room",
+   "archetype": "melee",
+   "levels": [
+    80,
+    118
+   ],
+   "ranged_fallback": {
+    "type": "thrown",
+    "chance": 0.7
+   }
+  }
+ ]
+}
