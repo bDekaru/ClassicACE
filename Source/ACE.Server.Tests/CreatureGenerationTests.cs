@@ -331,6 +331,25 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
+        public void MeanStrikeDamage_FollowsHowOftenEachPartStrikes()
+        {
+            var row = SoundCurve().At(10);
+            var parts = new Dictionary<CombatBodyPart, PropertiesBodyPart>
+            {
+                [CombatBodyPart.Head] = new() { DVal = 100, DType = DamageType.Bludgeon },
+                [CombatBodyPart.Torso] = new() { DVal = 20, DType = DamageType.Bludgeon },
+                [CombatBodyPart.Breath] = new() { DVal = 300, DType = DamageType.Bludgeon },
+                [CombatBodyPart.Foot] = new() { DVal = 0, DType = DamageType.Bludgeon },
+            };
+            var shares = new Dictionary<CombatBodyPart, double> { [CombatBodyPart.Head] = 0.5, [CombatBodyPart.Torso] = 0.1, [CombatBodyPart.Breath] = 0.2, [CombatBodyPart.Foot] = 0.2 };
+            var bludgeon = row.FactorOf(DamageType.Bludgeon);
+
+            Assert.AreEqual((50 + 2 + 60) * bludgeon, CreatureGenerator.MeanStrikeDamage(parts, shares, row, false), 1e-9, "every strike counts, one without damage too");
+            Assert.AreEqual((50 + 2) / 0.8 * bludgeon, CreatureGenerator.MeanStrikeDamage(parts, shares, row, true), 1e-9, "a breath set on its own leaves the mean");
+            Assert.AreEqual(1, CreatureGenerator.MeanStrikeDamage(parts, new Dictionary<CombatBodyPart, double>(), row, false), "nothing strikes");
+        }
+
+        [TestMethod]
         public void Build_ReturnsNullOutsideCustomDM()
         {
             ConfigManager.Config.Server.WorldRuleset = Ruleset.EoR;

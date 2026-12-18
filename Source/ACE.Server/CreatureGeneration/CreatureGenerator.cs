@@ -12,6 +12,7 @@ using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
 using ACE.Server.Factories;
+using ACE.Server.Physics.Animation;
 using ACE.Server.WorldObjects;
 using ACE.Server.WorldObjects.Entity;
 
@@ -135,19 +136,18 @@ namespace ACE.Server.CreatureGeneration
                 item.SetProperty(PropertyInt.ResistItemAppraisal, UnappraisableResistance);
             }
 
-            // The weenie's body parts are shared by every creature made from it. Its attacking parts keep their strength relative to each other,
-            // the special attacks (breaths) included: one factor brings the mean of the parts that ordinary swings use to the curve's damage, counted after what their damage types do to the reference players
-            var parts = monster.Biota.PropertiesBodyPart ?? new Dictionary<CombatBodyPart, PropertiesBodyPart>();
-            var swingParts = parts.Where(p => p.Key != CombatBodyPart.Breath && p.Value.DVal > 0).ToList();
-            var meanDamage = (swingParts.Count > 0 ? swingParts : parts.Where(p => p.Value.DVal > 0)).Select(p => p.Value.DVal * row.FactorOf(p.Value.DType)).DefaultIfEmpty(1).Average();
-            var partMod = monster.GetAttributeMod((WorldObject)null);
-            var damageScale = row.Damage / partMod / meanDamage;
-
             // A bleed repays the swing's damage over time, so the swings of a creature that bleeds are scaled down to keep its total on the
             // curve (the data has them low for this reason). A breath does not bleed: it is set to the curve's damage itself
             var weapon = monster.GetEquippedMeleeWeapon();
             var bleedChance = Creature.InnateBleedChance(monster, weapon);
             var bleedFactor = 1 + bleedChance;
+
+            // The weenie's body parts are shared by every creature made from it. Its attacking parts keep their strength relative to each other,
+            // the special attacks (breaths) included: one factor brings the damage of an average strike to the curve's, counted after what the damage types do to the reference players
+            var parts = monster.Biota.PropertiesBodyPart ?? new Dictionary<CombatBodyPart, PropertiesBodyPart>();
+            var meanDamage = MeanStrikeDamage(parts, StrikeShares(monster, weapon, parts), row, bleedChance > 0);
+            var partMod = monster.GetAttributeMod((WorldObject)null);
+            var damageScale = row.Damage / partMod / meanDamage;
 
             if (parts.Count == 0)
                 ReportOffCurve(monster, "body parts", 0, 1);
@@ -199,6 +199,87 @@ namespace ACE.Server.CreatureGeneration
         }
 
         private static PropertiesAttribute Attribute(uint value) => new() { InitLevel = value };
+
+        private const int StrikeSamples = 500;
+
+        /// <summary>
+        /// The share of a creature's strikes that each body part makes, by weenie
+        /// </summary>
+        private static readonly ConcurrentDictionary<uint, Dictionary<CombatBodyPart, double>> Strikes = new();
+
+        /// <summary>
+        /// How often each body part strikes. An unarmed creature's part follows its attack animations, whose hooks point at parts, so the
+        /// server's own selection is sampled; an armed creature strikes with its weapon, and its parts count the same
+        /// </summary>
+        private static Dictionary<CombatBodyPart, double> StrikeShares(Creature monster, WorldObject weapon, IDictionary<CombatBodyPart, PropertiesBodyPart> parts)
+        {
+            if (weapon == null && parts.Any(p => p.Key != CombatBodyPart.Breath && p.Value.DVal > 0))
+            {
+                var sampled = Strikes.GetOrAdd(monster.WeenieClassId, _ => SampleStrikes(monster));
+                if (sampled.Count > 0)
+                    return sampled;
+            }
+
+            var attacking = parts.Where(p => p.Value.DVal > 0).ToList();
+            var ordinary = attacking.Where(p => p.Key != CombatBodyPart.Breath).ToList();
+            return (ordinary.Count > 0 ? ordinary : attacking).ToDictionary(p => p.Key, _ => 1.0);
+        }
+
+        /// <summary>
+        /// Samples the attacks a fresh creature will make: it still rests in the non-combat stance and has not read its combat table, which
+        /// the first attack does. Every strike of a swing takes its part from the swing's first hook, as the attack does
+        /// </summary>
+        private static Dictionary<CombatBodyPart, double> SampleStrikes(Creature monster)
+        {
+            var counts = new Dictionary<CombatBodyPart, double>();
+            var resting = monster.CurrentMotionState;
+
+            try
+            {
+                if (monster.CombatTable == null)
+                    monster.GetCombatTable();
+
+                monster.CurrentMotionState = new ACE.Server.Entity.Motion(monster.GetCombatStance());
+
+                for (var i = 0; i < StrikeSamples; i++)
+                {
+                    var maneuver = monster.GetCombatManeuver();
+                    if (maneuver == null)
+                        break;
+
+                    var frames = MotionTable.GetAttackFrames(monster.MotionTableId, monster.CurrentMotionState.Stance, maneuver.Value);
+                    var part = monster.GetAttackPart(maneuver.Value, frames.Count > 0 ? frames[0].attackHook : null);
+                    if (part.Value != null)
+                        counts[part.Key] = counts.GetValueOrDefault(part.Key) + Math.Max(1, frames.Count);
+                }
+            }
+            catch (Exception ex)
+            {
+                log.LogWarning(ex, "Creature generation: could not sample the strikes of {Name} ({Wcid}), its body parts count the same", monster.Name, monster.WeenieClassId);
+                counts.Clear();
+            }
+            finally
+            {
+                monster.CurrentMotionState = resting;
+            }
+
+            var total = counts.Values.Sum();
+            return counts.ToDictionary(c => c.Key, c => c.Value / total);
+        }
+
+        /// <summary>
+        /// The mean damage of a strike, before the attribute modifier and after what the damage types do to the reference players. A breath
+        /// that is set to the curve on its own (<paramref name="breathApart"/>) leaves the mean, and the other strikes stand for all of it.
+        /// A part that strikes without damage counts as a strike
+        /// </summary>
+        internal static double MeanStrikeDamage(IDictionary<CombatBodyPart, PropertiesBodyPart> parts, Dictionary<CombatBodyPart, double> shares, CurveLevel row, bool breathApart)
+        {
+            var counted = shares.Where(s => !(breathApart && s.Key == CombatBodyPart.Breath) && parts.ContainsKey(s.Key)).ToList();
+            var total = counted.Sum(s => s.Value);
+            var mean = counted.Sum(s => s.Value * parts[s.Key].DVal * row.FactorOf(parts[s.Key].DType));
+
+            return total > 0 && mean > 0 ? mean / total : 1;
+        }
 
         /// <summary>
         /// Moves the skill's initial level until the server's own calculation, which counts weapon and imbue modifiers, gives the target.
