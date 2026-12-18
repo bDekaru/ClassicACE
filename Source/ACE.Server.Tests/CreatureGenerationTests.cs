@@ -242,9 +242,9 @@ namespace ACE.Server.Tests
             var curve = CreatureCurve.Load(ShippedCurve);
 
             Assert.AreEqual(1, curve.At(1).Level);
-            Assert.AreEqual(100, curve.At(100).Level);
+            Assert.AreEqual(CreatureCurve.MaxLevel, curve.At(CreatureCurve.MaxLevel).Level);
             Assert.IsNull(curve.At(0));
-            Assert.IsNull(curve.At(101), "above 100 the curve is not measured");
+            Assert.IsNull(curve.At(CreatureCurve.MaxLevel + 1), "above the last level the curve is not measured");
 
             for (var level = 2; level <= CreatureCurve.MaxLevel; level++)
             {

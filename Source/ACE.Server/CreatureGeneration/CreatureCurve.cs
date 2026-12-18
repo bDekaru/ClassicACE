@@ -11,11 +11,11 @@ namespace ACE.Server.CreatureGeneration
 {
     /// <summary>
     /// What a plain creature of each level is: the stats at which it is a standard fight for the reference player of that level.
-    /// Written by the balance sim (curve.json, camelCase), one row per level 1-100.
+    /// Written by the balance sim (curve.json, camelCase), one row per level 1-130 (above 100 against hypothetical players, as the level cap is 100).
     /// </summary>
     public class CreatureCurve
     {
-        public const int MaxLevel = 100;
+        public const int MaxLevel = 130;
 
         private static readonly JsonSerializerOptions Options = new(ConfigManager.SerializerOptions) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 

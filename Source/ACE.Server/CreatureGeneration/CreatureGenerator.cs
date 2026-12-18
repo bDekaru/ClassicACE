@@ -209,11 +209,11 @@ namespace ACE.Server.CreatureGeneration
 
         /// <summary>
         /// How often each body part strikes. An unarmed creature's part follows its attack animations, whose hooks point at parts, so the
-        /// server's own selection is sampled; an armed creature strikes with its weapon, and its parts count the same
+        /// server's own selection is sampled; a creature that strikes with a weapon or has no melee stance has its parts count the same
         /// </summary>
         private static Dictionary<CombatBodyPart, double> StrikeShares(Creature monster, WorldObject weapon, IDictionary<CombatBodyPart, PropertiesBodyPart> parts)
         {
-            if (weapon == null && parts.Any(p => p.Key != CombatBodyPart.Breath && p.Value.DVal > 0))
+            if (weapon == null && monster.GetCombatStance() == MotionStance.HandCombat && parts.Any(p => p.Key != CombatBodyPart.Breath && p.Value.DVal > 0))
             {
                 var sampled = Strikes.GetOrAdd(monster.WeenieClassId, _ => SampleStrikes(monster));
                 if (sampled.Count > 0)

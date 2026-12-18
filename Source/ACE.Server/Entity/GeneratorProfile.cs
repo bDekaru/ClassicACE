@@ -251,7 +251,7 @@ namespace ACE.Server.Entity
             }
             else
             {
-                var wo = WorldObjectFactory.CreateNewWorldObject(Biota.WeenieClassId);
+                var wo = CreatureGeneration.CreatureGenerationManager.TryCreate(Biota.WeenieClassId, Generator.Location) ?? WorldObjectFactory.CreateNewWorldObject(Biota.WeenieClassId);
                 if (wo == null)
                 {
                     log.LogWarning("[GENERATOR] 0x{Guid}:{GeneratorWeenieClassId} {Name}.Spawn(): failed to create wcid {BiotaWeenieClassId}", Generator.Guid, Generator.WeenieClassId, Generator.Name, Biota.WeenieClassId);
