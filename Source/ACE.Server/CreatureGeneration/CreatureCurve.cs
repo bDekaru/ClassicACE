@@ -84,6 +84,12 @@ namespace ACE.Server.CreatureGeneration
         /// Damage per hit after the attribute modifier
         /// </summary>
         public double Damage { get; set; }
+
+        /// <summary>
+        /// The seconds per strike of the yardstick that <see cref="Damage"/> was measured with (its swing animation plus the powerup time, over
+        /// the strikes of a swing): a creature whose strikes take longer hits harder, so that its damage per second is the curve's
+        /// </summary>
+        public double Cycle { get; set; }
         public double Stamina { get; set; }
 
         /// <summary>
@@ -117,7 +123,7 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         public CurveLevel Clone() => (CurveLevel)MemberwiseClone();
 
-        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && RefDefenseMelee > 0 && RefDefenseMissile > 0 && Damage > 0 && Stamina > 0 && Deception > 0
+        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && RefDefenseMelee > 0 && RefDefenseMissile > 0 && Damage > 0 && Cycle > 0 && Stamina > 0 && Deception > 0
             && Attributes != null && Attributes.Strength > 0 && Attributes.Endurance > 0 && Attributes.Coordination > 0 && Attributes.Focus > 0 && Attributes.Self > 0 && Attributes.Quickness > 0
             && TypeFactors != null && TypeFactors.Values.All(f => f > 0 && double.IsFinite(f));
     }

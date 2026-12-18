@@ -218,7 +218,7 @@ namespace ACE.Server.Tests
             PowerupTime = 1,
             Levels = Enumerable.Range(1, CreatureCurve.MaxLevel).Select(l => new CurveLevel
             {
-                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, RefDefenseMelee = 90 + l, RefDefenseMissile = 70 + l, Damage = 17 + l, Stamina = 120, Deception = 45 + l,
+                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, RefDefenseMelee = 90 + l, RefDefenseMissile = 70 + l, Damage = 17 + l, Cycle = 2, Stamina = 120, Deception = 45 + l,
                 Attributes = new CurveAttributes { Strength = 20, Endurance = 20, Coordination = 20, Focus = 20, Self = 20, Quickness = 20 }
             }).ToList()
         };
@@ -266,8 +266,9 @@ namespace ACE.Server.Tests
             curve = SoundCurve();
             curve.Levels[9].Health = 0;
             curve.Levels[19].Attributes = null;
+            curve.Levels[29].Cycle = 0;
             curve.Variance = 0;
-            Assert.AreEqual(3, curve.Validate().Count, "a zero health, no attributes, no variance");
+            Assert.AreEqual(4, curve.Validate().Count, "a zero health, no attributes, no cycle, no variance");
 
             curve = SoundCurve();
             curve.Levels[4].TypeFactors["Fire"] = 0;
@@ -352,6 +353,16 @@ namespace ACE.Server.Tests
         {
             Assert.IsNull(CreatureGenerator.Build(new Weenie(), SoundCurve(), CreatureCurve.MaxLevel + 1));
             Assert.IsNull(CreatureGenerator.Build(new Weenie(), SoundCurve(), 0));
+        }
+
+        [TestMethod]
+        public void SwingProfile_CycleIsTheAnimationAndWindUpSharedByItsStrikes()
+        {
+            var shares = new Dictionary<CombatBodyPart, double>();
+
+            Assert.AreEqual(3.0, new CreatureGenerator.SwingProfile(shares, 2.0, 1).Cycle(1.0), 1e-9);
+            Assert.AreEqual(1.5, new CreatureGenerator.SwingProfile(shares, 2.0, 2).Cycle(1.0), 1e-9, "a swing of two strikes");
+            Assert.IsTrue(new CreatureGenerator.SwingProfile(shares, 1.0, 1).Cycle(1.0) < new CreatureGenerator.SwingProfile(shares, 2.0, 1).Cycle(1.0), "a faster swing has the shorter cycle");
         }
 
         [TestMethod]

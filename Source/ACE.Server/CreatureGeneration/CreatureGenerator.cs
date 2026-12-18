@@ -152,12 +152,18 @@ namespace ACE.Server.CreatureGeneration
             var bleedChance = Creature.InnateBleedChance(monster, weapon);
             var bleedFactor = 1 + bleedChance;
 
+            // The curve's damage is for a strike every Cycle seconds: a creature that strikes more slowly hits harder by as much, one that strikes
+            // more often softer, so its damage per second is the curve's. Family speed points are left out, as they are what raises it
+            var swings = SwingsOf(monster, weapon);
+            var strikeRow = row.Clone();
+            strikeRow.Damage = row.Damage * (swings != null ? swings.Cycle(curve.PowerupTime) / row.Cycle : 1);
+
             // The weenie's body parts are shared by every creature made from it. Its attacking parts keep their strength relative to each other,
             // the special attacks (breaths) included: one factor brings the damage of an average strike to the curve's, counted after what the damage types do to the reference players
             var parts = monster.Biota.PropertiesBodyPart ?? new Dictionary<CombatBodyPart, PropertiesBodyPart>();
-            var meanDamage = MeanStrikeDamage(parts, StrikeShares(monster, weapon, parts), row, bleedChance > 0);
+            var meanDamage = MeanStrikeDamage(parts, StrikeShares(swings, parts, weapon), row, bleedChance > 0);
             var partMod = monster.GetAttributeMod((WorldObject)null);
-            var damageScale = row.Damage / partMod / meanDamage;
+            var damageScale = strikeRow.Damage / partMod / meanDamage;
 
             if (parts.Count == 0)
                 ReportOffCurve(monster, "body parts", 0, 1);
@@ -179,7 +185,7 @@ namespace ACE.Server.CreatureGeneration
 
                 if (part.DVal > 0)
                 {
-                    var onCurve = p.Key == CombatBodyPart.Breath && bleedChance > 0 ? row.Damage / partMod / row.FactorOf(part.DType) : part.DVal * damageScale / bleedFactor;
+                    var onCurve = p.Key == CombatBodyPart.Breath && bleedChance > 0 ? strikeRow.Damage / partMod / row.FactorOf(part.DType) : part.DVal * damageScale / bleedFactor;
                     part.DVal = (int)Math.Max(1, Math.Round(onCurve));
                     part.DVar = (float)curve.Variance;
                 }
@@ -190,13 +196,17 @@ namespace ACE.Server.CreatureGeneration
             // An armed creature hits with its weapon's damage, not its body part's (a bleed only follows these melee strikes). An archer's
             // shots take their damage from its ammo, and its melee weapon is the one it falls back to
             if (weapon != null)
-                SetDamage(monster, row, curve, weapon, weapon, bleedFactor);
+                SetDamage(monster, strikeRow, curve, weapon, weapon, bleedFactor);
 
             if (archer)
             {
                 var ammo = monster.GetMissileAmmo();
                 if (ammo != null)
-                    SetDamage(monster, row, curve, ammo, monster.GetEquippedMissileWeapon(), 1);
+                {
+                    var shotRow = row.Clone();
+                    shotRow.Damage = row.Damage * ShotCycle(monster, curve) / row.Cycle;
+                    SetDamage(monster, shotRow, curve, ammo, monster.GetEquippedMissileWeapon(), 1);
+                }
                 else
                     ReportOffCurve(monster, "ammo", 0, 1);
             }
@@ -255,22 +265,55 @@ namespace ACE.Server.CreatureGeneration
         private const int StrikeSamples = 500;
 
         /// <summary>
-        /// The share of a creature's strikes that each body part makes, by weenie
+        /// What a creature's melee swings are like: the share of its strikes that each body part makes (an unarmed creature's), the mean
+        /// length of the swing animation, and the mean number of strikes in a swing
         /// </summary>
-        private static readonly ConcurrentDictionary<uint, Dictionary<CombatBodyPart, double>> Strikes = new();
+        internal record SwingProfile(Dictionary<CombatBodyPart, double> Shares, double Animation, double Strikes)
+        {
+            /// <summary>
+            /// The seconds between two strikes: the swing's animation shared by its strikes, and the wind-up before it
+            /// </summary>
+            internal double Cycle(double powerup) => (Animation + powerup) / Strikes;
+        }
+
+        /// <summary>
+        /// By weenie, wielded weapon and level: the animation speed follows the weapon and the attributes of the level
+        /// </summary>
+        private static readonly ConcurrentDictionary<(uint Weenie, uint Weapon, int Level), SwingProfile> Swings = new();
+
+        /// <summary>
+        /// The swings of a creature that fights in melee: null for one that shoots or casts, and for one whose combat table gives the server's
+        /// own selection no swing (it reports that as an error). A failure to sample is not kept, so the next spawn tries again
+        /// </summary>
+        private static SwingProfile SwingsOf(Creature monster, WorldObject weapon)
+        {
+            var stance = monster.GetCombatStance();
+            if (stance == MotionStance.Magic || monster.GetEquippedMissileWeapon() != null)
+                return null;
+
+            var key = (monster.WeenieClassId, weapon?.WeenieClassId ?? 0, monster.Level ?? 0);
+            if (Swings.TryGetValue(key, out var profile))
+                return profile;
+
+            try
+            {
+                return Swings[key] = SampleSwings(monster, weapon);
+            }
+            catch (Exception ex)
+            {
+                log.LogWarning(ex, "Creature generation: could not sample the swings of {Name} ({Wcid}), its damage is not adjusted to their pace", monster.Name, monster.WeenieClassId);
+                return null;
+            }
+        }
 
         /// <summary>
         /// How often each body part strikes. An unarmed creature's part follows its attack animations, whose hooks point at parts, so the
         /// server's own selection is sampled; a creature that strikes with a weapon or has no melee stance has its parts count the same
         /// </summary>
-        private static Dictionary<CombatBodyPart, double> StrikeShares(Creature monster, WorldObject weapon, IDictionary<CombatBodyPart, PropertiesBodyPart> parts)
+        private static Dictionary<CombatBodyPart, double> StrikeShares(SwingProfile swings, IDictionary<CombatBodyPart, PropertiesBodyPart> parts, WorldObject weapon)
         {
-            if (weapon == null && monster.GetCombatStance() == MotionStance.HandCombat && parts.Any(p => p.Key != CombatBodyPart.Breath && p.Value.DVal > 0))
-            {
-                var sampled = Strikes.GetOrAdd(monster.WeenieClassId, _ => SampleStrikes(monster));
-                if (sampled.Count > 0)
-                    return sampled;
-            }
+            if (weapon == null && swings != null && swings.Shares.Count > 0 && parts.Any(p => p.Key != CombatBodyPart.Breath && p.Value.DVal > 0))
+                return swings.Shares;
 
             var attacking = parts.Where(p => p.Value.DVal > 0).ToList();
             var ordinary = attacking.Where(p => p.Key != CombatBodyPart.Breath).ToList();
@@ -281,10 +324,13 @@ namespace ACE.Server.CreatureGeneration
         /// Samples the attacks a fresh creature will make: it still rests in the non-combat stance and has not read its combat table, which
         /// the first attack does. Every strike of a swing takes its part from the swing's first hook, as the attack does
         /// </summary>
-        private static Dictionary<CombatBodyPart, double> SampleStrikes(Creature monster)
+        private static SwingProfile SampleSwings(Creature monster, WorldObject weapon)
         {
             var counts = new Dictionary<CombatBodyPart, double>();
             var resting = monster.CurrentMotionState;
+            var (height, type, alternate) = (monster.AttackHeight, monster.AttackType, monster.DualWieldAlternate);
+            double animation = 0, strikes = 0;
+            var swings = 0;
 
             try
             {
@@ -293,30 +339,56 @@ namespace ACE.Server.CreatureGeneration
 
                 monster.CurrentMotionState = new ACE.Server.Entity.Motion(monster.GetCombatStance());
 
-                for (var i = 0; i < StrikeSamples; i++)
+                // a weapon's multi-strike swings are faster, as in DoSwingMotion
+                var speed = monster.GetAnimSpeed();
+                var multiStrikeSpeed = speed * (weapon != null && !monster.TwoHandedCombat ? 1.3f : 1.0f);
+
+                // the roll of the attack height can pick one the table lacks: that one gives no swing, and the next roll may
+                for (var rolls = 0; swings < StrikeSamples && rolls < 2 * StrikeSamples; rolls++)
                 {
                     var maneuver = monster.GetCombatManeuver();
                     if (maneuver == null)
-                        break;
+                        continue;
 
-                    var frames = MotionTable.GetAttackFrames(monster.MotionTableId, monster.CurrentMotionState.Stance, maneuver.Value);
-                    var part = monster.GetAttackPart(maneuver.Value, frames.Count > 0 ? frames[0].attackHook : null);
-                    if (part.Value != null)
-                        counts[part.Key] = counts.GetValueOrDefault(part.Key) + Math.Max(1, frames.Count);
+                    swings++;
+
+                    var stance = monster.CurrentMotionState.Stance;
+                    var frames = MotionTable.GetAttackFrames(monster.MotionTableId, stance, maneuver.Value);
+                    animation += MotionTable.GetAnimationLength(monster.MotionTableId, stance, maneuver.Value, maneuver.Value.IsMultiStrike() ? multiStrikeSpeed : speed);
+                    strikes += Math.Max(1, frames.Count);
+
+                    if (weapon == null)
+                    {
+                        var part = monster.GetAttackPart(maneuver.Value, frames.Count > 0 ? frames[0].attackHook : null);
+                        if (part.Value != null)
+                            counts[part.Key] = counts.GetValueOrDefault(part.Key) + Math.Max(1, frames.Count);
+                    }
                 }
-            }
-            catch (Exception ex)
-            {
-                log.LogWarning(ex, "Creature generation: could not sample the strikes of {Name} ({Wcid}), its body parts count the same", monster.Name, monster.WeenieClassId);
-                counts.Clear();
             }
             finally
             {
                 monster.CurrentMotionState = resting;
+                (monster.AttackHeight, monster.AttackType, monster.DualWieldAlternate) = (height, type, alternate);
             }
 
+            if (swings == 0)
+                return null;
+
             var total = counts.Values.Sum();
-            return counts.ToDictionary(c => c.Key, c => c.Value / total);
+            return new SwingProfile(counts.ToDictionary(c => c.Key, c => c.Value / total), animation / swings, strikes / swings);
+        }
+
+        /// <summary>
+        /// The seconds a shot takes, powerup time included: aiming, then reloading and returning to rest, as the missile attack does
+        /// </summary>
+        private static double ShotCycle(Creature monster, CreatureCurve curve)
+        {
+            var stance = monster.GetCombatStance();
+            var aim = MotionTable.GetAnimationLength(monster.MotionTableId, stance, MotionCommand.AimLevel);
+            var reload = MotionTable.GetAnimationLength(monster.MotionTableId, stance, MotionCommand.Reload, monster.GetAnimSpeed());
+            var link = MotionTable.GetAnimationLength(monster.MotionTableId, stance, reload > 0 ? MotionCommand.Reload : MotionCommand.AimLevel, MotionCommand.Ready);
+
+            return aim + reload + link + curve.PowerupTime;
         }
 
         /// <summary>

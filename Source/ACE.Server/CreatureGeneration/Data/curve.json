@@ -18,7 +18,7 @@
    "missileDefense": 64.8,
    "magicDefense": 35.7,
    "armor": 16.0,
-   "damage": 17.0,
+   "damage": 11.1,
    "attributeScale": 0.3,
    "refAttackMelee": 99.0,
    "refAttackMissile": 83.0,
@@ -36,6 +36,7 @@
     "self": 10,
     "quickness": 18
    },
+   "cycle": 2.0,
    "stamina": 120,
    "deception": 45,
    "typeFactors": {
@@ -57,7 +58,7 @@
    "missileDefense": 70.6,
    "magicDefense": 44.8,
    "armor": 16.0,
-   "damage": 18.7,
+   "damage": 12.2,
    "attributeScale": 0.36,
    "refAttackMelee": 105.5,
    "refAttackMissile": 88.9,
@@ -75,6 +76,7 @@
     "self": 11,
     "quickness": 21
    },
+   "cycle": 2.0,
    "stamina": 120,
    "deception": 48,
    "typeFactors": {
@@ -96,7 +98,7 @@
    "missileDefense": 78.0,
    "magicDefense": 50.8,
    "armor": 16.2,
-   "damage": 19.5,
+   "damage": 12.8,
    "attributeScale": 0.42,
    "refAttackMelee": 111.8,
    "refAttackMissile": 94.6,
@@ -114,6 +116,7 @@
     "self": 13,
     "quickness": 25
    },
+   "cycle": 2.0,
    "stamina": 120,
    "deception": 52,
    "typeFactors": {
@@ -135,7 +138,7 @@
    "missileDefense": 85.6,
    "magicDefense": 58.4,
    "armor": 16.3,
-   "damage": 20.2,
+   "damage": 13.3,
    "attributeScale": 0.48,
    "refAttackMelee": 118.6,
    "refAttackMissile": 100.9,
@@ -153,6 +156,7 @@
     "self": 14,
     "quickness": 29
    },
+   "cycle": 2.0,
    "stamina": 120,
    "deception": 55,
    "typeFactors": {
@@ -174,7 +178,7 @@
    "missileDefense": 93.2,
    "magicDefense": 66.4,
    "armor": 16.3,
-   "damage": 21.0,
+   "damage": 14.0,
    "attributeScale": 0.55,
    "refAttackMelee": 125.6,
    "refAttackMissile": 107.4,
@@ -192,6 +196,7 @@
     "self": 16,
     "quickness": 33
    },
+   "cycle": 2.0,
    "stamina": 120,
    "deception": 58,
    "typeFactors": {
@@ -213,7 +218,7 @@
    "missileDefense": 102.4,
    "magicDefense": 76.3,
    "armor": 16.4,
-   "damage": 22.5,
+   "damage": 15.0,
    "attributeScale": 0.63,
    "refAttackMelee": 133.7,
    "refAttackMissile": 114.9,
@@ -231,6 +236,7 @@
     "self": 23,
     "quickness": 42
    },
+   "cycle": 2.0,
    "stamina": 158,
    "deception": 62,
    "typeFactors": {
@@ -252,7 +258,7 @@
    "missileDefense": 112.2,
    "magicDefense": 85.4,
    "armor": 16.4,
-   "damage": 24.0,
+   "damage": 16.1,
    "attributeScale": 0.7,
    "refAttackMelee": 141.8,
    "refAttackMissile": 122.5,
@@ -270,6 +276,7 @@
     "self": 30,
     "quickness": 51
    },
+   "cycle": 2.0,
    "stamina": 197,
    "deception": 65,
    "typeFactors": {
@@ -291,7 +298,7 @@
    "missileDefense": 122.1,
    "magicDefense": 95.4,
    "armor": 16.6,
-   "damage": 25.6,
+   "damage": 17.3,
    "attributeScale": 0.77,
    "refAttackMelee": 150.2,
    "refAttackMissile": 130.3,
@@ -309,6 +316,7 @@
     "self": 39,
     "quickness": 62
    },
+   "cycle": 2.0,
    "stamina": 235,
    "deception": 68,
    "typeFactors": {
@@ -330,7 +338,7 @@
    "missileDefense": 132.5,
    "magicDefense": 105.0,
    "armor": 16.7,
-   "damage": 27.7,
+   "damage": 18.8,
    "attributeScale": 0.83,
    "refAttackMelee": 158.8,
    "refAttackMissile": 138.4,
@@ -348,6 +356,7 @@
     "self": 42,
     "quickness": 66
    },
+   "cycle": 2.0,
    "stamina": 238,
    "deception": 72,
    "typeFactors": {
@@ -369,7 +378,7 @@
    "missileDefense": 142.9,
    "magicDefense": 116.0,
    "armor": 16.9,
-   "damage": 30.4,
+   "damage": 20.8,
    "attributeScale": 0.88,
    "refAttackMelee": 167.3,
    "refAttackMissile": 146.4,
@@ -387,6 +396,7 @@
     "self": 44,
     "quickness": 71
    },
+   "cycle": 2.0,
    "stamina": 240,
    "deception": 75,
    "typeFactors": {
@@ -408,7 +418,7 @@
    "missileDefense": 153.0,
    "magicDefense": 124.9,
    "armor": 17.0,
-   "damage": 33.4,
+   "damage": 23.1,
    "attributeScale": 0.93,
    "refAttackMelee": 175.7,
    "refAttackMissile": 154.3,
@@ -426,6 +436,7 @@
     "self": 54,
     "quickness": 78
    },
+   "cycle": 2.0,
    "stamina": 242,
    "deception": 78,
    "typeFactors": {
@@ -447,7 +458,7 @@
    "missileDefense": 163.6,
    "magicDefense": 133.8,
    "armor": 17.2,
-   "damage": 36.4,
+   "damage": 25.4,
    "attributeScale": 0.96,
    "refAttackMelee": 183.8,
    "refAttackMissile": 162.0,
@@ -465,6 +476,7 @@
     "self": 64,
     "quickness": 85
    },
+   "cycle": 2.0,
    "stamina": 244,
    "deception": 82,
    "typeFactors": {
@@ -486,7 +498,7 @@
    "missileDefense": 173.9,
    "magicDefense": 141.7,
    "armor": 17.3,
-   "damage": 40.5,
+   "damage": 28.3,
    "attributeScale": 0.99,
    "refAttackMelee": 191.9,
    "refAttackMissile": 169.4,
@@ -504,6 +516,7 @@
     "self": 73,
     "quickness": 91
    },
+   "cycle": 2.0,
    "stamina": 246,
    "deception": 85,
    "typeFactors": {
@@ -525,7 +538,7 @@
    "missileDefense": 183.8,
    "magicDefense": 149.0,
    "armor": 17.4,
-   "damage": 45.5,
+   "damage": 32.0,
    "attributeScale": 1.0,
    "refAttackMelee": 199.6,
    "refAttackMissile": 176.7,
@@ -543,6 +556,7 @@
     "self": 82,
     "quickness": 96
    },
+   "cycle": 2.0,
    "stamina": 248,
    "deception": 88,
    "typeFactors": {
@@ -564,7 +578,7 @@
    "missileDefense": 192.0,
    "magicDefense": 154.5,
    "armor": 17.7,
-   "damage": 49.2,
+   "damage": 34.9,
    "attributeScale": 1.0,
    "refAttackMelee": 206.0,
    "refAttackMissile": 182.7,
@@ -582,6 +596,7 @@
     "self": 90,
     "quickness": 100
    },
+   "cycle": 2.0,
    "stamina": 250,
    "deception": 92,
    "typeFactors": {
@@ -603,7 +618,7 @@
    "missileDefense": 199.5,
    "magicDefense": 160.0,
    "armor": 17.8,
-   "damage": 53.1,
+   "damage": 37.5,
    "attributeScale": 1.0,
    "refAttackMelee": 212.3,
    "refAttackMissile": 188.5,
@@ -621,6 +636,7 @@
     "self": 90,
     "quickness": 100
    },
+   "cycle": 2.0,
    "stamina": 256,
    "deception": 95,
    "typeFactors": {
@@ -642,7 +658,7 @@
    "missileDefense": 206.2,
    "magicDefense": 164.0,
    "armor": 17.9,
-   "damage": 56.6,
+   "damage": 39.8,
    "attributeScale": 1.0,
    "refAttackMelee": 218.2,
    "refAttackMissile": 194.0,
@@ -660,6 +676,7 @@
     "self": 90,
     "quickness": 100
    },
+   "cycle": 2.0,
    "stamina": 262,
    "deception": 98,
    "typeFactors": {
@@ -681,7 +698,7 @@
    "missileDefense": 212.7,
    "magicDefense": 169.5,
    "armor": 18.2,
-   "damage": 60.4,
+   "damage": 42.4,
    "attributeScale": 1.0,
    "refAttackMelee": 223.8,
    "refAttackMissile": 199.1,
@@ -699,6 +716,7 @@
     "self": 90,
     "quickness": 100
    },
+   "cycle": 2.0,
    "stamina": 268,
    "deception": 102,
    "typeFactors": {
@@ -720,7 +738,7 @@
    "missileDefense": 218.6,
    "magicDefense": 174.7,
    "armor": 18.4,
-   "damage": 63.8,
+   "damage": 44.8,
    "attributeScale": 1.0,
    "refAttackMelee": 229.1,
    "refAttackMissile": 204.1,
@@ -738,6 +756,7 @@
     "self": 90,
     "quickness": 100
    },
+   "cycle": 2.0,
    "stamina": 274,
    "deception": 105,
    "typeFactors": {
@@ -759,7 +778,7 @@
    "missileDefense": 224.1,
    "magicDefense": 179.9,
    "armor": 18.5,
-   "damage": 66.5,
+   "damage": 46.8,
    "attributeScale": 1.0,
    "refAttackMelee": 234.4,
    "refAttackMissile": 208.8,
@@ -777,6 +796,7 @@
     "self": 90,
     "quickness": 100
    },
+   "cycle": 2.0,
    "stamina": 280,
    "deception": 108,
    "typeFactors": {
@@ -798,7 +818,7 @@
    "missileDefense": 230.3,
    "magicDefense": 185.1,
    "armor": 18.6,
-   "damage": 71.4,
+   "damage": 48.2,
    "attributeScale": 1.0,
    "refAttackMelee": 240.4,
    "refAttackMissile": 214.0,
@@ -816,6 +836,7 @@
     "self": 91,
     "quickness": 108
    },
+   "cycle": 2.0,
    "stamina": 286,
    "deception": 112,
    "typeFactors": {
@@ -837,7 +858,7 @@
    "missileDefense": 236.5,
    "magicDefense": 190.5,
    "armor": 18.8,
-   "damage": 76.1,
+   "damage": 49.4,
    "attributeScale": 1.0,
    "refAttackMelee": 246.0,
    "refAttackMissile": 219.0,
@@ -855,6 +876,7 @@
     "self": 92,
     "quickness": 116
    },
+   "cycle": 2.0,
    "stamina": 292,
    "deception": 115,
    "typeFactors": {
@@ -876,7 +898,7 @@
    "missileDefense": 241.9,
    "magicDefense": 197.1,
    "armor": 18.8,
-   "damage": 80.0,
+   "damage": 49.9,
    "attributeScale": 1.0,
    "refAttackMelee": 251.5,
    "refAttackMissile": 223.8,
@@ -894,6 +916,7 @@
     "self": 93,
     "quickness": 124
    },
+   "cycle": 2.0,
    "stamina": 297,
    "deception": 118,
    "typeFactors": {
@@ -915,7 +938,7 @@
    "missileDefense": 247.3,
    "magicDefense": 204.7,
    "armor": 18.9,
-   "damage": 83.5,
+   "damage": 50.0,
    "attributeScale": 1.0,
    "refAttackMelee": 256.7,
    "refAttackMissile": 228.6,
@@ -933,6 +956,7 @@
     "self": 94,
     "quickness": 132
    },
+   "cycle": 2.0,
    "stamina": 303,
    "deception": 122,
    "typeFactors": {
@@ -954,7 +978,7 @@
    "missileDefense": 253.1,
    "magicDefense": 212.2,
    "armor": 18.9,
-   "damage": 87.1,
+   "damage": 50.5,
    "attributeScale": 1.0,
    "refAttackMelee": 261.8,
    "refAttackMissile": 233.2,
@@ -972,6 +996,7 @@
     "self": 95,
     "quickness": 140
    },
+   "cycle": 2.0,
    "stamina": 309,
    "deception": 125,
    "typeFactors": {
@@ -993,7 +1018,7 @@
    "missileDefense": 259.8,
    "magicDefense": 219.8,
    "armor": 19.0,
-   "damage": 91.5,
+   "damage": 54.1,
    "attributeScale": 1.0,
    "refAttackMelee": 267.1,
    "refAttackMissile": 237.8,
@@ -1011,6 +1036,7 @@
     "self": 98,
     "quickness": 143
    },
+   "cycle": 2.0,
    "stamina": 313,
    "deception": 127,
    "typeFactors": {
@@ -1032,7 +1058,7 @@
    "missileDefense": 265.7,
    "magicDefense": 226.3,
    "armor": 19.1,
-   "damage": 94.3,
+   "damage": 56.8,
    "attributeScale": 1.0,
    "refAttackMelee": 272.1,
    "refAttackMissile": 242.3,
@@ -1050,6 +1076,7 @@
     "self": 101,
     "quickness": 146
    },
+   "cycle": 2.0,
    "stamina": 317,
    "deception": 130,
    "typeFactors": {
@@ -1071,7 +1098,7 @@
    "missileDefense": 270.7,
    "magicDefense": 232.6,
    "armor": 19.1,
-   "damage": 96.5,
+   "damage": 59.2,
    "attributeScale": 1.0,
    "refAttackMelee": 277.1,
    "refAttackMissile": 246.7,
@@ -1089,6 +1116,7 @@
     "self": 104,
     "quickness": 149
    },
+   "cycle": 2.0,
    "stamina": 322,
    "deception": 132,
    "typeFactors": {
@@ -1110,7 +1138,7 @@
    "missileDefense": 275.9,
    "magicDefense": 239.3,
    "armor": 19.0,
-   "damage": 99.8,
+   "damage": 62.1,
    "attributeScale": 1.0,
    "refAttackMelee": 281.9,
    "refAttackMissile": 251.1,
@@ -1128,6 +1156,7 @@
     "self": 107,
     "quickness": 152
    },
+   "cycle": 2.0,
    "stamina": 326,
    "deception": 135,
    "typeFactors": {
@@ -1149,7 +1178,7 @@
    "missileDefense": 280.2,
    "magicDefense": 245.4,
    "armor": 19.1,
-   "damage": 101.8,
+   "damage": 67.0,
    "attributeScale": 1.0,
    "refAttackMelee": 285.7,
    "refAttackMissile": 254.6,
@@ -1167,6 +1196,7 @@
     "self": 110,
     "quickness": 155
    },
+   "cycle": 2.0,
    "stamina": 330,
    "deception": 137,
    "typeFactors": {
@@ -1188,7 +1218,7 @@
    "missileDefense": 284.1,
    "magicDefense": 250.6,
    "armor": 19.2,
-   "damage": 102.5,
+   "damage": 71.5,
    "attributeScale": 1.0,
    "refAttackMelee": 289.5,
    "refAttackMissile": 258.0,
@@ -1206,6 +1236,7 @@
     "self": 114,
     "quickness": 156
    },
+   "cycle": 2.0,
    "stamina": 332,
    "deception": 139,
    "typeFactors": {
@@ -1227,7 +1258,7 @@
    "missileDefense": 288.0,
    "magicDefense": 254.4,
    "armor": 19.3,
-   "damage": 102.5,
+   "damage": 75.5,
    "attributeScale": 1.0,
    "refAttackMelee": 293.1,
    "refAttackMissile": 261.3,
@@ -1245,6 +1276,7 @@
     "self": 118,
     "quickness": 156
    },
+   "cycle": 2.0,
    "stamina": 334,
    "deception": 142,
    "typeFactors": {
@@ -1266,7 +1298,7 @@
    "missileDefense": 291.8,
    "magicDefense": 257.5,
    "armor": 19.4,
-   "damage": 105.6,
+   "damage": 82.3,
    "attributeScale": 1.0,
    "refAttackMelee": 296.6,
    "refAttackMissile": 264.5,
@@ -1284,6 +1316,7 @@
     "self": 122,
     "quickness": 156
    },
+   "cycle": 2.0,
    "stamina": 336,
    "deception": 144,
    "typeFactors": {
@@ -1305,7 +1338,7 @@
    "missileDefense": 295.7,
    "magicDefense": 260.6,
    "armor": 19.5,
-   "damage": 107.3,
+   "damage": 88.5,
    "attributeScale": 1.0,
    "refAttackMelee": 300.1,
    "refAttackMissile": 267.7,
@@ -1323,6 +1356,7 @@
     "self": 126,
     "quickness": 157
    },
+   "cycle": 2.0,
    "stamina": 338,
    "deception": 147,
    "typeFactors": {
@@ -1344,7 +1378,7 @@
    "missileDefense": 299.1,
    "magicDefense": 264.1,
    "armor": 19.3,
-   "damage": 110.2,
+   "damage": 90.9,
    "attributeScale": 1.0,
    "refAttackMelee": 303.4,
    "refAttackMissile": 270.8,
@@ -1362,6 +1396,7 @@
     "self": 130,
     "quickness": 158
    },
+   "cycle": 2.0,
    "stamina": 340,
    "deception": 149,
    "typeFactors": {
@@ -1383,7 +1418,7 @@
    "missileDefense": 304.0,
    "magicDefense": 268.2,
    "armor": 19.1,
-   "damage": 116.0,
+   "damage": 95.9,
    "attributeScale": 1.0,
    "refAttackMelee": 307.6,
    "refAttackMissile": 274.7,
@@ -1401,6 +1436,7 @@
     "self": 134,
     "quickness": 158
    },
+   "cycle": 2.0,
    "stamina": 342,
    "deception": 151,
    "typeFactors": {
@@ -1422,7 +1458,7 @@
    "missileDefense": 309.4,
    "magicDefense": 273.0,
    "armor": 19.0,
-   "damage": 122.2,
+   "damage": 101.1,
    "attributeScale": 1.0,
    "refAttackMelee": 311.9,
    "refAttackMissile": 278.6,
@@ -1440,6 +1476,7 @@
     "self": 138,
     "quickness": 158
    },
+   "cycle": 2.0,
    "stamina": 344,
    "deception": 154,
    "typeFactors": {
@@ -1461,7 +1498,7 @@
    "missileDefense": 314.9,
    "magicDefense": 277.7,
    "armor": 19.0,
-   "damage": 127.4,
+   "damage": 105.8,
    "attributeScale": 1.0,
    "refAttackMelee": 316.1,
    "refAttackMissile": 282.6,
@@ -1479,6 +1516,7 @@
     "self": 142,
     "quickness": 159
    },
+   "cycle": 2.0,
    "stamina": 346,
    "deception": 156,
    "typeFactors": {
@@ -1500,7 +1538,7 @@
    "missileDefense": 320.2,
    "magicDefense": 282.3,
    "armor": 18.9,
-   "damage": 131.7,
+   "damage": 110.0,
    "attributeScale": 1.0,
    "refAttackMelee": 320.3,
    "refAttackMissile": 286.4,
@@ -1518,6 +1556,7 @@
     "self": 146,
     "quickness": 160
    },
+   "cycle": 2.0,
    "stamina": 348,
    "deception": 159,
    "typeFactors": {
@@ -1539,7 +1578,7 @@
    "missileDefense": 326.8,
    "magicDefense": 287.4,
    "armor": 18.8,
-   "damage": 141.9,
+   "damage": 119.1,
    "attributeScale": 1.0,
    "refAttackMelee": 324.4,
    "refAttackMissile": 290.3,
@@ -1557,6 +1596,7 @@
     "self": 150,
     "quickness": 160
    },
+   "cycle": 2.0,
    "stamina": 350,
    "deception": 161,
    "typeFactors": {
@@ -1578,7 +1618,7 @@
    "missileDefense": 332.9,
    "magicDefense": 292.9,
    "armor": 18.8,
-   "damage": 150.4,
+   "damage": 127.1,
    "attributeScale": 1.0,
    "refAttackMelee": 328.6,
    "refAttackMissile": 294.1,
@@ -1596,6 +1636,7 @@
     "self": 148,
     "quickness": 164
    },
+   "cycle": 2.0,
    "stamina": 355,
    "deception": 163,
    "typeFactors": {
@@ -1617,7 +1658,7 @@
    "missileDefense": 339.0,
    "magicDefense": 298.8,
    "armor": 18.7,
-   "damage": 161.5,
+   "damage": 137.5,
    "attributeScale": 1.0,
    "refAttackMelee": 332.7,
    "refAttackMissile": 297.9,
@@ -1635,6 +1676,7 @@
     "self": 146,
     "quickness": 168
    },
+   "cycle": 2.0,
    "stamina": 360,
    "deception": 166,
    "typeFactors": {
@@ -1656,7 +1698,7 @@
    "missileDefense": 345.4,
    "magicDefense": 304.6,
    "armor": 18.7,
-   "damage": 174.0,
+   "damage": 149.3,
    "attributeScale": 1.0,
    "refAttackMelee": 336.9,
    "refAttackMissile": 301.7,
@@ -1674,6 +1716,7 @@
     "self": 144,
     "quickness": 172
    },
+   "cycle": 2.0,
    "stamina": 365,
    "deception": 168,
    "typeFactors": {
@@ -1695,7 +1738,7 @@
    "missileDefense": 351.4,
    "magicDefense": 309.9,
    "armor": 18.6,
-   "damage": 184.3,
+   "damage": 159.8,
    "attributeScale": 1.0,
    "refAttackMelee": 340.9,
    "refAttackMissile": 305.4,
@@ -1713,6 +1756,7 @@
     "self": 142,
     "quickness": 176
    },
+   "cycle": 2.0,
    "stamina": 370,
    "deception": 171,
    "typeFactors": {
@@ -1734,7 +1778,7 @@
    "missileDefense": 355.9,
    "magicDefense": 315.0,
    "armor": 18.5,
-   "damage": 192.8,
+   "damage": 168.8,
    "attributeScale": 1.0,
    "refAttackMelee": 343.9,
    "refAttackMissile": 308.0,
@@ -1752,6 +1796,7 @@
     "self": 140,
     "quickness": 180
    },
+   "cycle": 2.0,
    "stamina": 375,
    "deception": 173,
    "typeFactors": {
@@ -1773,7 +1818,7 @@
    "missileDefense": 359.8,
    "magicDefense": 318.8,
    "armor": 18.4,
-   "damage": 201.3,
+   "damage": 176.6,
    "attributeScale": 1.0,
    "refAttackMelee": 346.8,
    "refAttackMissile": 310.5,
@@ -1791,6 +1836,7 @@
     "self": 138,
     "quickness": 184
    },
+   "cycle": 2.0,
    "stamina": 380,
    "deception": 175,
    "typeFactors": {
@@ -1812,7 +1858,7 @@
    "missileDefense": 363.6,
    "magicDefense": 322.2,
    "armor": 18.2,
-   "damage": 211.7,
+   "damage": 185.9,
    "attributeScale": 1.0,
    "refAttackMelee": 349.5,
    "refAttackMissile": 312.9,
@@ -1830,6 +1876,7 @@
     "self": 136,
     "quickness": 188
    },
+   "cycle": 2.0,
    "stamina": 385,
    "deception": 178,
    "typeFactors": {
@@ -1851,7 +1898,7 @@
    "missileDefense": 367.0,
    "magicDefense": 326.4,
    "armor": 18.1,
-   "damage": 222.1,
+   "damage": 194.9,
    "attributeScale": 1.0,
    "refAttackMelee": 351.9,
    "refAttackMissile": 315.1,
@@ -1869,6 +1916,7 @@
     "self": 134,
     "quickness": 192
    },
+   "cycle": 2.0,
    "stamina": 390,
    "deception": 180,
    "typeFactors": {
@@ -1890,7 +1938,7 @@
    "missileDefense": 369.5,
    "magicDefense": 330.5,
    "armor": 18.0,
-   "damage": 224.2,
+   "damage": 196.4,
    "attributeScale": 1.0,
    "refAttackMelee": 354.4,
    "refAttackMissile": 317.2,
@@ -1908,6 +1956,7 @@
     "self": 132,
     "quickness": 196
    },
+   "cycle": 2.0,
    "stamina": 395,
    "deception": 183,
    "typeFactors": {
@@ -1929,7 +1978,7 @@
    "missileDefense": 372.0,
    "magicDefense": 334.0,
    "armor": 17.9,
-   "damage": 229.3,
+   "damage": 200.3,
    "attributeScale": 1.0,
    "refAttackMelee": 356.6,
    "refAttackMissile": 319.1,
@@ -1947,6 +1996,7 @@
     "self": 130,
     "quickness": 200
    },
+   "cycle": 2.0,
    "stamina": 400,
    "deception": 185,
    "typeFactors": {
@@ -1968,7 +2018,7 @@
    "missileDefense": 373.8,
    "magicDefense": 336.3,
    "armor": 17.8,
-   "damage": 230.4,
+   "damage": 200.7,
    "attributeScale": 1.0,
    "refAttackMelee": 358.7,
    "refAttackMissile": 321.0,
@@ -1986,6 +2036,7 @@
     "self": 134,
     "quickness": 201
    },
+   "cycle": 2.0,
    "stamina": 401,
    "deception": 187,
    "typeFactors": {
@@ -2007,7 +2058,7 @@
    "missileDefense": 375.1,
    "magicDefense": 338.5,
    "armor": 17.8,
-   "damage": 231.4,
+   "damage": 200.8,
    "attributeScale": 1.0,
    "refAttackMelee": 360.7,
    "refAttackMissile": 322.8,
@@ -2025,6 +2076,7 @@
     "self": 138,
     "quickness": 202
    },
+   "cycle": 2.0,
    "stamina": 402,
    "deception": 189,
    "typeFactors": {
@@ -2046,7 +2098,7 @@
    "missileDefense": 376.6,
    "magicDefense": 340.5,
    "armor": 18.1,
-   "damage": 233.6,
+   "damage": 201.2,
    "attributeScale": 1.0,
    "refAttackMelee": 362.5,
    "refAttackMissile": 324.5,
@@ -2064,6 +2116,7 @@
     "self": 142,
     "quickness": 203
    },
+   "cycle": 2.0,
    "stamina": 403,
    "deception": 192,
    "typeFactors": {
@@ -2085,7 +2138,7 @@
    "missileDefense": 377.8,
    "magicDefense": 341.7,
    "armor": 18.0,
-   "damage": 233.7,
+   "damage": 201.2,
    "attributeScale": 1.0,
    "refAttackMelee": 364.3,
    "refAttackMissile": 326.1,
@@ -2103,6 +2156,7 @@
     "self": 146,
     "quickness": 204
    },
+   "cycle": 2.0,
    "stamina": 404,
    "deception": 194,
    "typeFactors": {
@@ -2124,7 +2178,7 @@
    "missileDefense": 378.9,
    "magicDefense": 343.0,
    "armor": 18.0,
-   "damage": 233.7,
+   "damage": 201.3,
    "attributeScale": 1.0,
    "refAttackMelee": 366.0,
    "refAttackMissile": 327.7,
@@ -2142,6 +2196,7 @@
     "self": 150,
     "quickness": 205
    },
+   "cycle": 2.0,
    "stamina": 405,
    "deception": 196,
    "typeFactors": {
@@ -2163,7 +2218,7 @@
    "missileDefense": 381.6,
    "magicDefense": 347.2,
    "armor": 18.0,
-   "damage": 242.6,
+   "damage": 211.6,
    "attributeScale": 1.0,
    "refAttackMelee": 368.6,
    "refAttackMissile": 330.1,
@@ -2181,6 +2236,7 @@
     "self": 154,
     "quickness": 206
    },
+   "cycle": 2.0,
    "stamina": 406,
    "deception": 198,
    "typeFactors": {
@@ -2202,7 +2258,7 @@
    "missileDefense": 384.2,
    "magicDefense": 350.4,
    "armor": 18.2,
-   "damage": 250.8,
+   "damage": 221.8,
    "attributeScale": 1.0,
    "refAttackMelee": 371.2,
    "refAttackMissile": 332.5,
@@ -2220,6 +2276,7 @@
     "self": 158,
     "quickness": 207
    },
+   "cycle": 2.0,
    "stamina": 407,
    "deception": 200,
    "typeFactors": {
@@ -2241,7 +2298,7 @@
    "missileDefense": 386.2,
    "magicDefense": 353.0,
    "armor": 18.3,
-   "damage": 267.7,
+   "damage": 240.4,
    "attributeScale": 1.0,
    "refAttackMelee": 373.7,
    "refAttackMissile": 334.9,
@@ -2259,6 +2316,7 @@
     "self": 162,
     "quickness": 208
    },
+   "cycle": 2.0,
    "stamina": 408,
    "deception": 202,
    "typeFactors": {
@@ -2280,7 +2338,7 @@
    "missileDefense": 389.3,
    "magicDefense": 356.1,
    "armor": 18.4,
-   "damage": 283.6,
+   "damage": 258.9,
    "attributeScale": 1.0,
    "refAttackMelee": 376.4,
    "refAttackMissile": 337.3,
@@ -2298,6 +2356,7 @@
     "self": 166,
     "quickness": 209
    },
+   "cycle": 2.0,
    "stamina": 409,
    "deception": 204,
    "typeFactors": {
@@ -2319,7 +2378,7 @@
    "missileDefense": 392.3,
    "magicDefense": 359.2,
    "armor": 18.1,
-   "damage": 300.5,
+   "damage": 279.1,
    "attributeScale": 1.0,
    "refAttackMelee": 378.9,
    "refAttackMissile": 339.6,
@@ -2337,6 +2396,7 @@
     "self": 170,
     "quickness": 210
    },
+   "cycle": 2.0,
    "stamina": 410,
    "deception": 207,
    "typeFactors": {
@@ -2358,7 +2418,7 @@
    "missileDefense": 395.6,
    "magicDefense": 361.2,
    "armor": 18.1,
-   "damage": 315.0,
+   "damage": 298.1,
    "attributeScale": 1.0,
    "refAttackMelee": 381.5,
    "refAttackMissile": 341.9,
@@ -2376,6 +2436,7 @@
     "self": 169,
     "quickness": 214
    },
+   "cycle": 2.0,
    "stamina": 413,
    "deception": 209,
    "typeFactors": {
@@ -2397,7 +2458,7 @@
    "missileDefense": 398.6,
    "magicDefense": 364.1,
    "armor": 18.1,
-   "damage": 331.3,
+   "damage": 319.2,
    "attributeScale": 1.0,
    "refAttackMelee": 384.2,
    "refAttackMissile": 344.3,
@@ -2415,6 +2476,7 @@
     "self": 168,
     "quickness": 218
    },
+   "cycle": 2.0,
    "stamina": 416,
    "deception": 211,
    "typeFactors": {
@@ -2436,7 +2498,7 @@
    "missileDefense": 401.7,
    "magicDefense": 367.3,
    "armor": 18.1,
-   "damage": 348.0,
+   "damage": 341.5,
    "attributeScale": 1.0,
    "refAttackMelee": 386.7,
    "refAttackMissile": 346.6,
@@ -2454,6 +2516,7 @@
     "self": 167,
     "quickness": 222
    },
+   "cycle": 2.0,
    "stamina": 419,
    "deception": 213,
    "typeFactors": {
@@ -2475,7 +2538,7 @@
    "missileDefense": 405.1,
    "magicDefense": 370.9,
    "armor": 18.0,
-   "damage": 362.9,
+   "damage": 363.6,
    "attributeScale": 1.0,
    "refAttackMelee": 389.3,
    "refAttackMissile": 348.9,
@@ -2493,6 +2556,7 @@
     "self": 166,
     "quickness": 226
    },
+   "cycle": 2.0,
    "stamina": 422,
    "deception": 215,
    "typeFactors": {
@@ -2514,7 +2578,7 @@
    "missileDefense": 406.6,
    "magicDefense": 371.9,
    "armor": 18.0,
-   "damage": 362.9,
+   "damage": 368.7,
    "attributeScale": 1.0,
    "refAttackMelee": 391.0,
    "refAttackMissile": 350.4,
@@ -2532,6 +2596,7 @@
     "self": 165,
     "quickness": 230
    },
+   "cycle": 2.0,
    "stamina": 425,
    "deception": 218,
    "typeFactors": {
@@ -2553,7 +2618,7 @@
    "missileDefense": 408.8,
    "magicDefense": 373.4,
    "armor": 18.0,
-   "damage": 362.9,
+   "damage": 368.7,
    "attributeScale": 1.0,
    "refAttackMelee": 392.6,
    "refAttackMissile": 351.9,
@@ -2571,6 +2636,7 @@
     "self": 164,
     "quickness": 234
    },
+   "cycle": 2.0,
    "stamina": 428,
    "deception": 220,
    "typeFactors": {
@@ -2592,7 +2658,7 @@
    "missileDefense": 411.1,
    "magicDefense": 375.1,
    "armor": 18.1,
-   "damage": 362.9,
+   "damage": 368.7,
    "attributeScale": 1.0,
    "refAttackMelee": 394.2,
    "refAttackMissile": 353.3,
@@ -2610,6 +2676,7 @@
     "self": 163,
     "quickness": 238
    },
+   "cycle": 2.0,
    "stamina": 431,
    "deception": 222,
    "typeFactors": {
@@ -2631,7 +2698,7 @@
    "missileDefense": 412.4,
    "magicDefense": 376.3,
    "armor": 18.1,
-   "damage": 362.9,
+   "damage": 368.7,
    "attributeScale": 1.0,
    "refAttackMelee": 395.6,
    "refAttackMissile": 354.6,
@@ -2649,6 +2716,7 @@
     "self": 162,
     "quickness": 242
    },
+   "cycle": 2.0,
    "stamina": 434,
    "deception": 224,
    "typeFactors": {
@@ -2670,7 +2738,7 @@
    "missileDefense": 413.9,
    "magicDefense": 378.1,
    "armor": 17.9,
-   "damage": 362.9,
+   "damage": 368.7,
    "attributeScale": 1.0,
    "refAttackMelee": 397.2,
    "refAttackMissile": 355.9,
@@ -2688,6 +2756,7 @@
     "self": 161,
     "quickness": 246
    },
+   "cycle": 2.0,
    "stamina": 437,
    "deception": 226,
    "typeFactors": {
@@ -2709,7 +2778,7 @@
    "missileDefense": 415.3,
    "magicDefense": 380.9,
    "armor": 17.8,
-   "damage": 362.9,
+   "damage": 368.7,
    "attributeScale": 1.0,
    "refAttackMelee": 398.7,
    "refAttackMissile": 357.2,
@@ -2727,6 +2796,7 @@
     "self": 160,
     "quickness": 250
    },
+   "cycle": 2.0,
    "stamina": 440,
    "deception": 228,
    "typeFactors": {
@@ -2748,7 +2818,7 @@
    "missileDefense": 416.5,
    "magicDefense": 382.9,
    "armor": 17.7,
-   "damage": 362.9,
+   "damage": 368.7,
    "attributeScale": 1.0,
    "refAttackMelee": 400.0,
    "refAttackMissile": 358.4,
@@ -2766,6 +2836,7 @@
     "self": 166,
     "quickness": 252
    },
+   "cycle": 2.0,
    "stamina": 441,
    "deception": 230,
    "typeFactors": {
@@ -2787,7 +2858,7 @@
    "missileDefense": 417.8,
    "magicDefense": 384.3,
    "armor": 17.7,
-   "damage": 362.9,
+   "damage": 368.7,
    "attributeScale": 1.0,
    "refAttackMelee": 401.3,
    "refAttackMissile": 359.7,
@@ -2805,6 +2876,7 @@
     "self": 172,
     "quickness": 254
    },
+   "cycle": 2.0,
    "stamina": 442,
    "deception": 233,
    "typeFactors": {
@@ -2826,7 +2898,7 @@
    "missileDefense": 418.8,
    "magicDefense": 385.4,
    "armor": 17.6,
-   "damage": 362.9,
+   "damage": 369.3,
    "attributeScale": 1.0,
    "refAttackMelee": 402.7,
    "refAttackMissile": 360.8,
@@ -2844,6 +2916,7 @@
     "self": 178,
     "quickness": 256
    },
+   "cycle": 2.0,
    "stamina": 443,
    "deception": 235,
    "typeFactors": {
@@ -2865,7 +2938,7 @@
    "missileDefense": 420.2,
    "magicDefense": 386.3,
    "armor": 17.3,
-   "damage": 367.4,
+   "damage": 374.7,
    "attributeScale": 1.0,
    "refAttackMelee": 403.8,
    "refAttackMissile": 361.9,
@@ -2883,6 +2956,7 @@
     "self": 184,
     "quickness": 258
    },
+   "cycle": 2.0,
    "stamina": 444,
    "deception": 237,
    "typeFactors": {
@@ -2904,7 +2978,7 @@
    "missileDefense": 420.9,
    "magicDefense": 386.8,
    "armor": 17.1,
-   "damage": 373.6,
+   "damage": 381.1,
    "attributeScale": 1.0,
    "refAttackMelee": 405.0,
    "refAttackMissile": 362.9,
@@ -2922,6 +2996,7 @@
     "self": 190,
     "quickness": 260
    },
+   "cycle": 2.0,
    "stamina": 445,
    "deception": 239,
    "typeFactors": {
@@ -2943,7 +3018,7 @@
    "missileDefense": 423.3,
    "magicDefense": 389.8,
    "armor": 16.9,
-   "damage": 392.5,
+   "damage": 400.7,
    "attributeScale": 1.0,
    "refAttackMelee": 407.1,
    "refAttackMissile": 364.8,
@@ -2961,6 +3036,7 @@
     "self": 196,
     "quickness": 262
    },
+   "cycle": 2.0,
    "stamina": 446,
    "deception": 241,
    "typeFactors": {
@@ -2982,7 +3058,7 @@
    "missileDefense": 425.9,
    "magicDefense": 392.4,
    "armor": 16.9,
-   "damage": 414.9,
+   "damage": 423.4,
    "attributeScale": 1.0,
    "refAttackMelee": 409.2,
    "refAttackMissile": 366.6,
@@ -3000,6 +3076,7 @@
     "self": 202,
     "quickness": 264
    },
+   "cycle": 2.0,
    "stamina": 447,
    "deception": 244,
    "typeFactors": {
@@ -3021,7 +3098,7 @@
    "missileDefense": 428.4,
    "magicDefense": 394.3,
    "armor": 17.0,
-   "damage": 431.8,
+   "damage": 440.8,
    "attributeScale": 1.0,
    "refAttackMelee": 411.3,
    "refAttackMissile": 368.5,
@@ -3039,6 +3116,7 @@
     "self": 208,
     "quickness": 266
    },
+   "cycle": 2.0,
    "stamina": 448,
    "deception": 246,
    "typeFactors": {
@@ -3060,7 +3138,7 @@
    "missileDefense": 431.0,
    "magicDefense": 396.3,
    "armor": 17.0,
-   "damage": 447.3,
+   "damage": 456.6,
    "attributeScale": 1.0,
    "refAttackMelee": 413.4,
    "refAttackMissile": 370.4,
@@ -3078,6 +3156,7 @@
     "self": 214,
     "quickness": 268
    },
+   "cycle": 2.0,
    "stamina": 449,
    "deception": 248,
    "typeFactors": {
@@ -3099,7 +3178,7 @@
    "missileDefense": 433.9,
    "magicDefense": 398.8,
    "armor": 17.1,
-   "damage": 470.2,
+   "damage": 480.1,
    "attributeScale": 1.0,
    "refAttackMelee": 415.4,
    "refAttackMissile": 372.2,
@@ -3117,6 +3196,7 @@
     "self": 220,
     "quickness": 270
    },
+   "cycle": 2.0,
    "stamina": 450,
    "deception": 250,
    "typeFactors": {
@@ -3138,7 +3218,7 @@
    "missileDefense": 436.7,
    "magicDefense": 401.5,
    "armor": 17.1,
-   "damage": 490.7,
+   "damage": 501.1,
    "attributeScale": 1.0,
    "refAttackMelee": 417.5,
    "refAttackMissile": 374.1,
@@ -3156,6 +3236,7 @@
     "self": 220,
     "quickness": 271
    },
+   "cycle": 2.0,
    "stamina": 451,
    "deception": 251,
    "typeFactors": {
@@ -3177,7 +3258,7 @@
    "missileDefense": 439.4,
    "magicDefense": 404.6,
    "armor": 17.1,
-   "damage": 512.2,
+   "damage": 523.2,
    "attributeScale": 1.0,
    "refAttackMelee": 419.6,
    "refAttackMissile": 376.0,
@@ -3195,6 +3276,7 @@
     "self": 221,
     "quickness": 272
    },
+   "cycle": 2.0,
    "stamina": 452,
    "deception": 252,
    "typeFactors": {
@@ -3216,7 +3298,7 @@
    "missileDefense": 442.2,
    "magicDefense": 407.6,
    "armor": 17.0,
-   "damage": 531.4,
+   "damage": 542.6,
    "attributeScale": 1.0,
    "refAttackMelee": 421.7,
    "refAttackMissile": 377.9,
@@ -3234,6 +3316,7 @@
     "self": 222,
     "quickness": 273
    },
+   "cycle": 2.0,
    "stamina": 453,
    "deception": 253,
    "typeFactors": {
@@ -3255,7 +3338,7 @@
    "missileDefense": 444.9,
    "magicDefense": 410.6,
    "armor": 17.0,
-   "damage": 551.3,
+   "damage": 562.6,
    "attributeScale": 1.0,
    "refAttackMelee": 423.8,
    "refAttackMissile": 379.8,
@@ -3273,6 +3356,7 @@
     "self": 222,
     "quickness": 274
    },
+   "cycle": 2.0,
    "stamina": 454,
    "deception": 255,
    "typeFactors": {
@@ -3294,7 +3378,7 @@
    "missileDefense": 446.1,
    "magicDefense": 411.4,
    "armor": 17.0,
-   "damage": 558.5,
+   "damage": 569.7,
    "attributeScale": 1.0,
    "refAttackMelee": 424.9,
    "refAttackMissile": 380.7,
@@ -3312,6 +3396,7 @@
     "self": 222,
     "quickness": 275
    },
+   "cycle": 2.0,
    "stamina": 455,
    "deception": 256,
    "typeFactors": {
@@ -3333,7 +3418,7 @@
    "missileDefense": 447.5,
    "magicDefense": 413.2,
    "armor": 17.0,
-   "damage": 560.7,
+   "damage": 571.8,
    "attributeScale": 1.0,
    "refAttackMelee": 426.0,
    "refAttackMissile": 381.8,
@@ -3351,6 +3436,7 @@
     "self": 223,
     "quickness": 276
    },
+   "cycle": 2.0,
    "stamina": 456,
    "deception": 257,
    "typeFactors": {
@@ -3372,7 +3458,7 @@
    "missileDefense": 448.6,
    "magicDefense": 415.0,
    "armor": 17.0,
-   "damage": 568.2,
+   "damage": 579.4,
    "attributeScale": 1.0,
    "refAttackMelee": 427.1,
    "refAttackMissile": 382.8,
@@ -3390,6 +3476,7 @@
     "self": 224,
     "quickness": 277
    },
+   "cycle": 2.0,
    "stamina": 457,
    "deception": 258,
    "typeFactors": {
@@ -3411,7 +3498,7 @@
    "missileDefense": 449.7,
    "magicDefense": 416.2,
    "armor": 16.9,
-   "damage": 576.8,
+   "damage": 588.3,
    "attributeScale": 1.0,
    "refAttackMelee": 428.1,
    "refAttackMissile": 383.7,
@@ -3429,6 +3516,7 @@
     "self": 224,
     "quickness": 278
    },
+   "cycle": 2.0,
    "stamina": 458,
    "deception": 259,
    "typeFactors": {
@@ -3450,7 +3538,7 @@
    "missileDefense": 450.5,
    "magicDefense": 416.9,
    "armor": 16.8,
-   "damage": 582.9,
+   "damage": 594.2,
    "attributeScale": 1.0,
    "refAttackMelee": 429.2,
    "refAttackMissile": 384.7,
@@ -3468,6 +3556,7 @@
     "self": 224,
     "quickness": 279
    },
+   "cycle": 2.0,
    "stamina": 459,
    "deception": 260,
    "typeFactors": {
@@ -3489,7 +3578,7 @@
    "missileDefense": 451.8,
    "magicDefense": 418.2,
    "armor": 16.6,
-   "damage": 590.7,
+   "damage": 602.0,
    "attributeScale": 1.0,
    "refAttackMelee": 430.2,
    "refAttackMissile": 385.5,
@@ -3507,6 +3596,7 @@
     "self": 225,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 460,
    "deception": 262,
    "typeFactors": {
@@ -3528,7 +3618,7 @@
    "missileDefense": 453.1,
    "magicDefense": 419.1,
    "armor": 16.6,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 431.2,
    "refAttackMissile": 386.4,
@@ -3546,6 +3636,7 @@
     "self": 228,
     "quickness": 282
    },
+   "cycle": 2.0,
    "stamina": 464,
    "deception": 263,
    "typeFactors": {
@@ -3567,7 +3658,7 @@
    "missileDefense": 454.2,
    "magicDefense": 420.3,
    "armor": 16.6,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 432.2,
    "refAttackMissile": 387.3,
@@ -3585,6 +3676,7 @@
     "self": 230,
     "quickness": 284
    },
+   "cycle": 2.0,
    "stamina": 468,
    "deception": 264,
    "typeFactors": {
@@ -3606,7 +3698,7 @@
    "missileDefense": 455.3,
    "magicDefense": 421.5,
    "armor": 16.7,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 433.2,
    "refAttackMissile": 388.2,
@@ -3624,6 +3716,7 @@
     "self": 232,
     "quickness": 286
    },
+   "cycle": 2.0,
    "stamina": 472,
    "deception": 265,
    "typeFactors": {
@@ -3645,7 +3738,7 @@
    "missileDefense": 456.3,
    "magicDefense": 422.4,
    "armor": 16.6,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 434.2,
    "refAttackMissile": 389.0,
@@ -3663,6 +3756,7 @@
     "self": 235,
     "quickness": 288
    },
+   "cycle": 2.0,
    "stamina": 476,
    "deception": 266,
    "typeFactors": {
@@ -3684,7 +3778,7 @@
    "missileDefense": 457.0,
    "magicDefense": 422.8,
    "armor": 16.4,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 435.2,
    "refAttackMissile": 389.9,
@@ -3702,6 +3796,7 @@
     "self": 238,
     "quickness": 290
    },
+   "cycle": 2.0,
    "stamina": 480,
    "deception": 267,
    "typeFactors": {
@@ -3723,7 +3818,7 @@
    "missileDefense": 457.7,
    "magicDefense": 423.2,
    "armor": 16.3,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 436.1,
    "refAttackMissile": 390.7,
@@ -3741,6 +3836,7 @@
     "self": 240,
     "quickness": 292
    },
+   "cycle": 2.0,
    "stamina": 484,
    "deception": 268,
    "typeFactors": {
@@ -3762,7 +3858,7 @@
    "missileDefense": 458.7,
    "magicDefense": 423.8,
    "armor": 16.2,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 437.1,
    "refAttackMissile": 391.5,
@@ -3780,6 +3876,7 @@
     "self": 242,
     "quickness": 294
    },
+   "cycle": 2.0,
    "stamina": 488,
    "deception": 270,
    "typeFactors": {
@@ -3801,7 +3898,7 @@
    "missileDefense": 460.1,
    "magicDefense": 425.7,
    "armor": 16.1,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 438.0,
    "refAttackMissile": 392.3,
@@ -3819,6 +3916,7 @@
     "self": 245,
     "quickness": 296
    },
+   "cycle": 2.0,
    "stamina": 492,
    "deception": 271,
    "typeFactors": {
@@ -3840,7 +3938,7 @@
    "missileDefense": 461.2,
    "magicDefense": 426.5,
    "armor": 15.9,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 438.9,
    "refAttackMissile": 393.1,
@@ -3858,6 +3956,7 @@
     "self": 248,
     "quickness": 298
    },
+   "cycle": 2.0,
    "stamina": 496,
    "deception": 272,
    "typeFactors": {
@@ -3879,7 +3978,7 @@
    "missileDefense": 462.0,
    "magicDefense": 427.0,
    "armor": 15.8,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 439.7,
    "refAttackMissile": 393.8,
@@ -3897,6 +3996,7 @@
     "self": 250,
     "quickness": 300
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -3918,7 +4018,7 @@
    "missileDefense": 462.7,
    "magicDefense": 427.3,
    "armor": 15.6,
-   "damage": 596.4,
+   "damage": 607.8,
    "attributeScale": 1.0,
    "refAttackMelee": 440.6,
    "refAttackMissile": 394.6,
@@ -3936,6 +4036,7 @@
     "self": 251,
     "quickness": 299
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -3957,7 +4058,7 @@
    "missileDefense": 463.8,
    "magicDefense": 428.2,
    "armor": 15.5,
-   "damage": 597.3,
+   "damage": 609.8,
    "attributeScale": 1.0,
    "refAttackMelee": 441.4,
    "refAttackMissile": 395.2,
@@ -3975,6 +4076,7 @@
     "self": 251,
     "quickness": 297
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -3996,7 +4098,7 @@
    "missileDefense": 464.8,
    "magicDefense": 428.9,
    "armor": 15.6,
-   "damage": 600.7,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 442.2,
    "refAttackMissile": 396.0,
@@ -4014,6 +4116,7 @@
     "self": 252,
     "quickness": 296
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4035,7 +4138,7 @@
    "missileDefense": 465.7,
    "magicDefense": 429.6,
    "armor": 15.5,
-   "damage": 603.8,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 443.0,
    "refAttackMissile": 396.8,
@@ -4053,6 +4156,7 @@
     "self": 253,
     "quickness": 295
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4074,7 +4178,7 @@
    "missileDefense": 466.9,
    "magicDefense": 430.7,
    "armor": 15.6,
-   "damage": 603.8,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 443.8,
    "refAttackMissile": 397.4,
@@ -4092,6 +4196,7 @@
     "self": 253,
     "quickness": 293
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4113,7 +4218,7 @@
    "missileDefense": 467.7,
    "magicDefense": 432.2,
    "armor": 15.6,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 444.4,
    "refAttackMissile": 398.1,
@@ -4131,6 +4236,7 @@
     "self": 254,
     "quickness": 292
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4152,7 +4258,7 @@
    "missileDefense": 468.1,
    "magicDefense": 432.2,
    "armor": 15.7,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 445.3,
    "refAttackMissile": 398.8,
@@ -4170,6 +4276,7 @@
     "self": 255,
     "quickness": 291
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4191,7 +4298,7 @@
    "missileDefense": 468.4,
    "magicDefense": 433.1,
    "armor": 15.7,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 446.1,
    "refAttackMissile": 399.5,
@@ -4209,6 +4316,7 @@
     "self": 255,
     "quickness": 289
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4230,7 +4338,7 @@
    "missileDefense": 469.0,
    "magicDefense": 434.3,
    "armor": 15.7,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 446.9,
    "refAttackMissile": 400.1,
@@ -4248,6 +4356,7 @@
     "self": 256,
     "quickness": 288
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4269,7 +4378,7 @@
    "missileDefense": 469.7,
    "magicDefense": 435.6,
    "armor": 15.6,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 447.7,
    "refAttackMissile": 400.9,
@@ -4287,6 +4396,7 @@
     "self": 257,
     "quickness": 287
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4308,7 +4418,7 @@
    "missileDefense": 470.3,
    "magicDefense": 436.9,
    "armor": 15.7,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 448.3,
    "refAttackMissile": 401.6,
@@ -4326,6 +4436,7 @@
     "self": 257,
     "quickness": 285
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4347,7 +4458,7 @@
    "missileDefense": 471.2,
    "magicDefense": 438.5,
    "armor": 15.6,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 449.2,
    "refAttackMissile": 402.2,
@@ -4365,6 +4476,7 @@
     "self": 258,
     "quickness": 284
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4386,7 +4498,7 @@
    "missileDefense": 472.2,
    "magicDefense": 440.2,
    "armor": 15.8,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 450.0,
    "refAttackMissile": 402.8,
@@ -4404,6 +4516,7 @@
     "self": 259,
     "quickness": 283
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4425,7 +4538,7 @@
    "missileDefense": 472.9,
    "magicDefense": 441.5,
    "armor": 15.8,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 450.7,
    "refAttackMissile": 403.4,
@@ -4443,6 +4556,7 @@
     "self": 259,
     "quickness": 281
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4464,7 +4578,7 @@
    "missileDefense": 473.8,
    "magicDefense": 442.8,
    "armor": 15.8,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 451.4,
    "refAttackMissile": 404.2,
@@ -4482,6 +4596,7 @@
     "self": 260,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 500,
    "deception": 273,
    "typeFactors": {
@@ -4503,7 +4618,7 @@
    "missileDefense": 474.6,
    "magicDefense": 444.1,
    "armor": 15.8,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 452.1,
    "refAttackMissile": 404.7,
@@ -4521,6 +4636,7 @@
     "self": 259,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 503,
    "deception": 273,
    "typeFactors": {
@@ -4542,7 +4658,7 @@
    "missileDefense": 475.8,
    "magicDefense": 444.1,
    "armor": 15.9,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 452.9,
    "refAttackMissile": 405.3,
@@ -4560,6 +4676,7 @@
     "self": 259,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 505,
    "deception": 273,
    "typeFactors": {
@@ -4581,7 +4698,7 @@
    "missileDefense": 476.8,
    "magicDefense": 445.3,
    "armor": 15.9,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 453.7,
    "refAttackMissile": 406.1,
@@ -4599,6 +4716,7 @@
     "self": 258,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 508,
    "deception": 273,
    "typeFactors": {
@@ -4620,7 +4738,7 @@
    "missileDefense": 477.9,
    "magicDefense": 446.7,
    "armor": 15.9,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 454.3,
    "refAttackMissile": 406.6,
@@ -4638,6 +4756,7 @@
     "self": 257,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 511,
    "deception": 273,
    "typeFactors": {
@@ -4659,7 +4778,7 @@
    "missileDefense": 478.7,
    "magicDefense": 447.4,
    "armor": 15.7,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 455.1,
    "refAttackMissile": 407.3,
@@ -4677,6 +4796,7 @@
     "self": 257,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 513,
    "deception": 273,
    "typeFactors": {
@@ -4698,7 +4818,7 @@
    "missileDefense": 479.2,
    "magicDefense": 448.1,
    "armor": 15.8,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 455.7,
    "refAttackMissile": 407.8,
@@ -4716,6 +4836,7 @@
     "self": 256,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 516,
    "deception": 273,
    "typeFactors": {
@@ -4737,7 +4858,7 @@
    "missileDefense": 480.1,
    "magicDefense": 448.6,
    "armor": 15.8,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 456.3,
    "refAttackMissile": 408.5,
@@ -4755,6 +4876,7 @@
     "self": 255,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 519,
    "deception": 273,
    "typeFactors": {
@@ -4776,7 +4898,7 @@
    "missileDefense": 480.9,
    "magicDefense": 449.2,
    "armor": 15.8,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 457.1,
    "refAttackMissile": 409.2,
@@ -4794,6 +4916,7 @@
     "self": 255,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 521,
    "deception": 273,
    "typeFactors": {
@@ -4815,7 +4938,7 @@
    "missileDefense": 481.5,
    "magicDefense": 449.7,
    "armor": 15.7,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 457.9,
    "refAttackMissile": 409.7,
@@ -4833,6 +4956,7 @@
     "self": 254,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 524,
    "deception": 273,
    "typeFactors": {
@@ -4854,7 +4978,7 @@
    "missileDefense": 482.1,
    "magicDefense": 451.0,
    "armor": 15.7,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 458.6,
    "refAttackMissile": 410.3,
@@ -4872,6 +4996,7 @@
     "self": 253,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 527,
    "deception": 273,
    "typeFactors": {
@@ -4893,7 +5018,7 @@
    "missileDefense": 482.3,
    "magicDefense": 453.6,
    "armor": 15.8,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 459.2,
    "refAttackMissile": 410.9,
@@ -4911,6 +5036,7 @@
     "self": 253,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 529,
    "deception": 273,
    "typeFactors": {
@@ -4932,7 +5058,7 @@
    "missileDefense": 482.8,
    "magicDefense": 454.2,
    "armor": 15.8,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 459.9,
    "refAttackMissile": 411.5,
@@ -4950,6 +5076,7 @@
     "self": 252,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 532,
    "deception": 273,
    "typeFactors": {
@@ -4971,7 +5098,7 @@
    "missileDefense": 483.1,
    "magicDefense": 454.7,
    "armor": 15.7,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 460.6,
    "refAttackMissile": 412.1,
@@ -4989,6 +5116,7 @@
     "self": 251,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 535,
    "deception": 273,
    "typeFactors": {
@@ -5010,7 +5138,7 @@
    "missileDefense": 483.1,
    "magicDefense": 455.6,
    "armor": 15.7,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 461.3,
    "refAttackMissile": 412.5,
@@ -5028,6 +5156,7 @@
     "self": 251,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 537,
    "deception": 273,
    "typeFactors": {
@@ -5049,7 +5178,7 @@
    "missileDefense": 483.1,
    "magicDefense": 456.8,
    "armor": 15.4,
-   "damage": 604.9,
+   "damage": 613.3,
    "attributeScale": 1.0,
    "refAttackMelee": 462.0,
    "refAttackMissile": 413.5,
@@ -5067,6 +5196,7 @@
     "self": 250,
     "quickness": 280
    },
+   "cycle": 2.0,
    "stamina": 540,
    "deception": 273,
    "typeFactors": {
