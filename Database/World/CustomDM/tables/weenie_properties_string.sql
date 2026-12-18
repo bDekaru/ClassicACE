@@ -44559,7 +44559,6 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (88397,1241,1,'Banderling Blade'),
 (88398,1242,1,'Drudge Slave'),
 (88399,1243,1,'Black Rat'),
-(88400,1255,1,'Drudge Slave'),
 (88401,1256,1,'Barker Mosswart'),
 (88402,1257,1,'Mosswart Chief'),
 (88403,1258,1,'Mudlurk Mosswart'),
@@ -44572,10 +44571,8 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (88410,1404,1,'Guardian of the Lost Light'),
 (88411,1405,1,'Swamp Rat'),
 (88412,1406,1,'Desert Rat'),
-(88413,1407,1,'Drudge Slave'),
 (88414,1408,1,'Drudge Slave'),
 (88415,1409,1,'Drudge Slave'),
-(88416,1410,1,'Drudge Slave'),
 (88417,1461,1,'Mosswart Mucker'),
 (88418,1462,1,'Banderling Rogue'),
 (88419,1463,1,'Revenant'),
@@ -44586,11 +44583,11 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (88424,1468,1,'Drudge Slinker'),
 (88425,1469,1,'Banderling Scout'),
 (88426,1470,1,'Mosswart Feeder'),
-(88427,1484,1,'Banderling Bandit');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(88427,1484,1,'Banderling Bandit'),
 (88428,1486,1,'Mosswart Mucker'),
 (88429,1497,1,'Banderling Sentry'),
-(88430,1520,1,'Banderling Raider'),
+(88430,1520,1,'Banderling Raider');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (88431,1521,1,'Drudge Prowler'),
 (88432,1522,1,'Baron of Colier'),
 (88433,1523,1,'Undead Miner'),
@@ -45087,11 +45084,11 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (88924,8105,4,'Aluvian'),
 (88925,8108,1,'Caulnalain Satellite Fragment'),
 (88926,8109,1,'Fenmalain Satellite Fragment'),
-(88927,8110,1,'Shendolain Satellite Fragment');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(88927,8110,1,'Shendolain Satellite Fragment'),
 (88928,8120,1,'Caulnalain Shadow Leader'),
 (88929,8120,3,'Male'),
-(88930,8120,4,'Aluvian'),
+(88930,8120,4,'Aluvian');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (88931,8121,1,'Fenmalain Shadow Leader'),
 (88932,8121,3,'Male'),
 (88933,8121,4,'Aluvian'),
@@ -45588,11 +45585,11 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (89424,12237,1,'Singular Doll'),
 (89425,12249,1,'Singular Lugian Warlord'),
 (89426,12263,1,'Levistras, Speaker of the New Directive'),
-(89427,12264,1,'Singular Virindi Director');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(89427,12264,1,'Singular Virindi Director'),
 (89428,12272,1,'Singular Extas Raider'),
 (89429,12273,1,'Singular Gigas Raider'),
-(89430,12274,1,'Singular Tiatus Raider'),
+(89430,12274,1,'Singular Tiatus Raider');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (89431,12298,1,'New Singularity Director'),
 (89432,12299,1,'Singular Virindi Master'),
 (89433,12300,1,'Singular Virindi Servant'),
@@ -46089,11 +46086,11 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (89924,24868,1,'Sishalti Tendril'),
 (89925,24869,1,'Sishalti Tentacle'),
 (89926,24878,1,'Umbris Shadow'),
-(89927,24878,3,'Female');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(89927,24878,3,'Female'),
 (89928,24878,4,'Aluvian'),
 (89929,24888,1,'Pyreal Target Drudge'),
-(89930,24888,15,'A simple dummy drudge made of pyreal.'),
+(89930,24888,15,'A simple dummy drudge made of pyreal.');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (89931,24907,1,'Olthoi Elder Brood Matron'),
 (89932,24908,1,'Olthoi Brood Matron Nymph'),
 (89933,24909,1,'Olthoi Brood Queen Elder'),
@@ -46590,11 +46587,11 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (90424,30711,1,'Restless Spirit'),
 (90425,30712,1,'Restless Spirit'),
 (90426,30713,1,'Spirit'),
-(90427,30714,1,'Phantom');
-INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
+(90427,30714,1,'Phantom'),
 (90428,30754,1,'Banderling Chanter'),
 (90429,30755,1,'Virulence'),
-(90430,30756,1,'Ripper Grievver'),
+(90430,30756,1,'Ripper Grievver');
+INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALUES
 (90431,30757,1,'Diseased Phyntos Wasp'),
 (90432,30834,1,'Shadow Lugian Portal'),
 (90433,30835,1,'Amaroth'),
@@ -46911,4 +46908,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (90892,51503,1,'Combat Technique: Mana Shield'),
 (90893,51503,16,'Channel your mana into a protective barrier.\n\nWhile in magic combat mode, 35% of incoming health damage is absorbed by your mana at a cost of 1.5 mana per point absorbed.\n\nThis technique only works in magic combat mode.'),
 (90894,51504,1,'Combat Technique: Spellweaver'),
-(90895,51504,16,'Weave different schools and elements together for greater power.\n\nAlternating magic schools or War Magic damage types within 10 seconds increases spell intensity by 15% and reduces target resist chance by 20%. Repeating the same school and element within 10 seconds costs 30% more mana and reduces spell intensity by 10%.');
+(90895,51504,16,'Weave different schools and elements together for greater power.\n\nAlternating magic schools or War Magic damage types within 10 seconds increases spell intensity by 15% and reduces target resist chance by 20%. Repeating the same school and element within 10 seconds costs 30% more mana and reduces spell intensity by 10%.'),
+(90896,1255,1,'Drudge Prowler'),
+(90897,1407,1,'Drudge Robber'),
+(90898,1410,1,'Drudge Robber');

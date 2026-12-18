@@ -5387,13 +5387,6 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (134470,1243,20,0,3,0,20,0,0,0),
 (134471,1243,22,0,3,0,40,0,0,0),
 (134472,1243,24,0,3,0,50,0,0,0),
-(134473,1255,2,0,2,0,0,0,0,0),
-(134474,1255,6,0,3,0,43,0,0,0),
-(134475,1255,7,0,3,0,100,0,0,0),
-(134476,1255,9,0,3,0,55,0,0,0),
-(134477,1255,15,0,3,0,65,0,0,0),
-(134478,1255,20,0,3,0,50,0,0,0),
-(134479,1255,24,0,3,0,55,0,0,0),
 (134480,1256,1,0,2,0,25,0,0,0),
 (134481,1256,6,0,2,0,80,0,0,0),
 (134482,1256,7,0,2,0,60,0,0,0),
@@ -5488,13 +5481,6 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (134571,1406,20,0,3,0,50,0,0,0),
 (134572,1406,22,0,3,0,40,0,0,0),
 (134573,1406,24,0,3,0,50,0,0,0),
-(134574,1407,2,0,2,0,0,0,0,0),
-(134575,1407,6,0,3,0,90,0,0,0),
-(134576,1407,7,0,3,0,100,0,0,0),
-(134577,1407,9,0,3,0,95,0,0,0),
-(134578,1407,15,0,3,0,87,0,0,0),
-(134579,1407,20,0,3,0,50,0,0,0),
-(134580,1407,24,0,3,0,55,0,0,0),
 (134581,1408,2,0,2,0,0,0,0,0),
 (134582,1408,6,0,3,0,90,0,0,0),
 (134583,1408,7,0,3,0,100,0,0,0),
@@ -5508,15 +5494,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (134591,1409,9,0,3,0,95,0,0,0),
 (134592,1409,15,0,3,0,87,0,0,0),
 (134593,1409,20,0,3,0,50,0,0,0),
-(134594,1409,24,0,3,0,55,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
-(134595,1410,2,0,2,0,0,0,0,0),
-(134596,1410,6,0,3,0,90,0,0,0),
-(134597,1410,7,0,3,0,100,0,0,0),
-(134598,1410,9,0,3,0,95,0,0,0),
-(134599,1410,15,0,3,0,87,0,0,0),
-(134600,1410,20,0,3,0,50,0,0,0),
-(134601,1410,24,0,3,0,55,0,0,0),
+(134594,1409,24,0,3,0,55,0,0,0),
 (134602,1461,1,0,3,0,75,0,0,0),
 (134603,1461,6,0,2,0,80,0,0,0),
 (134604,1461,7,0,2,0,60,0,0,0),
@@ -5530,7 +5508,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (134612,1462,7,0,3,0,185,0,0,0),
 (134613,1462,15,0,3,0,180,0,0,0),
 (134614,1462,22,0,3,0,100,0,0,0),
-(134615,1462,24,0,3,0,100,0,0,0),
+(134615,1462,24,0,3,0,100,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (134616,1463,2,0,3,0,150,0,0,0),
 (134617,1463,6,0,3,0,170,0,0,0),
 (134618,1463,7,0,3,0,300,0,0,0),
@@ -6009,8 +5988,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (135091,1764,12,0,2,0,0,0,0,0),
 (135092,1764,14,0,3,0,250,0,0,0),
 (135093,1764,15,0,3,0,91,0,0,0),
-(135094,1764,20,0,3,0,90,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(135094,1764,20,0,3,0,90,0,0,0),
 (135095,1764,31,0,3,0,66,0,0,0),
 (135096,1764,33,0,3,0,66,0,0,0),
 (135097,1764,34,0,3,0,66,0,0,0),
@@ -6031,7 +6009,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (135112,1766,15,0,3,0,46,0,0,0),
 (135113,1766,20,0,3,0,5,0,0,0),
 (135114,1766,22,0,3,0,20,0,0,0),
-(135115,1766,24,0,3,0,20,0,0,0),
+(135115,1766,24,0,3,0,20,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (135116,1986,2,0,2,0,0,0,0,0),
 (135117,1986,4,0,3,0,20,0,0,0),
 (135118,1986,6,0,3,0,25,0,0,0),
@@ -6510,8 +6489,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (135591,4104,33,0,3,0,100,0,0,0),
 (135592,4104,34,0,3,0,100,0,0,0),
 (135593,4105,4,0,3,0,230,0,0,0),
-(135594,4105,6,0,3,0,240,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(135594,4105,6,0,3,0,240,0,0,0),
 (135595,4105,7,0,3,0,325,0,0,0),
 (135596,4105,12,0,2,0,0,0,0,0),
 (135597,4105,14,0,2,0,190,0,0,0),
@@ -6532,7 +6510,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (135612,4106,31,0,3,0,120,0,0,0),
 (135613,4106,33,0,3,0,120,0,0,0),
 (135614,4106,34,0,3,0,120,0,0,0),
-(135615,4107,1,0,3,0,30,0,0,0),
+(135615,4107,1,0,3,0,30,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (135616,4107,6,0,3,0,38,0,0,0),
 (135617,4107,7,0,3,0,62,0,0,0),
 (135618,4107,12,0,3,0,30,0,0,0),
@@ -7011,8 +6990,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (136091,5598,31,0,3,0,20,0,0,0),
 (136092,5599,1,0,2,0,80,0,0,0),
 (136093,5599,6,0,2,0,40,0,0,0),
-(136094,5599,7,0,2,0,50,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(136094,5599,7,0,2,0,50,0,0,0),
 (136095,5599,12,0,2,0,0,0,0,0),
 (136096,5599,15,0,2,0,50,0,0,0),
 (136097,5599,20,0,2,0,25,0,0,0),
@@ -7033,7 +7011,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (136112,5656,14,0,3,0,110,0,0,0),
 (136113,5656,15,0,3,0,140,0,0,0),
 (136114,5656,20,0,2,0,120,0,0,0),
-(136115,5656,31,0,3,0,110,0,0,0),
+(136115,5656,31,0,3,0,110,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (136116,5656,33,0,3,0,110,0,0,0),
 (136117,5656,34,0,3,0,110,0,0,0),
 (136118,5658,1,0,3,0,60,0,0,0),
@@ -7512,8 +7491,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (136591,6022,20,0,3,0,10,0,0,0),
 (136592,6022,24,0,3,0,60,0,0,0),
 (136593,6023,1,0,3,0,30,0,0,0),
-(136594,6023,6,0,3,0,38,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(136594,6023,6,0,3,0,38,0,0,0),
 (136595,6023,7,0,3,0,62,0,0,0),
 (136596,6023,12,0,3,0,30,0,0,0),
 (136597,6023,15,0,3,0,37,0,0,0),
@@ -7534,7 +7512,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (136612,6040,7,0,3,0,250,0,0,0),
 (136613,6040,9,0,3,0,100,0,0,0),
 (136614,6040,15,0,3,0,198,0,0,0),
-(136615,6040,20,0,3,0,100,0,0,0),
+(136615,6040,20,0,3,0,100,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (136616,6040,24,0,2,0,10,0,0,0),
 (136617,6040,31,0,3,0,80,0,0,0),
 (136618,6040,33,0,3,0,80,0,0,0),
@@ -8013,8 +7992,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (137091,6811,33,0,2,0,320,0,0,0),
 (137092,6811,34,0,2,0,320,0,0,0),
 (137093,6823,6,0,2,0,25,0,0,0),
-(137094,6823,7,0,2,0,25,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(137094,6823,7,0,2,0,25,0,0,0),
 (137095,6823,12,0,2,0,0,0,0,0),
 (137096,6823,13,0,2,0,25,0,0,0),
 (137097,6823,14,0,2,0,50,0,0,0),
@@ -8035,7 +8013,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (137112,6825,6,0,2,0,10,0,0,0),
 (137113,6825,7,0,2,0,10,0,0,0),
 (137114,6825,13,0,2,0,10,0,0,0),
-(137115,6825,15,0,2,0,10,0,0,0),
+(137115,6825,15,0,2,0,10,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (137116,6825,20,0,2,0,150,0,0,0),
 (137117,6825,22,0,2,0,400,0,0,0),
 (137118,6825,24,0,2,0,400,0,0,0),
@@ -8514,8 +8493,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (137591,7122,6,0,3,0,220,0,0,0),
 (137592,7122,7,0,3,0,320,0,0,0),
 (137593,7122,14,0,3,0,200,0,0,0),
-(137594,7122,15,0,3,0,210,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(137594,7122,15,0,3,0,210,0,0,0),
 (137595,7122,20,0,2,0,120,0,0,0),
 (137596,7122,31,0,3,0,150,0,0,0),
 (137597,7122,33,0,3,0,150,0,0,0),
@@ -8536,7 +8514,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (137612,7124,13,0,3,0,200,0,0,0),
 (137613,7124,14,0,3,0,240,0,0,0),
 (137614,7124,15,0,3,0,190,0,0,0),
-(137615,7124,20,0,3,0,90,0,0,0),
+(137615,7124,20,0,3,0,90,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (137616,7124,31,0,3,0,95,0,0,0),
 (137617,7124,33,0,3,0,95,0,0,0),
 (137618,7124,34,0,3,0,95,0,0,0),
@@ -9015,8 +8994,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (138091,7550,12,0,2,0,70,0,0,0),
 (138092,7550,15,0,3,0,999,0,0,0),
 (138093,7550,20,0,2,0,40,0,0,0),
-(138094,7550,22,0,2,0,100,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(138094,7550,22,0,2,0,100,0,0,0),
 (138095,7550,24,0,2,0,30,0,0,0),
 (138096,7551,1,0,3,0,250,0,0,0),
 (138097,7551,6,0,3,0,280,0,0,0),
@@ -9037,7 +9015,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (138112,7553,1,0,3,0,70,0,0,0),
 (138113,7553,6,0,3,0,115,0,0,0),
 (138114,7553,7,0,3,0,210,0,0,0),
-(138115,7553,12,0,3,0,70,0,0,0),
+(138115,7553,12,0,3,0,70,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (138116,7553,15,0,3,0,155,0,0,0),
 (138117,7553,20,0,2,0,25,0,0,0),
 (138118,7553,22,0,2,0,140,0,0,0),
@@ -9516,8 +9495,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (138591,8137,24,0,2,0,45,0,0,0),
 (138592,8138,1,0,3,0,250,0,0,0),
 (138593,8138,6,0,3,0,280,0,0,0),
-(138594,8138,7,0,3,0,390,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(138594,8138,7,0,3,0,390,0,0,0),
 (138595,8138,12,0,3,0,190,0,0,0),
 (138596,8138,15,0,3,0,280,0,0,0),
 (138597,8138,20,0,2,0,80,0,0,0),
@@ -9538,7 +9516,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (138612,8140,15,0,3,0,155,0,0,0),
 (138613,8140,20,0,2,0,25,0,0,0),
 (138614,8140,22,0,2,0,140,0,0,0),
-(138615,8140,24,0,2,0,50,0,0,0),
+(138615,8140,24,0,2,0,50,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (138616,8141,1,0,3,0,110,0,0,0),
 (138617,8141,6,0,3,0,170,0,0,0),
 (138618,8141,7,0,3,0,270,0,0,0),
@@ -10017,8 +9996,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (139091,8593,6,0,3,0,210,0,0,0),
 (139092,8593,7,0,3,0,240,0,0,0),
 (139093,8593,12,0,3,0,240,0,0,0),
-(139094,8593,15,0,3,0,200,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(139094,8593,15,0,3,0,200,0,0,0),
 (139095,8593,20,0,3,0,120,0,0,0),
 (139096,8593,33,0,2,0,200,0,0,0),
 (139097,8594,4,0,3,0,210,0,0,0),
@@ -10039,7 +10017,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (139112,8596,6,0,3,0,135,0,0,0),
 (139113,8596,7,0,3,0,120,0,0,0),
 (139114,8596,13,0,3,0,200,0,0,0),
-(139115,8596,14,0,3,0,230,0,0,0),
+(139115,8596,14,0,3,0,230,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (139116,8596,15,0,3,0,182,0,0,0),
 (139117,8596,20,0,3,0,90,0,0,0),
 (139118,8596,31,0,3,0,230,0,0,0),
@@ -10518,8 +10497,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (139591,9257,24,0,3,0,45,0,0,0),
 (139592,9264,2,0,2,0,0,0,0,0),
 (139593,9264,6,0,3,0,290,0,0,0),
-(139594,9264,7,0,3,0,395,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(139594,9264,7,0,3,0,395,0,0,0),
 (139595,9264,13,0,3,0,255,0,0,0),
 (139596,9264,14,0,3,0,300,0,0,0),
 (139597,9264,15,0,3,0,200,0,0,0),
@@ -10540,7 +10518,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (139612,9325,33,0,2,0,200,0,0,0),
 (139613,9325,34,0,2,0,250,0,0,0),
 (139614,9326,2,0,2,0,0,0,0,0),
-(139615,9326,6,0,3,0,200,0,0,0),
+(139615,9326,6,0,3,0,200,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (139616,9326,7,0,3,0,300,0,0,0),
 (139617,9326,13,0,3,0,150,0,0,0),
 (139618,9326,14,0,3,0,300,0,0,0),
@@ -11019,8 +10998,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (140091,10798,20,0,3,0,100,0,0,0),
 (140092,10798,24,0,3,0,10,0,0,0),
 (140093,10798,31,0,3,0,100,0,0,0),
-(140094,10798,33,0,3,0,100,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(140094,10798,33,0,3,0,100,0,0,0),
 (140095,10798,34,0,3,0,100,0,0,0),
 (140096,10799,6,0,3,0,200,0,0,0),
 (140097,10799,7,0,3,0,320,0,0,0),
@@ -11041,7 +11019,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (140112,10800,24,0,3,0,10,0,0,0),
 (140113,10800,31,0,3,0,300,0,0,0),
 (140114,10800,33,0,3,0,300,0,0,0),
-(140115,10800,34,0,3,0,300,0,0,0),
+(140115,10800,34,0,3,0,300,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (140116,10801,6,0,3,0,106,0,0,0),
 (140117,10801,7,0,3,0,154,0,0,0),
 (140118,10801,12,0,2,0,0,0,0,0),
@@ -11520,8 +11499,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (140591,11020,7,0,3,0,400,0,0,0),
 (140592,11020,12,0,2,0,0,0,0,0),
 (140593,11020,15,0,3,0,330,0,0,0),
-(140594,11020,20,0,2,0,100,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(140594,11020,20,0,2,0,100,0,0,0),
 (140595,11020,22,0,2,0,200,0,0,0),
 (140596,11020,24,0,2,0,50,0,0,0),
 (140597,11021,1,0,3,0,240,0,0,0),
@@ -11542,7 +11520,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (140612,11022,24,0,2,0,50,0,0,0),
 (140613,11023,1,0,3,0,240,0,0,0),
 (140614,11023,6,0,3,0,320,0,0,0),
-(140615,11023,7,0,3,0,400,0,0,0),
+(140615,11023,7,0,3,0,400,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (140616,11023,12,0,2,0,0,0,0,0),
 (140617,11023,15,0,3,0,330,0,0,0),
 (140618,11023,20,0,2,0,100,0,0,0),
@@ -12021,8 +12000,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (141091,11494,24,0,2,0,40,0,0,0),
 (141092,11495,2,0,2,0,0,0,0,0),
 (141093,11495,4,0,3,0,140,0,0,0),
-(141094,11495,6,0,3,0,175,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(141094,11495,6,0,3,0,175,0,0,0),
 (141095,11495,7,0,3,0,286,0,0,0),
 (141096,11495,15,0,3,0,220,0,0,0),
 (141097,11495,20,0,2,0,10,0,0,0),
@@ -12043,7 +12021,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (141112,11497,24,0,2,0,90,0,0,0),
 (141113,11498,2,0,3,0,110,0,0,0),
 (141114,11498,4,0,3,0,175,0,0,0),
-(141115,11498,6,0,3,0,253,0,0,0),
+(141115,11498,6,0,3,0,253,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (141116,11498,7,0,3,0,350,0,0,0),
 (141117,11498,15,0,3,0,255,0,0,0),
 (141118,11498,20,0,3,0,150,0,0,0),
@@ -12522,8 +12501,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (141591,11694,22,0,2,0,200,0,0,0),
 (141592,11694,24,0,2,0,50,0,0,0),
 (141593,11695,1,0,3,0,180,0,0,0),
-(141594,11695,6,0,3,0,195,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(141594,11695,6,0,3,0,195,0,0,0),
 (141595,11695,7,0,3,0,295,0,0,0),
 (141596,11695,12,0,2,0,0,0,0,0),
 (141597,11695,15,0,3,0,225,0,0,0),
@@ -12544,7 +12522,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (141612,11726,12,0,2,0,0,0,0,0),
 (141613,11726,15,0,3,0,88,0,0,0),
 (141614,11726,20,0,2,0,100,0,0,0),
-(141615,11726,22,0,2,0,200,0,0,0),
+(141615,11726,22,0,2,0,200,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (141616,11726,24,0,2,0,40,0,0,0),
 (141617,11727,1,0,3,0,80,0,0,0),
 (141618,11727,6,0,3,0,84,0,0,0),
@@ -13023,8 +13002,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (142091,11922,14,0,2,0,250,0,0,0),
 (142092,11922,15,0,2,0,100,0,0,0),
 (142093,11922,20,0,2,0,40,0,0,0),
-(142094,11922,24,0,2,0,45,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(142094,11922,24,0,2,0,45,0,0,0),
 (142095,11922,31,0,2,0,169,0,0,0),
 (142096,11922,33,0,2,0,169,0,0,0),
 (142097,11922,34,0,2,0,250,0,0,0),
@@ -13045,7 +13023,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (142112,11924,13,0,2,0,150,0,0,0),
 (142113,11924,14,0,2,0,230,0,0,0),
 (142114,11924,15,0,2,0,187,0,0,0),
-(142115,11924,20,0,2,0,130,0,0,0),
+(142115,11924,20,0,2,0,130,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (142116,11924,24,0,2,0,80,0,0,0),
 (142117,11924,31,0,2,0,230,0,0,0),
 (142118,11924,33,0,2,0,200,0,0,0),
@@ -13524,8 +13503,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (142591,12298,24,0,2,0,80,0,0,0),
 (142592,12298,31,0,3,0,100,0,0,0),
 (142593,12298,33,0,3,0,100,0,0,0),
-(142594,12298,34,0,3,0,100,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(142594,12298,34,0,3,0,100,0,0,0),
 (142595,12299,2,0,2,0,0,0,0,0),
 (142596,12299,6,0,2,0,180,0,0,0),
 (142597,12299,7,0,2,0,100,0,0,0),
@@ -13546,7 +13524,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (142612,12300,20,0,2,0,250,0,0,0),
 (142613,12300,24,0,2,0,80,0,0,0),
 (142614,12300,31,0,2,0,125,0,0,0),
-(142615,12300,33,0,2,0,100,0,0,0),
+(142615,12300,33,0,2,0,100,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (142616,12300,34,0,2,0,150,0,0,0),
 (142617,12680,1,0,3,0,180,0,0,0),
 (142618,12680,6,0,3,0,150,0,0,0),
@@ -14025,8 +14004,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (143091,14907,15,0,2,0,10,0,0,0),
 (143092,14907,20,0,2,0,185,0,0,0),
 (143093,14907,24,0,2,0,40,0,0,0),
-(143094,14907,31,0,2,0,40,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(143094,14907,31,0,2,0,40,0,0,0),
 (143095,14907,33,0,2,0,40,0,0,0),
 (143096,14907,34,0,2,0,40,0,0,0),
 (143097,14908,2,0,2,0,0,0,0,0),
@@ -14047,7 +14025,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (143112,14909,14,0,2,0,110,0,0,0),
 (143113,14909,15,0,2,0,10,0,0,0),
 (143114,14909,20,0,2,0,185,0,0,0),
-(143115,14909,24,0,2,0,40,0,0,0),
+(143115,14909,24,0,2,0,40,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (143116,14909,31,0,2,0,40,0,0,0),
 (143117,14909,33,0,2,0,80,0,0,0),
 (143118,14909,34,0,2,0,40,0,0,0),
@@ -14526,8 +14505,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (143591,19541,22,0,3,0,10,0,0,0),
 (143592,19541,24,0,3,0,10,0,0,0),
 (143593,19541,31,0,3,0,180,0,0,0),
-(143594,19541,33,0,3,0,180,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(143594,19541,33,0,3,0,180,0,0,0),
 (143595,19541,34,0,3,0,180,0,0,0),
 (143596,19542,1,0,3,0,234,0,0,0),
 (143597,19542,2,0,2,0,0,0,0,0),
@@ -14548,7 +14526,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (143612,19543,14,0,3,0,300,0,0,0),
 (143613,19543,15,0,3,0,255,0,0,0),
 (143614,19543,20,0,2,0,100,0,0,0),
-(143615,19543,22,0,2,0,10,0,0,0),
+(143615,19543,22,0,2,0,10,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (143616,19543,24,0,2,0,10,0,0,0),
 (143617,19543,31,0,3,0,230,0,0,0),
 (143618,19543,33,0,3,0,230,0,0,0),
@@ -15027,8 +15006,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (144091,20884,1,0,3,0,1,0,0,0),
 (144092,20884,6,0,3,0,15,0,0,0),
 (144093,20884,7,0,3,0,190,0,0,0),
-(144094,20884,12,0,3,0,70,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(144094,20884,12,0,3,0,70,0,0,0),
 (144095,20884,14,0,3,0,170,0,0,0),
 (144096,20884,15,0,3,0,159,0,0,0),
 (144097,20884,20,0,3,0,150,0,0,0),
@@ -15049,7 +15027,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (144112,20885,34,0,3,0,150,0,0,0),
 (144113,20886,2,0,3,0,70,0,0,0),
 (144114,20886,4,0,3,0,51,0,0,0),
-(144115,20886,6,0,3,0,1,0,0,0),
+(144115,20886,6,0,3,0,1,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (144116,20886,7,0,3,0,50,0,0,0),
 (144117,20886,14,0,3,0,170,0,0,0),
 (144118,20886,15,0,3,0,69,0,0,0),
@@ -15528,8 +15507,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (144591,22077,13,0,3,0,255,0,0,0),
 (144592,22077,14,0,3,0,300,0,0,0),
 (144593,22077,15,0,3,0,240,0,0,0),
-(144594,22077,20,0,3,0,250,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(144594,22077,20,0,3,0,250,0,0,0),
 (144595,22077,24,0,3,0,90,0,0,0),
 (144596,22077,31,0,3,0,300,0,0,0),
 (144597,22077,33,0,3,0,300,0,0,0),
@@ -15550,7 +15528,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (144612,22115,11,0,3,0,30,0,0,0),
 (144613,22115,15,0,3,0,42,0,0,0),
 (144614,22133,1,0,3,0,125,0,0,0),
-(144615,22133,6,0,3,0,125,0,0,0),
+(144615,22133,6,0,3,0,125,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (144616,22133,7,0,3,0,240,0,0,0),
 (144617,22133,12,0,3,0,100,0,0,0),
 (144618,22133,14,0,2,0,200,0,0,0),
@@ -16029,8 +16008,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (145091,22746,20,0,3,0,80,0,0,0),
 (145092,22746,22,0,3,0,160,0,0,0),
 (145093,22746,24,0,3,0,85,0,0,0),
-(145094,22747,1,0,3,0,185,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(145094,22747,1,0,3,0,185,0,0,0),
 (145095,22747,2,0,2,0,0,0,0,0),
 (145096,22747,6,0,3,0,195,0,0,0),
 (145097,22747,7,0,3,0,355,0,0,0),
@@ -16051,7 +16029,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (145112,22809,6,0,3,0,84,0,0,0),
 (145113,22809,7,0,3,0,185,0,0,0),
 (145114,22809,15,0,3,0,140,0,0,0),
-(145115,22809,22,0,3,0,100,0,0,0),
+(145115,22809,22,0,3,0,100,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (145116,22809,24,0,3,0,100,0,0,0),
 (145117,22810,1,0,3,0,120,0,0,0),
 (145118,22810,2,0,3,0,100,0,0,0),
@@ -16530,8 +16509,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (145591,23548,15,0,3,0,250,0,0,0),
 (145592,23548,20,0,3,0,200,0,0,0),
 (145593,23548,24,0,3,0,100,0,0,0),
-(145594,23548,31,0,3,0,144,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(145594,23548,31,0,3,0,144,0,0,0),
 (145595,23548,33,0,3,0,144,0,0,0),
 (145596,23548,34,0,3,0,144,0,0,0),
 (145597,23549,2,0,2,0,0,0,0,0),
@@ -16552,7 +16530,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (145612,23550,22,0,3,0,100,0,0,0),
 (145613,23550,24,0,3,0,100,0,0,0),
 (145614,23550,31,0,3,0,170,0,0,0),
-(145615,23550,33,0,3,0,170,0,0,0),
+(145615,23550,33,0,3,0,170,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (145616,23550,34,0,3,0,170,0,0,0),
 (145617,23551,1,0,3,0,345,0,0,0),
 (145618,23551,6,0,3,0,350,0,0,0),
@@ -17031,8 +17010,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (146091,24283,31,0,3,0,65,0,0,0),
 (146092,24283,33,0,3,0,65,0,0,0),
 (146093,24283,34,0,3,0,65,0,0,0),
-(146094,24284,1,0,3,0,320,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(146094,24284,1,0,3,0,320,0,0,0),
 (146095,24284,6,0,3,0,340,0,0,0),
 (146096,24284,7,0,3,0,435,0,0,0),
 (146097,24284,12,0,3,0,180,0,0,0),
@@ -17053,7 +17031,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (146112,24286,7,0,3,0,450,0,0,0),
 (146113,24286,12,0,3,0,185,0,0,0),
 (146114,24286,15,0,3,0,315,0,0,0),
-(146115,24286,20,0,2,0,80,0,0,0),
+(146115,24286,20,0,2,0,80,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (146116,24286,22,0,2,0,80,0,0,0),
 (146117,24286,24,0,2,0,45,0,0,0),
 (146118,24287,1,0,3,0,275,0,0,0),
@@ -17532,8 +17511,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (146591,24486,1,0,3,0,255,0,0,0),
 (146592,24486,6,0,3,0,300,0,0,0),
 (146593,24486,7,0,3,0,395,0,0,0),
-(146594,24486,12,0,2,0,0,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(146594,24486,12,0,2,0,0,0,0,0),
 (146595,24486,14,0,3,0,50,0,0,0),
 (146596,24486,15,0,3,0,250,0,0,0),
 (146597,24486,20,0,3,0,80,0,0,0),
@@ -17554,7 +17532,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (146612,24495,7,0,3,0,430,0,0,0),
 (146613,24495,12,0,3,0,180,0,0,0),
 (146614,24495,15,0,3,0,325,0,0,0),
-(146615,24495,20,0,2,0,80,0,0,0),
+(146615,24495,20,0,2,0,80,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (146616,24495,22,0,2,0,80,0,0,0),
 (146617,24495,24,0,2,0,45,0,0,0),
 (146618,24496,1,0,3,0,310,0,0,0),
@@ -18033,8 +18012,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (147091,25346,12,0,3,0,175,0,0,0),
 (147092,25346,14,0,3,0,240,0,0,0),
 (147093,25346,15,0,3,0,265,0,0,0),
-(147094,25346,20,0,3,0,90,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(147094,25346,20,0,3,0,90,0,0,0),
 (147095,25346,31,0,3,0,175,0,0,0),
 (147096,25346,33,0,3,0,175,0,0,0),
 (147097,25346,34,0,3,0,175,0,0,0),
@@ -18055,7 +18033,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (147112,25348,14,0,3,0,240,0,0,0),
 (147113,25348,15,0,3,0,270,0,0,0),
 (147114,25348,20,0,3,0,90,0,0,0),
-(147115,25348,31,0,3,0,175,0,0,0),
+(147115,25348,31,0,3,0,175,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (147116,25348,33,0,3,0,175,0,0,0),
 (147117,25348,34,0,3,0,175,0,0,0),
 (147118,25349,2,0,2,0,0,0,0,0),
@@ -18534,8 +18513,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (147591,25857,14,0,3,0,200,0,0,0),
 (147592,25857,15,0,3,0,265,0,0,0),
 (147593,25857,20,0,2,0,100,0,0,0),
-(147594,25857,24,0,2,0,80,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(147594,25857,24,0,2,0,80,0,0,0),
 (147595,25857,31,0,3,0,160,0,0,0),
 (147596,25857,33,0,3,0,160,0,0,0),
 (147597,25857,34,0,3,0,160,0,0,0),
@@ -18556,7 +18534,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (147612,25859,9,0,3,0,270,0,0,0),
 (147613,25859,15,0,3,0,285,0,0,0),
 (147614,25859,31,0,3,0,205,0,0,0),
-(147615,25859,32,0,3,0,205,0,0,0),
+(147615,25859,32,0,3,0,205,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (147616,25859,33,0,3,0,205,0,0,0),
 (147617,25859,34,0,3,0,205,0,0,0),
 (147618,25860,2,0,2,0,0,0,0,0),
@@ -19035,8 +19014,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (148091,26453,7,0,3,0,350,0,0,0),
 (148092,26453,12,0,2,0,0,0,0,0),
 (148093,26453,13,0,3,0,220,0,0,0),
-(148094,26453,15,0,3,0,200,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(148094,26453,15,0,3,0,200,0,0,0),
 (148095,26453,24,0,3,0,100,0,0,0),
 (148096,26453,31,0,3,0,125,0,0,0),
 (148097,26453,33,0,3,0,125,0,0,0),
@@ -19057,7 +19035,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (148112,26469,6,0,3,0,160,0,0,0),
 (148113,26469,7,0,3,0,305,0,0,0),
 (148114,26469,12,0,2,0,0,0,0,0),
-(148115,26469,15,0,3,0,255,0,0,0),
+(148115,26469,15,0,3,0,255,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (148116,26469,20,0,3,0,150,0,0,0),
 (148117,26469,24,0,3,0,110,0,0,0),
 (148118,26470,4,0,3,0,190,0,0,0),
@@ -19536,8 +19515,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (148591,27309,12,0,2,0,0,0,0,0),
 (148592,27309,13,0,3,0,340,0,0,0),
 (148593,27309,15,0,3,0,286,0,0,0),
-(148594,27309,20,0,3,0,50,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(148594,27309,20,0,3,0,50,0,0,0),
 (148595,27309,24,0,3,0,100,0,0,0),
 (148596,27309,31,0,3,0,300,0,0,0),
 (148597,27309,32,0,3,0,300,0,0,0),
@@ -19558,7 +19536,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (148612,27311,15,0,3,0,290,0,0,0),
 (148613,27311,20,0,3,0,25,0,0,0),
 (148614,27311,22,0,3,0,115,0,0,0),
-(148615,27311,24,0,3,0,65,0,0,0),
+(148615,27311,24,0,3,0,65,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (148616,27312,1,0,3,0,270,0,0,0),
 (148617,27312,6,0,3,0,290,0,0,0),
 (148618,27312,7,0,3,0,385,0,0,0),
@@ -20037,8 +20016,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (149091,27508,1,0,3,0,267,0,0,0),
 (149092,27508,6,0,3,0,295,0,0,0),
 (149093,27508,7,0,3,0,420,0,0,0),
-(149094,27508,12,0,2,0,0,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(149094,27508,12,0,2,0,0,0,0,0),
 (149095,27508,15,0,3,0,355,0,0,0),
 (149096,27508,20,0,3,0,25,0,0,0),
 (149097,27508,22,0,3,0,120,0,0,0),
@@ -20059,7 +20037,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (149112,27510,15,0,3,0,295,0,0,0),
 (149113,27510,20,0,3,0,250,0,0,0),
 (149114,27510,24,0,3,0,90,0,0,0),
-(149115,27510,31,0,3,0,160,0,0,0),
+(149115,27510,31,0,3,0,160,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (149116,27510,33,0,3,0,160,0,0,0),
 (149117,27510,34,0,3,0,160,0,0,0),
 (149118,27511,2,0,2,0,0,0,0,0),
@@ -20538,8 +20517,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (149591,27853,24,0,2,0,55,0,0,0),
 (149592,27853,31,0,3,0,82,0,0,0),
 (149593,27853,33,0,3,0,82,0,0,0),
-(149594,27853,34,0,3,0,82,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(149594,27853,34,0,3,0,82,0,0,0),
 (149595,27854,1,0,3,0,130,0,0,0),
 (149596,27854,6,0,3,0,100,0,0,0),
 (149597,27854,7,0,3,0,195,0,0,0),
@@ -20560,7 +20538,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (149612,27856,6,0,3,0,270,0,0,0),
 (149613,27856,7,0,3,0,375,0,0,0),
 (149614,27856,12,0,2,0,0,0,0,0),
-(149615,27856,14,0,2,0,200,0,0,0),
+(149615,27856,14,0,2,0,200,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (149616,27856,15,0,3,0,220,0,0,0),
 (149617,27856,20,0,2,0,120,0,0,0),
 (149618,27856,24,0,2,0,55,0,0,0),
@@ -21039,8 +21018,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (150091,28055,2,0,2,0,0,0,0,0),
 (150092,28055,6,0,3,0,333,0,0,0),
 (150093,28055,7,0,3,0,430,0,0,0),
-(150094,28055,13,0,3,0,270,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(150094,28055,13,0,3,0,270,0,0,0),
 (150095,28055,14,0,3,0,300,0,0,0),
 (150096,28055,15,0,3,0,205,0,0,0),
 (150097,28055,20,0,3,0,100,0,0,0),
@@ -21061,7 +21039,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (150112,28243,34,0,3,0,160,0,0,0),
 (150113,28244,2,0,2,0,0,0,0,0),
 (150114,28244,6,0,3,0,280,0,0,0),
-(150115,28244,7,0,3,0,374,0,0,0),
+(150115,28244,7,0,3,0,374,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (150116,28244,13,0,3,0,273,0,0,0),
 (150117,28244,14,0,3,0,300,0,0,0),
 (150118,28244,15,0,3,0,194,0,0,0),
@@ -21540,8 +21519,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (150591,29956,6,0,3,0,180,0,0,0),
 (150592,29956,7,0,3,0,300,0,0,0),
 (150593,29956,12,0,2,0,0,0,0,0),
-(150594,29956,15,0,3,0,220,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(150594,29956,15,0,3,0,220,0,0,0),
 (150595,29956,20,0,2,0,100,0,0,0),
 (150596,29956,22,0,2,0,200,0,0,0),
 (150597,29956,24,0,2,0,60,0,0,0),
@@ -21562,7 +21540,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (150612,30390,20,0,3,0,50,0,0,0),
 (150613,30390,31,0,3,0,120,0,0,0),
 (150614,30390,33,0,3,0,120,0,0,0),
-(150615,30390,34,0,3,0,120,0,0,0),
+(150615,30390,34,0,3,0,120,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (150616,30391,6,0,3,0,220,0,0,0),
 (150617,30391,7,0,3,0,269,0,0,0),
 (150618,30391,12,0,2,0,0,0,0,0),
@@ -22041,8 +22020,7 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (151091,30836,7,0,3,0,400,0,0,0),
 (151092,30836,12,0,3,0,180,0,0,0),
 (151093,30836,15,0,3,0,260,0,0,0),
-(151094,30836,20,0,2,0,80,0,0,0);
-INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
+(151094,30836,20,0,2,0,80,0,0,0),
 (151095,30836,22,0,2,0,80,0,0,0),
 (151096,30836,24,0,2,0,45,0,0,0),
 (151097,30837,1,0,3,0,140,0,0,0),
@@ -22063,7 +22041,8 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (151112,30838,24,0,2,0,45,0,0,0),
 (151113,30839,1,0,3,0,290,0,0,0),
 (151114,30839,6,0,3,0,315,0,0,0),
-(151115,30839,7,0,3,0,415,0,0,0),
+(151115,30839,7,0,3,0,415,0,0,0);
+INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_P`, `s_a_c`, `p_p`, `init_Level`, `resistance_At_Last_Check`, `last_Used_Time`, `secondary_To`) VALUES
 (151116,30839,12,0,3,0,190,0,0,0),
 (151117,30839,15,0,3,0,295,0,0,0),
 (151118,30839,20,0,2,0,80,0,0,0),
@@ -22346,4 +22325,25 @@ INSERT INTO `weenie_properties_skill` (`id`, `object_Id`, `type`, `level_From_P_
 (151395,6592,1,0,2,0,1,0,0,0),
 (151396,6592,2,0,2,0,0,0,0,0),
 (151397,6592,6,0,2,0,1,0,0,0),
-(151398,6592,7,0,2,0,1,0,0,0);
+(151398,6592,7,0,2,0,1,0,0,0),
+(151399,1255,2,0,2,0,0,0,0,0),
+(151400,1255,6,0,3,0,28,0,0,0),
+(151401,1255,7,0,3,0,20,0,0,0),
+(151402,1255,9,0,3,0,20,0,0,0),
+(151403,1255,15,0,3,0,8,0,0,0),
+(151404,1255,20,0,3,0,15,0,0,0),
+(151405,1255,24,0,3,0,40,0,0,0),
+(151406,1407,2,0,3,0,0,0,0,0),
+(151407,1407,6,0,3,0,28,0,0,0),
+(151408,1407,7,0,3,0,20,0,0,0),
+(151409,1407,9,0,3,0,28,0,0,0),
+(151410,1407,15,0,3,0,8,0,0,0),
+(151411,1407,20,0,3,0,15,0,0,0),
+(151412,1407,24,0,3,0,40,0,0,0),
+(151413,1410,2,0,3,0,0,0,0,0),
+(151414,1410,6,0,3,0,28,0,0,0),
+(151415,1410,7,0,3,0,20,0,0,0),
+(151416,1410,9,0,3,0,28,0,0,0),
+(151417,1410,15,0,3,0,8,0,0,0),
+(151418,1410,20,0,3,0,15,0,0,0),
+(151419,1410,24,0,3,0,40,0,0,0);

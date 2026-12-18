@@ -205,8 +205,6 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (24626,1242,414),
 (24627,1243,94),
 (24628,1243,414),
-(24629,1255,94),
-(24630,1255,414),
 (24631,1256,94),
 (24632,1256,414),
 (24633,1257,94),
@@ -231,14 +229,10 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (24652,1405,414),
 (24653,1406,94),
 (24654,1406,414),
-(24655,1407,94),
-(24656,1407,414),
 (24657,1408,94),
 (24658,1408,414),
 (24659,1409,94),
 (24660,1409,414),
-(24661,1410,94),
-(24662,1410,414),
 (24663,1461,94),
 (24664,1461,414),
 (24665,1462,94),
@@ -498,14 +492,14 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (24919,4250,94),
 (24920,4250,414),
 (24921,4251,94),
-(24922,4251,414);
-INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
+(24922,4251,414),
 (24923,4252,94),
 (24924,4252,414),
 (24925,4253,94),
 (24926,4253,414),
 (24927,4254,94),
-(24928,4254,414),
+(24928,4254,414);
+INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (24929,4255,94),
 (24930,4255,414),
 (24931,4256,94),
@@ -999,14 +993,14 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (25419,7987,94),
 (25420,7987,414),
 (25421,7988,94),
-(25422,7988,414);
-INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
+(25422,7988,414),
 (25423,7989,94),
 (25424,7989,414),
 (25425,7990,94),
 (25426,7990,414),
 (25427,7991,94),
-(25428,7991,414),
+(25428,7991,414);
+INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (25429,7992,94),
 (25430,7992,414),
 (25431,7993,94),
@@ -1500,14 +1494,14 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (25919,11041,414),
 (25920,11042,94),
 (25921,11042,414),
-(25922,11043,94);
-INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
+(25922,11043,94),
 (25923,11043,414),
 (25924,11044,94),
 (25925,11044,414),
 (25926,11045,94),
 (25927,11045,414),
-(25928,11046,94),
+(25928,11046,94);
+INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (25929,11046,414),
 (25930,11047,94),
 (25931,11047,414),
@@ -2001,14 +1995,14 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (26419,14878,94),
 (26420,14878,414),
 (26421,14879,94),
-(26422,14879,414);
-INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
+(26422,14879,414),
 (26423,14880,94),
 (26424,14880,414),
 (26425,14907,94),
 (26426,14907,414),
 (26427,14908,94),
-(26428,14908,414),
+(26428,14908,414);
+INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (26429,14909,94),
 (26430,14909,414),
 (26431,15266,94),
@@ -2502,14 +2496,14 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (26919,23550,414),
 (26920,23551,94),
 (26921,23551,414),
-(26922,23552,94);
-INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
+(26922,23552,94),
 (26923,23552,414),
 (26924,23553,94),
 (26925,23553,414),
 (26926,23554,94),
 (26927,23554,414),
-(26928,23555,94),
+(26928,23555,94);
+INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (26929,23555,414),
 (26930,23556,94),
 (26931,23556,414),
@@ -3003,14 +2997,14 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (27419,25963,94),
 (27420,25963,414),
 (27421,25964,94),
-(27422,25964,414);
-INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
+(27422,25964,414),
 (27423,25965,94),
 (27424,25965,414),
 (27425,25966,94),
 (27426,25966,414),
 (27427,25967,94),
-(27428,25967,414),
+(27428,25967,414);
+INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (27429,25968,94),
 (27430,25968,414),
 (27431,25969,94),
@@ -3504,14 +3498,14 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (27919,28446,94),
 (27920,28446,414),
 (27921,28551,94),
-(27922,28551,414);
-INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
+(27922,28551,414),
 (27923,28552,94),
 (27924,28552,414),
 (27925,28553,94),
 (27926,28553,414),
 (27927,28554,94),
-(27928,28554,414),
+(27928,28554,414);
+INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (27929,28555,94),
 (27930,28555,414),
 (27931,28556,94),
@@ -3704,4 +3698,10 @@ INSERT INTO `weenie_properties_event_filter` (`id`, `object_Id`, `event`) VALUES
 (28118,50061,94),
 (28119,50061,414),
 (28120,50072,94),
-(28121,50072,414);
+(28121,50072,414),
+(28122,1255,94),
+(28123,1255,414),
+(28124,1407,94),
+(28125,1407,414),
+(28126,1410,94),
+(28127,1410,414);

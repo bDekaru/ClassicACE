@@ -6897,9 +6897,6 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (51826,1243,1,5,0,0,20),
 (51827,1243,3,100,0,0,130),
 (51828,1243,5,0,0,0,20),
-(51829,1255,1,30,0,0,60),
-(51830,1255,3,60,0,0,120),
-(51831,1255,5,30,0,0,60),
 (51832,1256,1,30,0,0,80),
 (51833,1256,3,150,0,0,250),
 (51834,1256,5,0,0,0,50),
@@ -6936,18 +6933,12 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (51865,1406,1,20,0,0,80),
 (51866,1406,3,120,0,0,240),
 (51867,1406,5,0,0,0,100),
-(51868,1407,1,30,0,0,60),
-(51869,1407,3,60,0,0,120),
-(51870,1407,5,30,0,0,60),
 (51871,1408,1,30,0,0,60),
 (51872,1408,3,60,0,0,120),
 (51873,1408,5,30,0,0,60),
 (51874,1409,1,30,0,0,60),
 (51875,1409,3,60,0,0,120),
 (51876,1409,5,30,0,0,60),
-(51877,1410,1,30,0,0,60),
-(51878,1410,3,60,0,0,120),
-(51879,1410,5,30,0,0,60),
 (51880,1461,1,30,0,0,80),
 (51881,1461,3,150,0,0,250),
 (51882,1461,5,0,0,0,50),
@@ -7011,8 +7002,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (51940,1605,1,20,0,0,70),
 (51941,1605,3,200,0,0,300),
 (51942,1605,5,0,0,0,60),
-(51943,1606,1,30,0,0,95);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(51943,1606,1,30,0,0,95),
 (51944,1606,3,330,0,0,460),
 (51945,1606,5,0,0,0,70),
 (51946,1607,1,30,0,0,100),
@@ -7021,7 +7011,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (51949,1608,1,50,0,0,150),
 (51950,1608,3,200,0,0,400),
 (51951,1608,5,0,0,0,100),
-(51952,1609,1,50,0,0,160),
+(51952,1609,1,50,0,0,160);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (51953,1609,3,220,0,0,440),
 (51954,1609,5,0,0,0,90),
 (51955,1610,1,50,0,0,160),
@@ -7512,8 +7503,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (52440,5710,5,100,0,0,190),
 (52441,5711,1,70,0,0,135),
 (52442,5711,3,200,0,0,330),
-(52443,5711,5,200,0,0,380);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(52443,5711,5,200,0,0,380),
 (52444,5712,1,230,0,0,330),
 (52445,5712,3,200,0,0,400),
 (52446,5712,5,300,0,0,545),
@@ -7522,7 +7512,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (52449,5748,5,100,0,0,450),
 (52450,5750,1,30,0,0,45),
 (52451,5750,3,150,0,0,180),
-(52452,5750,5,0,0,0,40),
+(52452,5750,5,0,0,0,40);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (52453,5751,1,50,0,0,90),
 (52454,5751,3,100,0,0,180),
 (52455,5751,5,100,0,0,150),
@@ -8013,8 +8004,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (52940,7334,3,150,0,0,335),
 (52941,7334,5,100,0,0,300),
 (52942,7335,1,70,0,0,215),
-(52943,7335,3,50,0,0,340);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(52943,7335,3,50,0,0,340),
 (52944,7335,5,30,0,0,270),
 (52945,7336,1,70,0,0,225),
 (52946,7336,3,0,0,0,310),
@@ -8023,7 +8013,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (52949,7337,3,60,0,0,410),
 (52950,7337,5,0,0,0,400),
 (52951,7340,1,225,0,0,300),
-(52952,7340,3,0,0,0,150),
+(52952,7340,3,0,0,0,150);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (52953,7340,5,400,0,0,750),
 (52954,7345,1,140,0,0,220),
 (52955,7345,3,200,0,0,360),
@@ -8514,8 +8505,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (53440,9100,1,110,0,0,115),
 (53441,9100,3,200,0,0,210),
 (53442,9100,5,300,0,0,400),
-(53443,9145,1,60,0,0,110);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(53443,9145,1,60,0,0,110),
 (53444,9145,3,125,0,0,225),
 (53445,9145,5,0,0,0,165),
 (53446,9146,1,60,0,0,110),
@@ -8524,7 +8514,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (53449,9163,1,100,0,0,190),
 (53450,9163,3,150,0,0,330),
 (53451,9163,5,50,0,0,240),
-(53452,9165,1,95,0,0,190),
+(53452,9165,1,95,0,0,190);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (53453,9165,3,150,0,0,340),
 (53454,9165,5,50,0,0,260),
 (53455,9198,1,70,0,0,145),
@@ -9015,8 +9006,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (53940,11317,5,0,0,0,110),
 (53941,11468,1,35,0,0,55),
 (53942,11468,3,50,0,0,90),
-(53943,11468,5,10,0,0,30);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(53943,11468,5,10,0,0,30),
 (53944,11478,1,170,0,0,350),
 (53945,11478,3,50,0,0,410),
 (53946,11478,5,10,0,0,160),
@@ -9025,7 +9015,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (53949,11479,5,0,0,0,100),
 (53950,11480,1,50,0,0,100),
 (53951,11480,3,50,0,0,150),
-(53952,11480,5,0,0,0,90),
+(53952,11480,5,0,0,0,90);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (53953,11481,1,125,0,0,300),
 (53954,11481,3,50,0,0,400),
 (53955,11481,5,10,0,0,110),
@@ -9516,8 +9507,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (54440,12134,3,104,0,0,204),
 (54441,12134,5,112,0,0,362),
 (54442,12135,1,104,0,0,154),
-(54443,12135,3,104,0,0,204);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(54443,12135,3,104,0,0,204),
 (54444,12135,5,112,0,0,362),
 (54445,12185,1,10,0,0,20),
 (54446,12185,3,10,0,0,30),
@@ -9526,7 +9516,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (54449,12186,3,100,0,0,260),
 (54450,12186,5,0,0,0,120),
 (54451,12228,1,500,0,0,620),
-(54452,12228,3,250,0,0,490),
+(54452,12228,3,250,0,0,490);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (54453,12228,5,400,0,0,695),
 (54454,12229,1,32,0,0,60),
 (54455,12229,3,45,0,0,100),
@@ -10017,8 +10008,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (54940,20883,1,19800,0,0,20000),
 (54941,20883,3,4600,0,0,5000),
 (54942,20883,5,500,0,0,1000),
-(54943,20884,1,19800,0,0,20000);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(54943,20884,1,19800,0,0,20000),
 (54944,20884,3,4600,0,0,5000),
 (54945,20884,5,500,0,0,1000),
 (54946,20885,1,19600,0,0,19800),
@@ -10027,7 +10017,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (54949,20886,1,19600,0,0,19800),
 (54950,20886,3,4600,0,0,5000),
 (54951,20886,5,500,0,0,1000),
-(54952,20887,1,19600,0,0,19800),
+(54952,20887,1,19600,0,0,19800);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (54953,20887,3,4600,0,0,5000),
 (54954,20887,5,500,0,0,1000),
 (54955,20888,1,19600,0,0,19800),
@@ -10518,8 +10509,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (55440,23556,5,1630,0,0,2000),
 (55441,23557,1,2870,0,0,3000),
 (55442,23557,3,2440,0,0,2700),
-(55443,23557,5,1630,0,0,2000);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(55443,23557,5,1630,0,0,2000),
 (55444,23558,1,2870,0,0,3000),
 (55445,23558,3,2440,0,0,2700),
 (55446,23558,5,1630,0,0,2000),
@@ -10528,7 +10518,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (55449,23559,5,1630,0,0,2000),
 (55450,23560,1,2870,0,0,3000),
 (55451,23560,3,2440,0,0,2700),
-(55452,23560,5,1630,0,0,2000),
+(55452,23560,5,1630,0,0,2000);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (55453,23561,1,2870,0,0,3000),
 (55454,23561,3,2440,0,0,2700),
 (55455,23561,5,1630,0,0,2000),
@@ -11019,8 +11010,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (55940,25455,3,250,0,0,670),
 (55941,25455,5,10,0,0,270),
 (55942,25552,1,99700,0,0,100000),
-(55943,25552,3,99400,0,0,100000);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(55943,25552,3,99400,0,0,100000),
 (55944,25552,5,0,0,0,600),
 (55945,25562,1,11800,0,0,12000),
 (55946,25562,3,5600,0,0,6000),
@@ -11029,7 +11019,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (55949,25563,3,5600,0,0,6000),
 (55950,25563,5,5580,0,0,6000),
 (55951,25578,1,0,0,0,3),
-(55952,25578,3,0,0,0,5),
+(55952,25578,3,0,0,0,5);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (55953,25578,5,0,0,0,1),
 (55954,25579,1,400,0,0,575),
 (55955,25579,3,200,0,0,550),
@@ -11520,8 +11511,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (56440,27412,1,75,0,0,150),
 (56441,27412,3,0,0,0,150),
 (56442,27412,5,200,0,0,350),
-(56443,27413,1,75,0,0,150);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(56443,27413,1,75,0,0,150),
 (56444,27413,3,0,0,0,150),
 (56445,27413,5,200,0,0,350),
 (56446,27414,1,140,0,0,250),
@@ -11530,7 +11520,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (56449,27415,1,170,0,0,280),
 (56450,27415,3,220,0,0,440),
 (56451,27415,5,10,0,0,160),
-(56452,27416,1,4850,0,0,5000),
+(56452,27416,1,4850,0,0,5000);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (56453,27416,3,4700,0,0,5000),
 (56454,27416,5,850,0,0,1000),
 (56455,27417,1,300,0,0,450),
@@ -12021,8 +12012,7 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (56940,28387,5,160,0,0,460),
 (56941,28443,1,200,0,0,725),
 (56942,28443,3,160,0,0,1210),
-(56943,28443,5,0,0,0,100);
-INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
+(56943,28443,5,0,0,0,100),
 (56944,28444,1,235,0,0,385),
 (56945,28444,3,160,0,0,460),
 (56946,28444,5,0,0,0,100),
@@ -12031,7 +12021,8 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (56949,28445,5,0,0,0,175),
 (56950,28446,1,295,0,0,460),
 (56951,28446,3,160,0,0,490),
-(56952,28446,5,180,0,0,500),
+(56952,28446,5,180,0,0,500);
+INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_Level`, `level_From_C_P`, `c_P_Spent`, `current_Level`) VALUES
 (56953,28551,1,280,0,0,380),
 (56954,28551,3,200,0,0,400),
 (56955,28551,5,200,0,0,400),
@@ -12361,4 +12352,13 @@ INSERT INTO `weenie_properties_attribute_2nd` (`id`, `object_Id`, `type`, `init_
 (57303,50349,5,10,0,0,30),
 (57304,50350,1,45,0,0,75),
 (57305,50350,3,50,0,0,110),
-(57306,50350,5,10,0,0,30);
+(57306,50350,5,10,0,0,30),
+(57307,1255,1,25,0,0,45),
+(57308,1255,3,50,0,0,90),
+(57309,1255,5,0,0,0,20),
+(57310,1407,1,25,0,0,45),
+(57311,1407,3,50,0,0,90),
+(57312,1407,5,0,0,0,20),
+(57313,1410,1,25,0,0,45),
+(57314,1410,3,50,0,0,90),
+(57315,1410,5,0,0,0,20);
