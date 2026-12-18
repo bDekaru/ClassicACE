@@ -352,25 +352,28 @@ namespace ACE.Server.WorldObjects
             }
         }
 
+        /// <summary>
+        /// The chance that a swing bleeds its target: always for a dagger or multistrike sword, otherwise the larger of the attacker's own
+        /// and the weapon's innate chance
+        /// </summary>
+        public static double InnateBleedChance(WorldObject source, WorldObject weapon)
+        {
+            if (weapon != null && (weapon.WeaponSkill == Skill.Dagger || (weapon.WeaponSkill == Skill.Sword && weapon.W_AttackType.IsMultiStrike())))
+                return 1;
+
+            return Math.Max(source.AttacksCauseBleedChance ?? 0, weapon?.AttacksCauseBleedChance ?? 0);
+        }
+
         public void ApplySkillAndInnateDoTs(WorldObject source, WorldObject weapon, float baseDamage, DamageType damageType, bool isCritical, Skill attackSkill)
         {
             if (baseDamage == 0)
                 return;
 
-            var hasMultistrikeDoT = weapon != null && (weapon.WeaponSkill == Skill.Dagger || (weapon.WeaponSkill == Skill.Sword && weapon.W_AttackType.IsMultiStrike()));
-            var hasInnateDoT = source.AttacksCauseBleedChance.HasValue && source.AttacksCauseBleedChance > 0;
-            var hasInnateWeaponDoT = weapon != null && weapon.AttacksCauseBleedChance.HasValue && weapon.AttacksCauseBleedChance > 0;
+            var chance = InnateBleedChance(source, weapon);
 
-            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && baseDamage > 0 && (hasMultistrikeDoT || hasInnateDoT || hasInnateWeaponDoT))
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && baseDamage > 0 && chance > 0)
             {
-                var chance = 0d;
-                if (hasInnateDoT)
-                    chance = source.AttacksCauseBleedChance.Value;
-
-                if (hasInnateWeaponDoT && weapon.AttacksCauseBleedChance.Value > chance)
-                    chance = weapon.AttacksCauseBleedChance.Value;
-
-                if (hasMultistrikeDoT || chance > ThreadSafeRandom.Next(0.0f, 1.0f))
+                if (chance >= 1 || chance > ThreadSafeRandom.Next(0.0f, 1.0f))
                 {
                     var damageTotal = (int)Math.Round(baseDamage);
                     if (damageTotal > 0)

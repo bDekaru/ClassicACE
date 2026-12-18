@@ -140,7 +140,14 @@ namespace ACE.Server.CreatureGeneration
             var parts = monster.Biota.PropertiesBodyPart ?? new Dictionary<CombatBodyPart, PropertiesBodyPart>();
             var swingParts = parts.Where(p => p.Key != CombatBodyPart.Breath && p.Value.DVal > 0).ToList();
             var meanDamage = (swingParts.Count > 0 ? swingParts : parts.Where(p => p.Value.DVal > 0)).Select(p => p.Value.DVal * row.FactorOf(p.Value.DType)).DefaultIfEmpty(1).Average();
-            var damageScale = row.Damage / monster.GetAttributeMod((WorldObject)null) / meanDamage;
+            var partMod = monster.GetAttributeMod((WorldObject)null);
+            var damageScale = row.Damage / partMod / meanDamage;
+
+            // A bleed repays the swing's damage over time, so the swings of a creature that bleeds are scaled down to keep its total on the
+            // curve (the data has them low for this reason). A breath does not bleed: it is set to the curve's damage itself
+            var weapon = monster.GetEquippedMeleeWeapon();
+            var bleedChance = Creature.InnateBleedChance(monster, weapon);
+            var bleedFactor = 1 + bleedChance;
 
             if (parts.Count == 0)
                 ReportOffCurve(monster, "body parts", 0, 1);
@@ -162,7 +169,8 @@ namespace ACE.Server.CreatureGeneration
 
                 if (part.DVal > 0)
                 {
-                    part.DVal = (int)Math.Max(1, Math.Round(part.DVal * damageScale));
+                    var onCurve = p.Key == CombatBodyPart.Breath && bleedChance > 0 ? row.Damage / partMod / row.FactorOf(part.DType) : part.DVal * damageScale / bleedFactor;
+                    part.DVal = (int)Math.Max(1, Math.Round(onCurve));
                     part.DVar = (float)curve.Variance;
                 }
 
@@ -170,11 +178,10 @@ namespace ACE.Server.CreatureGeneration
             });
 
             // An armed creature hits with its weapon's damage, not its body part's
-            var weapon = monster.GetEquippedMeleeWeapon();
             if (weapon != null)
             {
                 var damage = weapon.GetDamageMod(monster);
-                var maxDamage = row.Damage / row.FactorOf(weapon.W_DamageType) / monster.GetAttributeMod(weapon) / damage.DamageMod - damage.DamageBonus - damage.ElementalBonus;
+                var maxDamage = row.Damage / bleedFactor / row.FactorOf(weapon.W_DamageType) / monster.GetAttributeMod(weapon) / damage.DamageMod - damage.DamageBonus - damage.ElementalBonus;
 
                 weapon.SetProperty(PropertyInt.Damage, (int)Math.Max(1, Math.Round(maxDamage)));
                 weapon.SetProperty(PropertyFloat.DamageVariance, curve.Variance);

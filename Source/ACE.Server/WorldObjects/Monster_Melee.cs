@@ -114,7 +114,8 @@ namespace ACE.Server.WorldObjects
 
                     if (damageEvent.HasDamage)
                     {
-                        dotBaseDamage += damageEvent.Damage;
+                        // a breath does not bleed
+                        dotBaseDamage += damageEvent.AttackPart.Key == CombatBodyPart.Breath ? 0 : damageEvent.Damage;
 
                         if (damageEvent.IsCritical)
                             dotIsCritical = true;
