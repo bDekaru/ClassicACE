@@ -106,11 +106,21 @@ namespace ACE.Server.CreatureGeneration
         /// live creature: they count its attributes and what it wields, which the constructor rolled just now. Melee creatures only: a
         /// creature that shoots or casts keeps its missile and spell damage.
         /// </summary>
-        public static void Finish(Creature monster, CreatureCurve curve)
+        public static void Finish(Creature monster, CreatureCurve curve, FamilyPoints points = null, string archetype = "melee")
         {
             var row = curve.At(monster.Level ?? 0);
             if (row == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
                 return;
+
+            points ??= new FamilyPoints();
+            row = WithPoints(row, points);
+
+            // An archer shoots at the same odds as a melee creature hits, against the reference players' missile defense
+            var archer = archetype == "archer";
+            var attackTarget = archer ? row.Attack + row.RefDefenseMissile - row.RefDefenseMelee : row.Attack;
+
+            // The wind-up between attacks; the swing's own animation stays, so a point shortens the whole cycle by a little under x1.1
+            monster.PowerupTime = curve.PowerupTime / PointFactor(points.Speed);
 
             // What a creature wields from a create list set (Wield and Treasure) is what its corpse drops. The drop becomes a fresh copy in its
             // inventory, so that the wielded item can be changed to the curve and the player still loots the original
@@ -177,18 +187,22 @@ namespace ACE.Server.CreatureGeneration
                 return part;
             });
 
-            // An armed creature hits with its weapon's damage, not its body part's
-            if (weapon != null)
+            // An armed creature hits with its weapon's damage, not its body part's, and a shooter with its ammo's (a bleed only follows melee strikes)
+            var striker = archer ? monster.GetMissileAmmo() : weapon;
+            if (striker != null)
             {
-                var damage = weapon.GetDamageMod(monster);
-                var maxDamage = row.Damage / bleedFactor / row.FactorOf(weapon.W_DamageType) / monster.GetAttributeMod(weapon) / damage.DamageMod - damage.DamageBonus - damage.ElementalBonus;
+                var damage = striker.GetDamageMod(monster);
+                var attributeMod = monster.GetAttributeMod(archer ? monster.GetEquippedMissileWeapon() : weapon);
+                var maxDamage = row.Damage / (archer ? 1 : bleedFactor) / row.FactorOf(striker.W_DamageType) / attributeMod / damage.DamageMod - damage.DamageBonus - damage.ElementalBonus;
 
-                weapon.SetProperty(PropertyInt.Damage, (int)Math.Max(1, Math.Round(maxDamage)));
-                weapon.SetProperty(PropertyFloat.DamageVariance, curve.Variance);
+                striker.SetProperty(PropertyInt.Damage, (int)Math.Max(1, Math.Round(maxDamage)));
+                striker.SetProperty(PropertyFloat.DamageVariance, curve.Variance);
             }
+            else if (archer)
+                ReportOffCurve(monster, "ammo", 0, 1);
 
             // Skills last: they count the attributes. A creature without Deception gets it untrained, which the aim below sets
-            Aim(monster, "attack", monster.GetCreatureSkill(monster.GetCurrentAttackSkill()), row.Attack, () => monster.GetEffectiveAttackSkill());
+            Aim(monster, "attack", monster.GetCreatureSkill(monster.GetCurrentAttackSkill()), attackTarget, () => monster.GetEffectiveAttackSkill());
             Aim(monster, "melee defense", monster.GetCreatureSkill(Skill.MeleeDefense), row.MeleeDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Melee, false));
             Aim(monster, "missile defense", monster.GetCreatureSkill(Skill.MissileDefense), row.MissileDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Missile, false));
             Aim(monster, "magic defense", monster.GetCreatureSkill(Skill.MagicDefense), row.MagicDefense, () => monster.GetEffectiveMagicDefense());
@@ -197,6 +211,29 @@ namespace ACE.Server.CreatureGeneration
             SetMaxValue(monster, "health", monster.Health, row.Health);
             SetMaxValue(monster, "stamina", monster.Stamina, row.Stamina);
         }
+
+        /// <summary>
+        /// One point is x1.1 on a factor. Hit chances move on their odds, so a skill shifts by the log of the factor over the slope of the
+        /// hit roll (0.015 for a creature hitting a player, 0.03 for a player hitting a creature, 0.07 for magic), the same slopes the roll uses (melee, so the
+        /// attack shift is exact for melee only). A skill stays above 0 at low levels. Speed is applied to the wind-up time in <see cref="Finish"/>
+        /// </summary>
+        internal static CurveLevel WithPoints(CurveLevel row, FamilyPoints points)
+        {
+            var scaled = row.Clone();
+            scaled.Health *= PointFactor(points.Health);
+            scaled.Armor *= PointFactor(points.Armor);
+            scaled.Damage *= PointFactor(points.Damage);
+            scaled.Attack = Math.Max(1, scaled.Attack + OddsShift(points.Attack, 0.015));
+            scaled.MeleeDefense = Math.Max(1, scaled.MeleeDefense + OddsShift(points.Defense, 0.03));
+            scaled.MissileDefense = Math.Max(1, scaled.MissileDefense + OddsShift(points.Defense, 0.03));
+            scaled.MagicDefense = Math.Max(1, scaled.MagicDefense + OddsShift(points.Defense, 0.07));
+
+            return scaled;
+        }
+
+        private static double PointFactor(int points) => Math.Pow(FamilyPoints.Step, points);
+
+        private static double OddsShift(int points, double slope) => points * Math.Log(FamilyPoints.Step) / slope;
 
         private static PropertiesAttribute Attribute(uint value) => new() { InitLevel = value };
 

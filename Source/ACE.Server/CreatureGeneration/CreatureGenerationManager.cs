@@ -130,7 +130,7 @@ namespace ACE.Server.CreatureGeneration
 
                 creature = WorldObjectFactory.CreateNewWorldObject(weenie);
                 if (creature is Creature monster)
-                    CreatureGenerator.Finish(monster, curve);
+                    CreatureGenerator.Finish(monster, curve, family.Points, rung.Archetype);
 
                 return creature;
             }

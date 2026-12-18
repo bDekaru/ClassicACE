@@ -218,7 +218,7 @@ namespace ACE.Server.Tests
             PowerupTime = 1,
             Levels = Enumerable.Range(1, CreatureCurve.MaxLevel).Select(l => new CurveLevel
             {
-                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, Damage = 17 + l, Stamina = 120, Deception = 45 + l,
+                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, RefDefenseMelee = 90 + l, RefDefenseMissile = 70 + l, Damage = 17 + l, Stamina = 120, Deception = 45 + l,
                 Attributes = new CurveAttributes { Strength = 20, Endurance = 20, Coordination = 20, Focus = 20, Self = 20, Quickness = 20 }
             }).ToList()
         };
@@ -321,6 +321,30 @@ namespace ACE.Server.Tests
             Assert.AreEqual(3, template.PropertiesInt[PropertyInt.Level]);
             Assert.AreEqual(400u, template.PropertiesAttribute[PropertyAttribute.Strength].InitLevel);
             Assert.IsNull(template.PropertiesFloat);
+        }
+
+        [TestMethod]
+        public void WithPoints_ShiftsFactorsAndMovesHitChancesOnTheirOdds()
+        {
+            var row = SoundCurve().At(10);
+            var scaled = CreatureGenerator.WithPoints(row, new FamilyPoints { Health = 2, Armor = -1, Damage = -2, Attack = 1, Defense = 3 });
+
+            Assert.AreEqual(row.Health * 1.21, scaled.Health, 1e-9);
+            Assert.AreEqual(row.Armor / 1.1, scaled.Armor, 1e-9);
+            Assert.AreEqual(row.Damage / 1.21, scaled.Damage, 1e-9);
+
+            // The roll's odds are exp(slope x skill gap): a point moves them by x1.1 (attack) or /1.1 (defense, for the player's roll)
+            Assert.AreEqual(1.1, Math.Exp(0.015 * (scaled.Attack - row.Attack)), 1e-9);
+            Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(0.03 * (scaled.MeleeDefense - row.MeleeDefense)), 1e-9);
+            Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(0.07 * (scaled.MagicDefense - row.MagicDefense)), 1e-9);
+
+            var low = row.Clone();
+            low.Attack = 10;
+            Assert.AreEqual(1, CreatureGenerator.WithPoints(low, new FamilyPoints { Attack = -3 }).Attack, "a shift never takes a skill to 0");
+
+            Assert.AreEqual(row.Level, scaled.Level);
+            Assert.AreNotSame(row, scaled);
+            Assert.AreEqual(row.Health, SoundCurve().At(10).Health, "the curve row stays");
         }
 
         [TestMethod]

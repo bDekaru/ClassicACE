@@ -75,6 +75,12 @@ namespace ACE.Server.CreatureGeneration
         public double Armor { get; set; }
 
         /// <summary>
+        /// The reference players' median defenses: what a creature's attack is aimed at, by attack type
+        /// </summary>
+        public double RefDefenseMelee { get; set; }
+        public double RefDefenseMissile { get; set; }
+
+        /// <summary>
         /// Damage per hit after the attribute modifier
         /// </summary>
         public double Damage { get; set; }
@@ -106,7 +112,12 @@ namespace ACE.Server.CreatureGeneration
             DamageType.Slash, DamageType.Pierce, DamageType.Bludgeon, DamageType.Fire, DamageType.Cold, DamageType.Acid, DamageType.Electric,
         };
 
-        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && Damage > 0 && Stamina > 0 && Deception > 0
+        /// <summary>
+        /// A shallow copy: the attributes and type factors are shared with the original, so a copy must not change them
+        /// </summary>
+        public CurveLevel Clone() => (CurveLevel)MemberwiseClone();
+
+        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && RefDefenseMelee > 0 && RefDefenseMissile > 0 && Damage > 0 && Stamina > 0 && Deception > 0
             && Attributes != null && Attributes.Strength > 0 && Attributes.Endurance > 0 && Attributes.Coordination > 0 && Attributes.Focus > 0 && Attributes.Self > 0 && Attributes.Quickness > 0
             && TypeFactors != null && TypeFactors.Values.All(f => f > 0 && double.IsFinite(f));
     }

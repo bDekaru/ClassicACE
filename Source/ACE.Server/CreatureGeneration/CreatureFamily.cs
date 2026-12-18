@@ -95,6 +95,11 @@ namespace ACE.Server.CreatureGeneration
     /// </summary>
     public class FamilyPoints
     {
+        /// <summary>
+        /// What one point multiplies a factor by
+        /// </summary>
+        public const double Step = 1.1;
+
         public int Health { get; set; }
         public int Defense { get; set; }
         public int Armor { get; set; }
