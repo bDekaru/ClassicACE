@@ -1,10 +1,15 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
+using ACE.Common;
+using ACE.Entity.Enum;
+using ACE.Entity.Enum.Properties;
+using ACE.Entity.Models;
 using ACE.Server.CreatureGeneration;
 
 namespace ACE.Server.Tests
@@ -12,7 +17,25 @@ namespace ACE.Server.Tests
     [TestClass]
     public class CreatureGenerationTests
     {
-        private static string ShippedFolder => Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data", "families");
+        private static MasterConfiguration prevConfig;
+
+        [ClassInitialize]
+        public static void ClassInitialize(TestContext context)
+        {
+            prevConfig = ConfigManager.Config;
+            var config = new MasterConfiguration();
+            config.Server.WorldRuleset = Ruleset.CustomDM;
+            ConfigManager.Initialize(config);
+        }
+
+        [ClassCleanup]
+        public static void ClassCleanup()
+        {
+            if (prevConfig != null)
+                ConfigManager.Initialize(prevConfig);
+        }
+
+        private static string ShippedFolder =>Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data", "families");
 
         private static string ShippedCurve => Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data", "curve.json");
 
@@ -195,10 +218,23 @@ namespace ACE.Server.Tests
             PowerupTime = 1,
             Levels = Enumerable.Range(1, CreatureCurve.MaxLevel).Select(l => new CurveLevel
             {
-                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, Damage = 17 + l, Stamina = 120,
+                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, Damage = 17 + l, Stamina = 120, Deception = 45 + l,
                 Attributes = new CurveAttributes { Strength = 20, Endurance = 20, Coordination = 20, Focus = 20, Self = 20, Quickness = 20 }
             }).ToList()
         };
+
+        [TestMethod]
+        public void FactorOf_IsTheMeanOfTheFlagsAndOneForWhatTheTableLacks()
+        {
+            var level = new CurveLevel { TypeFactors = new() { ["Slash"] = 1.0, ["Pierce"] = 1.5, ["Fire"] = 0.7 } };
+
+            Assert.AreEqual(1.5, level.FactorOf(DamageType.Pierce), 1e-9);
+            Assert.AreEqual(3.2 / 3, level.FactorOf(DamageType.Slash | DamageType.Fire | DamageType.Pierce), 1e-9, "the mean of 1.0, 0.7 and 1.5");
+            Assert.AreEqual(1.25, level.FactorOf(DamageType.Slash | DamageType.Pierce), 1e-9);
+            Assert.AreEqual(1.0, level.FactorOf(DamageType.Bludgeon), "not in the table");
+            Assert.AreEqual(1.0, level.FactorOf(DamageType.Nether), "not a type the table covers");
+            Assert.AreEqual(1.0, level.FactorOf(DamageType.Undef));
+        }
 
         [TestMethod]
         public void ShippedCurve_LoadsAndGrowsWithLevel()
@@ -232,6 +268,11 @@ namespace ACE.Server.Tests
             curve.Levels[19].Attributes = null;
             curve.Variance = 0;
             Assert.AreEqual(3, curve.Validate().Count, "a zero health, no attributes, no variance");
+
+            curve = SoundCurve();
+            curve.Levels[4].TypeFactors["Fire"] = 0;
+            curve.Levels[5].TypeFactors["Acid"] = double.NaN;
+            Assert.AreEqual(2, curve.Validate().Count, "a type factor that is zero or not a number");
         }
 
         [TestMethod]
@@ -247,6 +288,60 @@ namespace ACE.Server.Tests
             finally
             {
                 Directory.Delete(folder, true);
+            }
+        }
+
+        [TestMethod]
+        public void Build_PutsTheCreatureAtTheLevelWithoutTouchingTheTemplate()
+        {
+            var bodyParts = new Dictionary<CombatBodyPart, PropertiesBodyPart> { [CombatBodyPart.Head] = new() { BaseArmor = 50, DVal = 10 } };
+            var template = new Weenie
+            {
+                WeenieClassId = 7,
+                WeenieType = WeenieType.Creature,
+                PropertiesInt = new Dictionary<PropertyInt, int> { [PropertyInt.Level] = 3, [PropertyInt.CreatureType] = 2 },
+                PropertiesAttribute = new Dictionary<PropertyAttribute, PropertiesAttribute> { [PropertyAttribute.Strength] = new() { InitLevel = 400, LevelFromCP = 5 } },
+                PropertiesBodyPart = bodyParts,
+            };
+
+            var curve = SoundCurve();
+            var weenie = CreatureGenerator.Build(template, curve, 40);
+
+            Assert.AreEqual(7u, weenie.WeenieClassId);
+            Assert.AreEqual(40, weenie.PropertiesInt[PropertyInt.Level]);
+            Assert.AreEqual(2, weenie.PropertiesInt[PropertyInt.CreatureType], "the rest of the weenie stays");
+            Assert.AreEqual(20u, weenie.PropertiesAttribute[PropertyAttribute.Strength].InitLevel);
+            Assert.AreEqual(0u, weenie.PropertiesAttribute[PropertyAttribute.Strength].LevelFromCP);
+            Assert.AreEqual(6, weenie.PropertiesAttribute.Count);
+            Assert.AreEqual(curve.PowerupTime, weenie.PropertiesFloat[PropertyFloat.PowerupTime]);
+            Assert.AreEqual(1.0, weenie.PropertiesFloat[PropertyFloat.ResistFire], "damage taken is the same for every type");
+            Assert.AreEqual(1.0, weenie.PropertiesFloat[PropertyFloat.ArmorModVsPierce]);
+            Assert.AreSame(bodyParts, weenie.PropertiesBodyPart, "finished creatures replace their body parts, the weenie's stay shared");
+
+            Assert.AreEqual(3, template.PropertiesInt[PropertyInt.Level]);
+            Assert.AreEqual(400u, template.PropertiesAttribute[PropertyAttribute.Strength].InitLevel);
+            Assert.IsNull(template.PropertiesFloat);
+        }
+
+        [TestMethod]
+        public void Build_ReturnsNullAboveTheCurve()
+        {
+            Assert.IsNull(CreatureGenerator.Build(new Weenie(), SoundCurve(), CreatureCurve.MaxLevel + 1));
+            Assert.IsNull(CreatureGenerator.Build(new Weenie(), SoundCurve(), 0));
+        }
+
+        [TestMethod]
+        public void Build_ReturnsNullOutsideCustomDM()
+        {
+            ConfigManager.Config.Server.WorldRuleset = Ruleset.EoR;
+
+            try
+            {
+                Assert.IsNull(CreatureGenerator.Build(new Weenie(), SoundCurve(), 10));
+            }
+            finally
+            {
+                ConfigManager.Config.Server.WorldRuleset = Ruleset.CustomDM;
             }
         }
     }

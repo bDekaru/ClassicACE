@@ -1,9 +1,11 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 
 using ACE.Common;
+using ACE.Entity.Enum;
 
 namespace ACE.Server.CreatureGeneration
 {
@@ -77,10 +79,36 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         public double Damage { get; set; }
         public double Stamina { get; set; }
+
+        /// <summary>
+        /// What stops a player's Assess Creature from finding a vulnerability
+        /// </summary>
+        public double Deception { get; set; }
         public CurveAttributes Attributes { get; set; }
 
-        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && Damage > 0 && Stamina > 0
-            && Attributes != null && Attributes.Strength > 0 && Attributes.Endurance > 0 && Attributes.Coordination > 0 && Attributes.Focus > 0 && Attributes.Self > 0 && Attributes.Quickness > 0;
+        /// <summary>
+        /// How much a hit of each damage type (by name) does to the reference players, as a share of a Bludgeon hit's: their armor protects
+        /// differently against each. A type that is not listed counts as 1.
+        /// </summary>
+        public Dictionary<string, double> TypeFactors { get; set; } = new();
+
+        /// <summary>
+        /// The factor of a part's or weapon's damage type; a type with several flags (one is rolled for each hit) has the mean of theirs
+        /// </summary>
+        public double FactorOf(DamageType type)
+        {
+            var flags = PhysicalAndElemental.Where(flag => (type & flag) != 0).ToList();
+            return flags.Count == 0 ? 1 : flags.Average(flag => TypeFactors.TryGetValue(flag.ToString(), out var factor) ? factor : 1);
+        }
+
+        private static readonly DamageType[] PhysicalAndElemental =
+        {
+            DamageType.Slash, DamageType.Pierce, DamageType.Bludgeon, DamageType.Fire, DamageType.Cold, DamageType.Acid, DamageType.Electric,
+        };
+
+        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && Damage > 0 && Stamina > 0 && Deception > 0
+            && Attributes != null && Attributes.Strength > 0 && Attributes.Endurance > 0 && Attributes.Coordination > 0 && Attributes.Focus > 0 && Attributes.Self > 0 && Attributes.Quickness > 0
+            && TypeFactors != null && TypeFactors.Values.All(f => f > 0 && double.IsFinite(f));
     }
 
     /// <summary>

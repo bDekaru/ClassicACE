@@ -8,7 +8,7 @@
  },
  "variance": 0.7,
  "powerupTime": 1.0,
- "note": "plain creature per level, no resistances, one armor value; Ref* = reference player medians; healthLoss from the non-shield builds",
+ "note": "plain creature per level, no resistances, one armor value; Ref* = reference player medians; healthLoss from the non-shield builds; deception = average of the XP creatures in ace_world_customdm by level (the sim yardstick's table); typeFactors = what a hit of each damage type does to the reference builds relative to Bludgeon, from the sim's --curvetypes probe (typefactors.py)",
  "levels": [
   {
    "level": 1,
@@ -37,6 +37,16 @@
     "quickness": 18
    },
    "stamina": 120,
+   "deception": 45,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.116,
+    "Fire": 0.975,
+    "Cold": 0.975,
+    "Acid": 1.088,
+    "Electric": 0.939
+   },
    "converged": true
   },
   {
@@ -66,6 +76,16 @@
     "quickness": 21
    },
    "stamina": 120,
+   "deception": 48,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.116,
+    "Fire": 0.975,
+    "Cold": 0.975,
+    "Acid": 1.088,
+    "Electric": 0.939
+   },
    "converged": true
   },
   {
@@ -95,6 +115,16 @@
     "quickness": 25
    },
    "stamina": 120,
+   "deception": 52,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.116,
+    "Fire": 0.975,
+    "Cold": 0.975,
+    "Acid": 1.088,
+    "Electric": 0.939
+   },
    "converged": true
   },
   {
@@ -124,6 +154,16 @@
     "quickness": 29
    },
    "stamina": 120,
+   "deception": 55,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.116,
+    "Fire": 0.975,
+    "Cold": 0.975,
+    "Acid": 1.088,
+    "Electric": 0.939
+   },
    "converged": true
   },
   {
@@ -153,6 +193,16 @@
     "quickness": 33
    },
    "stamina": 120,
+   "deception": 58,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.116,
+    "Fire": 0.975,
+    "Cold": 0.975,
+    "Acid": 1.088,
+    "Electric": 0.939
+   },
    "converged": true
   },
   {
@@ -182,6 +232,16 @@
     "quickness": 42
    },
    "stamina": 158,
+   "deception": 62,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.114,
+    "Fire": 0.954,
+    "Cold": 0.948,
+    "Acid": 1.062,
+    "Electric": 0.919
+   },
    "converged": true
   },
   {
@@ -211,6 +271,16 @@
     "quickness": 51
    },
    "stamina": 197,
+   "deception": 65,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.111,
+    "Fire": 0.932,
+    "Cold": 0.921,
+    "Acid": 1.036,
+    "Electric": 0.898
+   },
    "converged": true
   },
   {
@@ -240,6 +310,16 @@
     "quickness": 62
    },
    "stamina": 235,
+   "deception": 68,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.109,
+    "Fire": 0.911,
+    "Cold": 0.894,
+    "Acid": 1.01,
+    "Electric": 0.878
+   },
    "converged": true
   },
   {
@@ -269,6 +349,16 @@
     "quickness": 66
    },
    "stamina": 238,
+   "deception": 72,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.106,
+    "Fire": 0.889,
+    "Cold": 0.867,
+    "Acid": 0.984,
+    "Electric": 0.857
+   },
    "converged": true
   },
   {
@@ -298,6 +388,16 @@
     "quickness": 71
    },
    "stamina": 240,
+   "deception": 75,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.104,
+    "Fire": 0.868,
+    "Cold": 0.84,
+    "Acid": 0.958,
+    "Electric": 0.837
+   },
    "converged": true
   },
   {
@@ -327,6 +427,16 @@
     "quickness": 78
    },
    "stamina": 242,
+   "deception": 78,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.106,
+    "Fire": 0.863,
+    "Cold": 0.837,
+    "Acid": 0.953,
+    "Electric": 0.831
+   },
    "converged": true
   },
   {
@@ -356,6 +466,16 @@
     "quickness": 85
    },
    "stamina": 244,
+   "deception": 82,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.108,
+    "Fire": 0.859,
+    "Cold": 0.834,
+    "Acid": 0.948,
+    "Electric": 0.825
+   },
    "converged": true
   },
   {
@@ -385,6 +505,16 @@
     "quickness": 91
    },
    "stamina": 246,
+   "deception": 85,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.109,
+    "Fire": 0.854,
+    "Cold": 0.832,
+    "Acid": 0.942,
+    "Electric": 0.819
+   },
    "converged": true
   },
   {
@@ -414,6 +544,16 @@
     "quickness": 96
    },
    "stamina": 248,
+   "deception": 88,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.111,
+    "Fire": 0.849,
+    "Cold": 0.829,
+    "Acid": 0.937,
+    "Electric": 0.814
+   },
    "converged": true
   },
   {
@@ -443,6 +583,16 @@
     "quickness": 100
    },
    "stamina": 250,
+   "deception": 92,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.113,
+    "Fire": 0.845,
+    "Cold": 0.826,
+    "Acid": 0.932,
+    "Electric": 0.808
+   },
    "converged": false
   },
   {
@@ -472,6 +622,16 @@
     "quickness": 100
    },
    "stamina": 256,
+   "deception": 95,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.115,
+    "Fire": 0.84,
+    "Cold": 0.823,
+    "Acid": 0.927,
+    "Electric": 0.802
+   },
    "converged": false
   },
   {
@@ -501,6 +661,16 @@
     "quickness": 100
    },
    "stamina": 262,
+   "deception": 98,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.117,
+    "Fire": 0.835,
+    "Cold": 0.82,
+    "Acid": 0.922,
+    "Electric": 0.796
+   },
    "converged": true
   },
   {
@@ -530,6 +700,16 @@
     "quickness": 100
    },
    "stamina": 268,
+   "deception": 102,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.118,
+    "Fire": 0.831,
+    "Cold": 0.818,
+    "Acid": 0.916,
+    "Electric": 0.79
+   },
    "converged": true
   },
   {
@@ -559,6 +739,16 @@
     "quickness": 100
    },
    "stamina": 274,
+   "deception": 105,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.12,
+    "Fire": 0.826,
+    "Cold": 0.815,
+    "Acid": 0.911,
+    "Electric": 0.784
+   },
    "converged": true
   },
   {
@@ -588,6 +778,16 @@
     "quickness": 100
    },
    "stamina": 280,
+   "deception": 108,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.122,
+    "Fire": 0.821,
+    "Cold": 0.812,
+    "Acid": 0.906,
+    "Electric": 0.778
+   },
    "converged": true
   },
   {
@@ -617,6 +817,16 @@
     "quickness": 108
    },
    "stamina": 286,
+   "deception": 112,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.124,
+    "Fire": 0.817,
+    "Cold": 0.809,
+    "Acid": 0.901,
+    "Electric": 0.772
+   },
    "converged": true
   },
   {
@@ -646,6 +856,16 @@
     "quickness": 116
    },
    "stamina": 292,
+   "deception": 115,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.126,
+    "Fire": 0.812,
+    "Cold": 0.806,
+    "Acid": 0.896,
+    "Electric": 0.767
+   },
    "converged": true
   },
   {
@@ -675,6 +895,16 @@
     "quickness": 124
    },
    "stamina": 297,
+   "deception": 118,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.127,
+    "Fire": 0.807,
+    "Cold": 0.804,
+    "Acid": 0.89,
+    "Electric": 0.761
+   },
    "converged": true
   },
   {
@@ -704,6 +934,16 @@
     "quickness": 132
    },
    "stamina": 303,
+   "deception": 122,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.129,
+    "Fire": 0.803,
+    "Cold": 0.801,
+    "Acid": 0.885,
+    "Electric": 0.755
+   },
    "converged": true
   },
   {
@@ -733,6 +973,16 @@
     "quickness": 140
    },
    "stamina": 309,
+   "deception": 125,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.131,
+    "Fire": 0.798,
+    "Cold": 0.798,
+    "Acid": 0.88,
+    "Electric": 0.749
+   },
    "converged": true
   },
   {
@@ -762,6 +1012,16 @@
     "quickness": 143
    },
    "stamina": 313,
+   "deception": 127,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.001,
+    "Pierce": 1.131,
+    "Fire": 0.797,
+    "Cold": 0.797,
+    "Acid": 0.875,
+    "Electric": 0.75
+   },
    "converged": true
   },
   {
@@ -791,6 +1051,16 @@
     "quickness": 146
    },
    "stamina": 317,
+   "deception": 130,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.001,
+    "Pierce": 1.131,
+    "Fire": 0.797,
+    "Cold": 0.797,
+    "Acid": 0.869,
+    "Electric": 0.751
+   },
    "converged": true
   },
   {
@@ -820,6 +1090,16 @@
     "quickness": 149
    },
    "stamina": 322,
+   "deception": 132,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.002,
+    "Pierce": 1.131,
+    "Fire": 0.796,
+    "Cold": 0.796,
+    "Acid": 0.864,
+    "Electric": 0.751
+   },
    "converged": true
   },
   {
@@ -849,6 +1129,16 @@
     "quickness": 152
    },
    "stamina": 326,
+   "deception": 135,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.002,
+    "Pierce": 1.131,
+    "Fire": 0.795,
+    "Cold": 0.795,
+    "Acid": 0.858,
+    "Electric": 0.752
+   },
    "converged": true
   },
   {
@@ -878,6 +1168,16 @@
     "quickness": 155
    },
    "stamina": 330,
+   "deception": 137,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.003,
+    "Pierce": 1.131,
+    "Fire": 0.794,
+    "Cold": 0.794,
+    "Acid": 0.853,
+    "Electric": 0.753
+   },
    "converged": true
   },
   {
@@ -907,6 +1207,16 @@
     "quickness": 156
    },
    "stamina": 332,
+   "deception": 139,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.003,
+    "Pierce": 1.131,
+    "Fire": 0.794,
+    "Cold": 0.794,
+    "Acid": 0.847,
+    "Electric": 0.754
+   },
    "converged": true
   },
   {
@@ -936,6 +1246,16 @@
     "quickness": 156
    },
    "stamina": 334,
+   "deception": 142,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.004,
+    "Pierce": 1.13,
+    "Fire": 0.793,
+    "Cold": 0.793,
+    "Acid": 0.842,
+    "Electric": 0.754
+   },
    "converged": true
   },
   {
@@ -965,6 +1285,16 @@
     "quickness": 156
    },
    "stamina": 336,
+   "deception": 144,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.004,
+    "Pierce": 1.13,
+    "Fire": 0.792,
+    "Cold": 0.792,
+    "Acid": 0.836,
+    "Electric": 0.755
+   },
    "converged": true
   },
   {
@@ -994,6 +1324,16 @@
     "quickness": 157
    },
    "stamina": 338,
+   "deception": 147,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.005,
+    "Pierce": 1.13,
+    "Fire": 0.792,
+    "Cold": 0.792,
+    "Acid": 0.831,
+    "Electric": 0.756
+   },
    "converged": true
   },
   {
@@ -1023,6 +1363,16 @@
     "quickness": 158
    },
    "stamina": 340,
+   "deception": 149,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.005,
+    "Pierce": 1.13,
+    "Fire": 0.791,
+    "Cold": 0.791,
+    "Acid": 0.826,
+    "Electric": 0.757
+   },
    "converged": true
   },
   {
@@ -1052,6 +1402,16 @@
     "quickness": 158
    },
    "stamina": 342,
+   "deception": 151,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.006,
+    "Pierce": 1.13,
+    "Fire": 0.79,
+    "Cold": 0.79,
+    "Acid": 0.82,
+    "Electric": 0.757
+   },
    "converged": true
   },
   {
@@ -1081,6 +1441,16 @@
     "quickness": 158
    },
    "stamina": 344,
+   "deception": 154,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.006,
+    "Pierce": 1.13,
+    "Fire": 0.789,
+    "Cold": 0.789,
+    "Acid": 0.815,
+    "Electric": 0.758
+   },
    "converged": true
   },
   {
@@ -1110,6 +1480,16 @@
     "quickness": 159
    },
    "stamina": 346,
+   "deception": 156,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.007,
+    "Pierce": 1.13,
+    "Fire": 0.789,
+    "Cold": 0.789,
+    "Acid": 0.809,
+    "Electric": 0.759
+   },
    "converged": true
   },
   {
@@ -1139,6 +1519,16 @@
     "quickness": 160
    },
    "stamina": 348,
+   "deception": 159,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.007,
+    "Pierce": 1.13,
+    "Fire": 0.788,
+    "Cold": 0.788,
+    "Acid": 0.804,
+    "Electric": 0.76
+   },
    "converged": true
   },
   {
@@ -1168,6 +1558,16 @@
     "quickness": 160
    },
    "stamina": 350,
+   "deception": 161,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.008,
+    "Pierce": 1.13,
+    "Fire": 0.787,
+    "Cold": 0.787,
+    "Acid": 0.798,
+    "Electric": 0.76
+   },
    "converged": true
   },
   {
@@ -1197,6 +1597,16 @@
     "quickness": 164
    },
    "stamina": 355,
+   "deception": 163,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.008,
+    "Pierce": 1.13,
+    "Fire": 0.786,
+    "Cold": 0.786,
+    "Acid": 0.793,
+    "Electric": 0.761
+   },
    "converged": true
   },
   {
@@ -1226,6 +1636,16 @@
     "quickness": 168
    },
    "stamina": 360,
+   "deception": 166,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.009,
+    "Pierce": 1.13,
+    "Fire": 0.786,
+    "Cold": 0.786,
+    "Acid": 0.788,
+    "Electric": 0.762
+   },
    "converged": true
   },
   {
@@ -1255,6 +1675,16 @@
     "quickness": 172
    },
    "stamina": 365,
+   "deception": 168,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.009,
+    "Pierce": 1.13,
+    "Fire": 0.785,
+    "Cold": 0.785,
+    "Acid": 0.782,
+    "Electric": 0.763
+   },
    "converged": true
   },
   {
@@ -1284,6 +1714,16 @@
     "quickness": 176
    },
    "stamina": 370,
+   "deception": 171,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.01,
+    "Pierce": 1.129,
+    "Fire": 0.784,
+    "Cold": 0.784,
+    "Acid": 0.777,
+    "Electric": 0.763
+   },
    "converged": true
   },
   {
@@ -1313,6 +1753,16 @@
     "quickness": 180
    },
    "stamina": 375,
+   "deception": 173,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.01,
+    "Pierce": 1.129,
+    "Fire": 0.784,
+    "Cold": 0.784,
+    "Acid": 0.771,
+    "Electric": 0.764
+   },
    "converged": true
   },
   {
@@ -1342,6 +1792,16 @@
     "quickness": 184
    },
    "stamina": 380,
+   "deception": 175,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.011,
+    "Pierce": 1.129,
+    "Fire": 0.783,
+    "Cold": 0.783,
+    "Acid": 0.766,
+    "Electric": 0.765
+   },
    "converged": true
   },
   {
@@ -1371,6 +1831,16 @@
     "quickness": 188
    },
    "stamina": 385,
+   "deception": 178,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.011,
+    "Pierce": 1.129,
+    "Fire": 0.782,
+    "Cold": 0.782,
+    "Acid": 0.76,
+    "Electric": 0.766
+   },
    "converged": true
   },
   {
@@ -1400,6 +1870,16 @@
     "quickness": 192
    },
    "stamina": 390,
+   "deception": 180,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.012,
+    "Pierce": 1.129,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.755,
+    "Electric": 0.766
+   },
    "converged": true
   },
   {
@@ -1429,6 +1909,16 @@
     "quickness": 196
    },
    "stamina": 395,
+   "deception": 183,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.012,
+    "Pierce": 1.129,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.749,
+    "Electric": 0.767
+   },
    "converged": true
   },
   {
@@ -1458,6 +1948,16 @@
     "quickness": 200
    },
    "stamina": 400,
+   "deception": 185,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.013,
+    "Pierce": 1.129,
+    "Fire": 0.78,
+    "Cold": 0.78,
+    "Acid": 0.744,
+    "Electric": 0.768
+   },
    "converged": true
   },
   {
@@ -1487,6 +1987,16 @@
     "quickness": 201
    },
    "stamina": 401,
+   "deception": 187,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.014,
+    "Pierce": 1.131,
+    "Fire": 0.78,
+    "Cold": 0.78,
+    "Acid": 0.745,
+    "Electric": 0.768
+   },
    "converged": true
   },
   {
@@ -1516,6 +2026,16 @@
     "quickness": 202
    },
    "stamina": 402,
+   "deception": 189,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.014,
+    "Pierce": 1.134,
+    "Fire": 0.78,
+    "Cold": 0.78,
+    "Acid": 0.745,
+    "Electric": 0.767
+   },
    "converged": true
   },
   {
@@ -1545,6 +2065,16 @@
     "quickness": 203
    },
    "stamina": 403,
+   "deception": 192,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.015,
+    "Pierce": 1.136,
+    "Fire": 0.78,
+    "Cold": 0.78,
+    "Acid": 0.746,
+    "Electric": 0.767
+   },
    "converged": true
   },
   {
@@ -1574,6 +2104,16 @@
     "quickness": 204
    },
    "stamina": 404,
+   "deception": 194,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.015,
+    "Pierce": 1.138,
+    "Fire": 0.78,
+    "Cold": 0.78,
+    "Acid": 0.746,
+    "Electric": 0.767
+   },
    "converged": true
   },
   {
@@ -1603,6 +2143,16 @@
     "quickness": 205
    },
    "stamina": 405,
+   "deception": 196,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.016,
+    "Pierce": 1.141,
+    "Fire": 0.78,
+    "Cold": 0.78,
+    "Acid": 0.747,
+    "Electric": 0.766
+   },
    "converged": true
   },
   {
@@ -1632,6 +2182,16 @@
     "quickness": 206
    },
    "stamina": 406,
+   "deception": 198,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.016,
+    "Pierce": 1.143,
+    "Fire": 0.78,
+    "Cold": 0.78,
+    "Acid": 0.747,
+    "Electric": 0.766
+   },
    "converged": true
   },
   {
@@ -1661,6 +2221,16 @@
     "quickness": 207
    },
    "stamina": 407,
+   "deception": 200,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.017,
+    "Pierce": 1.146,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.748,
+    "Electric": 0.766
+   },
    "converged": true
   },
   {
@@ -1690,6 +2260,16 @@
     "quickness": 208
    },
    "stamina": 408,
+   "deception": 202,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.017,
+    "Pierce": 1.148,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.748,
+    "Electric": 0.765
+   },
    "converged": true
   },
   {
@@ -1719,6 +2299,16 @@
     "quickness": 209
    },
    "stamina": 409,
+   "deception": 204,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.018,
+    "Pierce": 1.15,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.749,
+    "Electric": 0.765
+   },
    "converged": true
   },
   {
@@ -1748,6 +2338,16 @@
     "quickness": 210
    },
    "stamina": 410,
+   "deception": 207,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.019,
+    "Pierce": 1.153,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.749,
+    "Electric": 0.765
+   },
    "converged": true
   },
   {
@@ -1777,6 +2377,16 @@
     "quickness": 214
    },
    "stamina": 413,
+   "deception": 209,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.019,
+    "Pierce": 1.155,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.75,
+    "Electric": 0.764
+   },
    "converged": true
   },
   {
@@ -1806,6 +2416,16 @@
     "quickness": 218
    },
    "stamina": 416,
+   "deception": 211,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.02,
+    "Pierce": 1.157,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.75,
+    "Electric": 0.764
+   },
    "converged": true
   },
   {
@@ -1835,6 +2455,16 @@
     "quickness": 222
    },
    "stamina": 419,
+   "deception": 213,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.02,
+    "Pierce": 1.16,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.751,
+    "Electric": 0.764
+   },
    "converged": true
   },
   {
@@ -1864,6 +2494,16 @@
     "quickness": 226
    },
    "stamina": 422,
+   "deception": 215,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.021,
+    "Pierce": 1.162,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.751,
+    "Electric": 0.764
+   },
    "converged": true
   },
   {
@@ -1893,6 +2533,16 @@
     "quickness": 230
    },
    "stamina": 425,
+   "deception": 218,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.021,
+    "Pierce": 1.164,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.752,
+    "Electric": 0.763
+   },
    "converged": true
   },
   {
@@ -1922,6 +2572,16 @@
     "quickness": 234
    },
    "stamina": 428,
+   "deception": 220,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.022,
+    "Pierce": 1.167,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.752,
+    "Electric": 0.763
+   },
    "converged": false
   },
   {
@@ -1951,6 +2611,16 @@
     "quickness": 238
    },
    "stamina": 431,
+   "deception": 222,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.023,
+    "Pierce": 1.169,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.753,
+    "Electric": 0.763
+   },
    "converged": true
   },
   {
@@ -1980,6 +2650,16 @@
     "quickness": 242
    },
    "stamina": 434,
+   "deception": 224,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.023,
+    "Pierce": 1.171,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.753,
+    "Electric": 0.762
+   },
    "converged": true
   },
   {
@@ -2009,6 +2689,16 @@
     "quickness": 246
    },
    "stamina": 437,
+   "deception": 226,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.024,
+    "Pierce": 1.174,
+    "Fire": 0.782,
+    "Cold": 0.782,
+    "Acid": 0.754,
+    "Electric": 0.762
+   },
    "converged": true
   },
   {
@@ -2038,6 +2728,16 @@
     "quickness": 250
    },
    "stamina": 440,
+   "deception": 228,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.024,
+    "Pierce": 1.176,
+    "Fire": 0.782,
+    "Cold": 0.782,
+    "Acid": 0.754,
+    "Electric": 0.762
+   },
    "converged": true
   },
   {
@@ -2067,6 +2767,16 @@
     "quickness": 252
    },
    "stamina": 441,
+   "deception": 230,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.025,
+    "Pierce": 1.179,
+    "Fire": 0.782,
+    "Cold": 0.782,
+    "Acid": 0.755,
+    "Electric": 0.761
+   },
    "converged": true
   },
   {
@@ -2096,6 +2806,16 @@
     "quickness": 254
    },
    "stamina": 442,
+   "deception": 233,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.025,
+    "Pierce": 1.181,
+    "Fire": 0.782,
+    "Cold": 0.782,
+    "Acid": 0.755,
+    "Electric": 0.761
+   },
    "converged": true
   },
   {
@@ -2125,6 +2845,16 @@
     "quickness": 256
    },
    "stamina": 443,
+   "deception": 235,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.026,
+    "Pierce": 1.183,
+    "Fire": 0.782,
+    "Cold": 0.782,
+    "Acid": 0.756,
+    "Electric": 0.761
+   },
    "converged": true
   },
   {
@@ -2154,6 +2884,16 @@
     "quickness": 258
    },
    "stamina": 444,
+   "deception": 237,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.026,
+    "Pierce": 1.186,
+    "Fire": 0.782,
+    "Cold": 0.782,
+    "Acid": 0.756,
+    "Electric": 0.76
+   },
    "converged": true
   },
   {
@@ -2183,6 +2923,16 @@
     "quickness": 260
    },
    "stamina": 445,
+   "deception": 239,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.027,
+    "Pierce": 1.188,
+    "Fire": 0.782,
+    "Cold": 0.782,
+    "Acid": 0.757,
+    "Electric": 0.76
+   },
    "converged": true
   },
   {
@@ -2212,6 +2962,16 @@
     "quickness": 262
    },
    "stamina": 446,
+   "deception": 241,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.023,
+    "Pierce": 1.191,
+    "Fire": 0.781,
+    "Cold": 0.781,
+    "Acid": 0.754,
+    "Electric": 0.759
+   },
    "converged": false
   },
   {
@@ -2241,6 +3001,16 @@
     "quickness": 264
    },
    "stamina": 447,
+   "deception": 244,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.019,
+    "Pierce": 1.193,
+    "Fire": 0.779,
+    "Cold": 0.779,
+    "Acid": 0.751,
+    "Electric": 0.758
+   },
    "converged": true
   },
   {
@@ -2270,6 +3040,16 @@
     "quickness": 266
    },
    "stamina": 448,
+   "deception": 246,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.016,
+    "Pierce": 1.196,
+    "Fire": 0.778,
+    "Cold": 0.778,
+    "Acid": 0.748,
+    "Electric": 0.757
+   },
    "converged": true
   },
   {
@@ -2299,6 +3079,16 @@
     "quickness": 268
    },
    "stamina": 449,
+   "deception": 248,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.012,
+    "Pierce": 1.198,
+    "Fire": 0.777,
+    "Cold": 0.777,
+    "Acid": 0.745,
+    "Electric": 0.756
+   },
    "converged": true
   },
   {
@@ -2328,6 +3118,16 @@
     "quickness": 270
    },
    "stamina": 450,
+   "deception": 250,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.008,
+    "Pierce": 1.201,
+    "Fire": 0.775,
+    "Cold": 0.775,
+    "Acid": 0.741,
+    "Electric": 0.755
+   },
    "converged": true
   },
   {
@@ -2357,6 +3157,16 @@
     "quickness": 271
    },
    "stamina": 451,
+   "deception": 251,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.004,
+    "Pierce": 1.204,
+    "Fire": 0.774,
+    "Cold": 0.774,
+    "Acid": 0.738,
+    "Electric": 0.754
+   },
    "converged": true
   },
   {
@@ -2386,6 +3196,16 @@
     "quickness": 272
    },
    "stamina": 452,
+   "deception": 252,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 1.0,
+    "Pierce": 1.206,
+    "Fire": 0.773,
+    "Cold": 0.773,
+    "Acid": 0.735,
+    "Electric": 0.753
+   },
    "converged": true
   },
   {
@@ -2415,6 +3235,16 @@
     "quickness": 273
    },
    "stamina": 453,
+   "deception": 253,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.997,
+    "Pierce": 1.209,
+    "Fire": 0.771,
+    "Cold": 0.771,
+    "Acid": 0.732,
+    "Electric": 0.752
+   },
    "converged": true
   },
   {
@@ -2444,6 +3274,16 @@
     "quickness": 274
    },
    "stamina": 454,
+   "deception": 255,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.993,
+    "Pierce": 1.211,
+    "Fire": 0.77,
+    "Cold": 0.77,
+    "Acid": 0.729,
+    "Electric": 0.751
+   },
    "converged": true
   },
   {
@@ -2473,6 +3313,16 @@
     "quickness": 275
    },
    "stamina": 455,
+   "deception": 256,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.989,
+    "Pierce": 1.214,
+    "Fire": 0.769,
+    "Cold": 0.769,
+    "Acid": 0.726,
+    "Electric": 0.75
+   },
    "converged": true
   },
   {
@@ -2502,6 +3352,16 @@
     "quickness": 276
    },
    "stamina": 456,
+   "deception": 257,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.985,
+    "Pierce": 1.217,
+    "Fire": 0.767,
+    "Cold": 0.767,
+    "Acid": 0.723,
+    "Electric": 0.749
+   },
    "converged": true
   },
   {
@@ -2531,6 +3391,16 @@
     "quickness": 277
    },
    "stamina": 457,
+   "deception": 258,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.981,
+    "Pierce": 1.219,
+    "Fire": 0.766,
+    "Cold": 0.766,
+    "Acid": 0.72,
+    "Electric": 0.748
+   },
    "converged": true
   },
   {
@@ -2560,6 +3430,16 @@
     "quickness": 278
    },
    "stamina": 458,
+   "deception": 259,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.978,
+    "Pierce": 1.222,
+    "Fire": 0.765,
+    "Cold": 0.765,
+    "Acid": 0.716,
+    "Electric": 0.747
+   },
    "converged": false
   },
   {
@@ -2589,6 +3469,16 @@
     "quickness": 279
    },
    "stamina": 459,
+   "deception": 260,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.974,
+    "Pierce": 1.224,
+    "Fire": 0.764,
+    "Cold": 0.764,
+    "Acid": 0.713,
+    "Electric": 0.746
+   },
    "converged": true
   },
   {
@@ -2618,6 +3508,16 @@
     "quickness": 280
    },
    "stamina": 460,
+   "deception": 262,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.97,
+    "Pierce": 1.227,
+    "Fire": 0.762,
+    "Cold": 0.762,
+    "Acid": 0.71,
+    "Electric": 0.745
+   },
    "converged": true
   },
   {
@@ -2647,6 +3547,16 @@
     "quickness": 282
    },
    "stamina": 464,
+   "deception": 263,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.966,
+    "Pierce": 1.23,
+    "Fire": 0.761,
+    "Cold": 0.761,
+    "Acid": 0.707,
+    "Electric": 0.744
+   },
    "converged": true
   },
   {
@@ -2676,6 +3586,16 @@
     "quickness": 284
    },
    "stamina": 468,
+   "deception": 264,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.962,
+    "Pierce": 1.232,
+    "Fire": 0.76,
+    "Cold": 0.76,
+    "Acid": 0.704,
+    "Electric": 0.743
+   },
    "converged": false
   },
   {
@@ -2705,6 +3625,16 @@
     "quickness": 286
    },
    "stamina": 472,
+   "deception": 265,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.959,
+    "Pierce": 1.235,
+    "Fire": 0.758,
+    "Cold": 0.758,
+    "Acid": 0.701,
+    "Electric": 0.742
+   },
    "converged": false
   },
   {
@@ -2734,6 +3664,16 @@
     "quickness": 288
    },
    "stamina": 476,
+   "deception": 266,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.955,
+    "Pierce": 1.237,
+    "Fire": 0.757,
+    "Cold": 0.757,
+    "Acid": 0.698,
+    "Electric": 0.741
+   },
    "converged": true
   },
   {
@@ -2763,6 +3703,16 @@
     "quickness": 290
    },
    "stamina": 480,
+   "deception": 267,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.951,
+    "Pierce": 1.24,
+    "Fire": 0.756,
+    "Cold": 0.756,
+    "Acid": 0.695,
+    "Electric": 0.74
+   },
    "converged": false
   },
   {
@@ -2792,6 +3742,16 @@
     "quickness": 292
    },
    "stamina": 484,
+   "deception": 268,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.947,
+    "Pierce": 1.243,
+    "Fire": 0.754,
+    "Cold": 0.754,
+    "Acid": 0.691,
+    "Electric": 0.739
+   },
    "converged": true
   },
   {
@@ -2821,6 +3781,16 @@
     "quickness": 294
    },
    "stamina": 488,
+   "deception": 270,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.943,
+    "Pierce": 1.245,
+    "Fire": 0.753,
+    "Cold": 0.753,
+    "Acid": 0.688,
+    "Electric": 0.738
+   },
    "converged": true
   },
   {
@@ -2850,6 +3820,16 @@
     "quickness": 296
    },
    "stamina": 492,
+   "deception": 271,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.94,
+    "Pierce": 1.248,
+    "Fire": 0.752,
+    "Cold": 0.752,
+    "Acid": 0.685,
+    "Electric": 0.737
+   },
    "converged": true
   },
   {
@@ -2879,6 +3859,16 @@
     "quickness": 298
    },
    "stamina": 496,
+   "deception": 272,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.936,
+    "Pierce": 1.25,
+    "Fire": 0.75,
+    "Cold": 0.75,
+    "Acid": 0.682,
+    "Electric": 0.736
+   },
    "converged": true
   },
   {
@@ -2908,6 +3898,16 @@
     "quickness": 300
    },
    "stamina": 500,
+   "deception": 273,
+   "typeFactors": {
+    "Bludgeon": 1.0,
+    "Slash": 0.932,
+    "Pierce": 1.253,
+    "Fire": 0.749,
+    "Cold": 0.749,
+    "Acid": 0.679,
+    "Electric": 0.735
+   },
    "converged": true
   }
  ]
