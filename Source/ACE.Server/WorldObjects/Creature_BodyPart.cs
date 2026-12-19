@@ -48,8 +48,8 @@ namespace ACE.Server.WorldObjects
             var ignoreMagicArmor = (weapon?.IgnoreMagicArmor ?? false) || (attacker?.IgnoreMagicArmor ?? false);
             var ignoreMagicResist = (weapon?.IgnoreMagicResist ?? false) || (attacker?.IgnoreMagicResist ?? false);
 
-            // Temporary CustomDM scaler: maps legacy creature base ALs to the C=40 curve until the creature balance pass.
-            var baseArmor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? Biota.Value.BaseArmor * 0.6f : Biota.Value.BaseArmor;
+            // Temporary CustomDM scaler: maps legacy creature base ALs to the C=40 curve until the creature balance pass. Procedural creatures are already on it.
+            var baseArmor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !Creature.IsProcedural ? Biota.Value.BaseArmor * 0.6f : Biota.Value.BaseArmor;
             var resistVsType = (float)Creature.GetArmorVsType(damageType);
 
             // get base AL / RL

@@ -399,5 +399,10 @@ namespace ACE.Server.WorldObjects
             get => GetProperty(PropertyBool.UseXpOverride) ?? false;
             set { if (!value) RemoveProperty(PropertyBool.UseXpOverride); else SetProperty(PropertyBool.UseXpOverride, value); }
         }
+
+        /// <summary>
+        /// Made by procedural creature generation (CustomDM): its stats are on the level curve
+        /// </summary>
+        public bool IsProcedural { get; set; }
     }
 }

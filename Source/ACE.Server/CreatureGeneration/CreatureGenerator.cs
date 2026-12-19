@@ -112,6 +112,7 @@ namespace ACE.Server.CreatureGeneration
             if (row == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
                 return;
 
+            monster.IsProcedural = true;
             points ??= new FamilyPoints();
             row = WithPoints(row, points);
 
