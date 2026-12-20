@@ -27,6 +27,11 @@ namespace ACE.Server.WorldObjects
         public float DistanceToTarget { get; set; }
         public uint LifeProjectileDamage { get; set; }
 
+        /// <summary>
+        /// CustomDM: targets already hit by the projectiles of this cast, shared by all of them, so a multi-projectile spell hits a target once
+        /// </summary>
+        public HashSet<ObjectGuid> CastHits { get; set; }
+
         public SpellProjectileInfo Info { get; set; }
 
         /// <summary>
@@ -283,6 +288,9 @@ namespace ACE.Server.WorldObjects
                 return;
 
             if (Spell.IsDudProjectile)
+                return;
+
+            if (CastHits != null && !CastHits.Add(creatureTarget.Guid))
                 return;
 
             if (player != null)

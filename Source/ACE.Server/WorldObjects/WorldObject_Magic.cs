@@ -707,6 +707,21 @@ namespace ACE.Server.WorldObjects
             else
                 tryBoost = ThreadSafeRandom.Next(minBoostValue, maxBoostValue);
 
+            // CustomDM: a player's Life harm crits like a war projectile: chance and damage mod from the wand, half of the spell's maximum added
+            var critical = false;
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && player != null && targetCreature != this && tryBoost < 0
+                && spell.School == MagicSchool.LifeMagic && spell.VitalDamageType == DamageType.Health)
+            {
+                var critWeapon = player.GetEquippedWand();
+                var critSkill = player.GetCreatureSkill(spell.School);
+                var critPvP = targetCreature is Player;
+                if (ThreadSafeRandom.Next(0.0f, 1.0f) < GetWeaponMagicCritFrequency(critWeapon, player, critSkill, targetCreature, critPvP))
+                {
+                    critical = true;
+                    tryBoost -= (int)Math.Round(Math.Max(Math.Abs(spell.Boost), Math.Abs(spell.MaxBoost)) * 0.5f * GetWeaponCritDamageMod(critWeapon, player, critSkill, targetCreature, critPvP));
+                }
+            }
+
             if (spell.IsExtendedSpell)
             {
                 if (tryBoost > 0)
@@ -719,7 +734,7 @@ namespace ACE.Server.WorldObjects
                     tryBoost = (int)(tryBoost * damageRatingMod);
 
                     tryBoost = Math.Abs(tryBoost);
-                    targetCreature.ApplyDoT(tryBoost / 4, tryBoost * 2, false, CombatType.Magic, spell.VitalDamageType, this, null, creature?.GetCreatureSkill(spell.School), spell.NameWithMetaspellAdjectives);
+                    targetCreature.ApplyDoT(tryBoost / 4, tryBoost * 2, critical, CombatType.Magic, spell.VitalDamageType, this, null, creature?.GetCreatureSkill(spell.School), spell.NameWithMetaspellAdjectives);
                 }
                 return;
             }
@@ -810,7 +825,7 @@ namespace ACE.Server.WorldObjects
                     if (spell.IsBeneficial)
                         casterMessage = $"With {spell.NameWithMetaspellAdjectives} you restore {boost} points of {srcVital} to {targetCreature.Name}.";
                     else
-                        casterMessage = $"With {spell.NameWithMetaspellAdjectives} you drain {Math.Abs(boost)} points of {srcVital} from {targetCreature.Name}.";
+                        casterMessage = $"{(critical ? "Critical hit! " : "")}With {spell.NameWithMetaspellAdjectives} you drain {Math.Abs(boost)} points of {srcVital} from {targetCreature.Name}.";
                 }
                 else
                 {
@@ -2258,6 +2273,9 @@ namespace ACE.Server.WorldObjects
 
             var spellProjectiles = new List<SpellProjectile>();
 
+            // CustomDM: a multi-projectile spell hits each target once per cast
+            var castHits = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && origins.Count > 1 ? new HashSet<ObjectGuid>() : null;
+
             var casterLoc = PhysicsObj.Position.ACEPosition();
             var targetLoc = target?.PhysicsObj.Position.ACEPosition();
 
@@ -2305,6 +2323,7 @@ namespace ACE.Server.WorldObjects
                 else
                     sp.ProjectileSource = spellOwnerOverride;
                 sp.FromProc = fromProc;
+                sp.CastHits = castHits;
 
                 // side projectiles always untargeted?
                 if (i == 0)
