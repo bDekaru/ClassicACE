@@ -707,10 +707,11 @@ namespace ACE.Server.WorldObjects
             else
                 tryBoost = ThreadSafeRandom.Next(minBoostValue, maxBoostValue);
 
-            // CustomDM: a player's Life harm crits like a war projectile: chance and damage mod from the wand, half of the spell's maximum added
+            // CustomDM: a player's Life harm crits like a war projectile: chance and damage mod from the wand, half of the spell's maximum added,
+            // then takes the wand's damage multiplier
             var critical = false;
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && player != null && targetCreature != this && tryBoost < 0
-                && spell.School == MagicSchool.LifeMagic && spell.VitalDamageType == DamageType.Health)
+                && IsLifeHarm(spell))
             {
                 var critWeapon = player.GetEquippedWand();
                 var critSkill = player.GetCreatureSkill(spell.School);
@@ -720,6 +721,8 @@ namespace ACE.Server.WorldObjects
                     critical = true;
                     tryBoost -= (int)Math.Round(Math.Max(Math.Abs(spell.Boost), Math.Abs(spell.MaxBoost)) * 0.5f * GetWeaponCritDamageMod(critWeapon, player, critSkill, targetCreature, critPvP));
                 }
+
+                tryBoost = (int)Math.Round(tryBoost * GetCasterElementalDamageModifier(critWeapon, player, targetCreature, spell.VitalDamageType, IsCasterMultipliedSpell(spell)));
             }
 
             if (spell.IsExtendedSpell)
@@ -2576,7 +2579,7 @@ namespace ACE.Server.WorldObjects
             if (sourceCreature != null)
             {
                 // elemental damage mod
-                elementalDamageMod = GetCasterElementalDamageModifier(weapon, sourceCreature, creatureTarget, spell.DamageType);
+                elementalDamageMod = GetCasterElementalDamageModifier(weapon, sourceCreature, creatureTarget, spell.DamageType, IsCasterMultipliedSpell(spell));
 
                 // skillMod only applied to projectiles -- no destructive curse
                 if (sourcePlayer != null && spell.NumProjectiles > 0)

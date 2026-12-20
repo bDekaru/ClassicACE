@@ -3592,6 +3592,18 @@ namespace ACE.Server.WorldObjects
             set { if (!value.HasValue) RemoveProperty(PropertyFloat.RolledSpellcraftMultiplier); else SetProperty(PropertyFloat.RolledSpellcraftMultiplier, value.Value); }
         }
 
+        public double? SpellGestureSpeedMod
+        {
+            get => GetProperty(PropertyFloat.SpellGestureSpeedMod);
+            set { if (!value.HasValue) RemoveProperty(PropertyFloat.SpellGestureSpeedMod); else SetProperty(PropertyFloat.SpellGestureSpeedMod, value.Value); }
+        }
+
+        public double? SpellManaCostMod
+        {
+            get => GetProperty(PropertyFloat.SpellManaCostMod);
+            set { if (!value.HasValue) RemoveProperty(PropertyFloat.SpellManaCostMod); else SetProperty(PropertyFloat.SpellManaCostMod, value.Value); }
+        }
+
         public string ArcaneLoreRollLog
         {
             get => GetProperty(PropertyString.ArcaneLoreRollLog);

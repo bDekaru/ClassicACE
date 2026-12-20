@@ -44338,7 +44338,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (84627,50268,1,'Mansion'),
 (84628,50270,1,'Room'),
 (84632,21050,1,'Salvaged Green Garnet'),
-(84633,21050,14,'Apply this material to a treasure-generated elemental magic caster in order to increase the target\'s elemental damage bonus by 8% vs. monsters and 4% vs. players.'),
+(84633,21050,14,'Apply this material to a treasure-generated magic caster in order to increase its spell damage bonus by 8%.'),
 (84634,21050,15,'Chips of green garnet material salvaged from old items.'),
 (84635,8371,1,'Kireth Gown with Band'),
 (84636,8372,1,'Yifan Dress'),

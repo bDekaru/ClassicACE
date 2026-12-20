@@ -247,5 +247,6 @@ namespace ACE.Entity.Enum.Properties
         RolledSpellcraftMultiplier     = 10019,
         VitaeStartTimestamp            = 10020,
         OrphanedSinceTimestamp         = 10021,
+        SpellManaCostMod               = 10022,
     }
 }

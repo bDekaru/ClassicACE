@@ -746,6 +746,19 @@ namespace ACE.Server.Network.Structure
                         extraPropertiesText += $"Bonus to Spell Attack Skill: {(casterOffensePercent > 0 ? "+" : "")}{casterOffensePercent:0.#}%.";
                         hasExtraPropertiesText = true;
                     }
+
+                    // the multiplier applies to every element, so the client's single-element line is replaced
+                    var spellDamageMod = PropertiesFloat.TryGetValue(PropertyFloat.ElementalDamageMod, out var appraisedDamageMod) ? appraisedDamageMod : 1.0;
+                    PropertiesFloat.Remove(PropertyFloat.ElementalDamageMod);
+
+                    var casterMultipliersText = wo.GetCasterMultipliersAppraiseText(spellDamageMod);
+                    if (!string.IsNullOrEmpty(casterMultipliersText))
+                    {
+                        if (hasExtraPropertiesText)
+                            extraPropertiesText += "\n";
+                        extraPropertiesText += casterMultipliersText;
+                        hasExtraPropertiesText = true;
+                    }
                 }
 
                 if (wo.WieldRequirements == WieldRequirement.AnyMagicSkill)

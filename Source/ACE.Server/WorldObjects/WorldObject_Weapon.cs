@@ -553,9 +553,10 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// Returns a multiplicative elemental damage modifier for the magic caster weapon type
         /// </summary>
-        public static float GetCasterElementalDamageModifier(WorldObject weapon, Creature wielder, Creature target, DamageType damageType)
+        public static float GetCasterElementalDamageModifier(WorldObject weapon, Creature wielder, Creature target, DamageType damageType, bool multipliedSpell = false)
         {
-            if (wielder == null || !(weapon is Caster) || (weapon.W_DamageType & damageType) == 0)
+            // CustomDM: a player's caster multiplies the spells that pay its mana multiplier (IsCasterMultipliedSpell), of every element
+            if (wielder == null || !(weapon is Caster) || ((weapon.W_DamageType & damageType) == 0 && !(multipliedSpell && wielder is Player && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)))
                 return 1.0f;
 
             var elementalDamageMod = weapon.ElementalDamageMod ?? 1.0f;
@@ -568,7 +569,7 @@ namespace ACE.Server.WorldObjects
 
             var modifier = (float)(elementalDamageMod + enchantments);
 
-            if (modifier > 1.0f && target is Player)
+            if (modifier > 1.0f && target is Player && Common.ConfigManager.Config.Server.WorldRuleset != Common.Ruleset.CustomDM)
                 modifier = 1.0f + (modifier - 1.0f) * ElementalDamageBonusPvPReduction;
 
             return modifier;

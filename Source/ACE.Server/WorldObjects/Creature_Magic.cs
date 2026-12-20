@@ -69,6 +69,10 @@ namespace ACE.Server.WorldObjects
                 if (casterItem == null && castItem != null && castItem.ActiveCasterEffect == CasterEffect.LessManaUsage && castItem.MatchesCasterEffectSpell(spell))
                     manaCost = Math.Max(1u, (uint)Math.Round(manaCost * WorldObject.CasterEffectLessManaMod));
 
+                // the spells the wand multiplies pay its damage factor in mana, with its base type's share on top
+                if (caster is Player && casterItem == null && castItem?.SpellManaCostMod is double wandManaMod && WorldObject.IsCasterMultipliedSpell(spell))
+                    manaCost = Math.Max(1u, (uint)Math.Round(manaCost * wandManaMod));
+
                 if (caster is Player playerCaster && casterItem == null && playerCaster.EvaluateSpellweaver(spell) == SpellweaverState.Repeat)
                     manaCost = Math.Max(1u, (uint)Math.Round(manaCost * Player.SpellweaverRepeatManaMod));
             }

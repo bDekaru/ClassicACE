@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 using ACE.Common;
 using ACE.Entity.Enum;
@@ -149,6 +150,50 @@ namespace ACE.Server.WorldObjects
             }
         }
 
+        /// <summary>
+        /// The spells a player's caster multiplies: War and Life projectiles and Life health harms, which also pay its mana multiplier
+        /// </summary>
+        public static bool IsCasterMultipliedSpell(Spell spell)
+        {
+            if (spell.School == MagicSchool.WarMagic)
+                return spell.IsProjectile;
+
+            return spell.School == MagicSchool.LifeMagic && (spell.IsProjectile || IsLifeHarm(spell));
+        }
+
+        /// <summary>
+        /// A Life magic spell that takes health from its target
+        /// </summary>
+        public static bool IsLifeHarm(Spell spell)
+        {
+            return spell.School == MagicSchool.LifeMagic && spell.MetaSpellType == SpellType.Boost
+                && Math.Min(spell.Boost, spell.MaxBoost) < 0 && spell.VitalDamageType == DamageType.Health;
+        }
+
+        /// <summary>
+        /// The caster's damage, mana and cast speed multipliers: the client shows the damage multiplier only on a single-element caster
+        /// </summary>
+        public string GetCasterMultipliersAppraiseText(double spellDamageMod)
+        {
+            var lines = new List<string>();
+
+            lines.Add($"Bonus to Spell Damage: {FormatModAsPercent(spellDamageMod)}.");
+
+            if (SpellManaCostMod is double manaCostMod)
+                lines.Add($"Damage Spell Mana Cost: {FormatModAsPercent(manaCostMod)}.");
+
+            if (SpellGestureSpeedMod is double castSpeedMod)
+                lines.Add($"Bonus to Cast Speed: {FormatModAsPercent(castSpeedMod)}.");
+
+            return string.Join("\n", lines);
+        }
+
+        private static string FormatModAsPercent(double mod)
+        {
+            var percent = Math.Round((mod - 1.0) * 100.0, 1);
+            return $"{(percent >= 0 ? "+" : "")}{percent:0.#}%";
+        }
+
         private string GetCasterEffectSpellBaseName()
         {
             var spellId = CasterEffectCastSpellId ?? 0;
@@ -166,6 +211,21 @@ namespace ACE.Server.WorldObjects
 
     partial class Player
     {
+        /// <summary>
+        /// The wand's base type sets the cast speed of every spell; Spell Focus adds to the spells it covers
+        /// </summary>
+        private void ApplyWandCastSpeed(Spell spell, bool isWeaponSpell)
+        {
+            var wand = GetEquippedWand();
+            if (wand == null || isWeaponSpell)
+                return;
+
+            CastSpeed *= (float)(wand.SpellGestureSpeedMod ?? 1.0);
+
+            if (wand.ActiveCasterEffect == CasterEffect.LowerFizzleChance && wand.MatchesCasterEffectSpell(spell))
+                CastSpeed *= CasterEffectCastSpeedMod;
+        }
+
         /// <summary>
         /// Boosts the spell, or queues the caster's extra proc spell, on a successful cast
         /// </summary>

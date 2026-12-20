@@ -257,8 +257,7 @@ namespace ACE.Server.Managers
                 case WeenieClassName.W_MATERIALGREENGARNET_CLASS:
 
                     // ensure item is caster and has workmanship
-                    if (target.WeenieType != WeenieType.Caster || target.TinkerWorkmanship == null ||
-                        (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && (target.W_DamageType == DamageType.Undef || target.W_DamageType == DamageType.Elemental)))
+                    if (target.WeenieType != WeenieType.Caster || target.TinkerWorkmanship == null)
                         return null;
 
                     // use green garnet recipe as base

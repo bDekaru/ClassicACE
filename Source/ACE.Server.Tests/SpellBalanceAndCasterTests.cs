@@ -16,6 +16,7 @@ using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
 using ACE.Server.Entity;
+using ACE.Server.Entity.Mutations;
 using ACE.Server.Factories.Tables;
 using ACE.Server.Factories.Tables.Wcids;
 using ACE.Server.WorldObjects;
@@ -293,6 +294,113 @@ namespace ACE.Server.Tests
                     Assert.IsFalse(netherWcids.Contains(rolled), $"Tier {tier} forceNonNether returned {rolled}");
                 }
             }
+        }
+
+        [TestMethod]
+        public void CasterWcids_CustomDMRollsOnlyThePlainBaseTypes()
+        {
+            var baseTypes = new HashSet<FactoryWcid> { FactoryWcid.orb, FactoryWcid.sceptre, FactoryWcid.staff, FactoryWcid.wand };
+
+            for (var tier = 1; tier <= 8; tier++)
+            {
+                for (var i = 0; i < 100; i++)
+                {
+                    var rolled = CasterWcids.Roll(tier);
+                    Assert.IsTrue(baseTypes.Contains(rolled), $"Tier {tier} rolled {rolled}");
+                }
+            }
+        }
+
+        [TestMethod]
+        public void CasterMutation_CustomDMLadderScalesTheBaseTypeShape()
+        {
+            var ladder = new Dictionary<int, double> { [0] = 1.0, [120] = 1.05, [175] = 1.15, [245] = 1.3, [310] = 1.5, [345] = 1.75, [375] = 2.0 };
+
+            // the scripts parse numbers in the current culture, which the server sets to en-US at startup
+            var prevCulture = Thread.CurrentThread.CurrentCulture;
+            Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");
+            MutationFilter mutation;
+            try
+            {
+                mutation = MutationCache.GetMutation("Casters.CustomDM.caster.txt");
+            }
+            finally
+            {
+                Thread.CurrentThread.CurrentCulture = prevCulture;
+            }
+
+            for (var tier = 1; tier <= 6; tier++)
+            {
+                for (var i = 0; i < 100; i++)
+                {
+                    var staff = CreateStubObject<Caster>(500, (uint)FactoryWcid.staff, WeenieType.Caster);
+                    staff.ElementalDamageMod = 1.15;
+                    staff.SpellManaCostMod = 1.15;
+
+                    mutation.TryMutate(staff, tier);
+
+                    var wield = staff.WieldDifficulty ?? 0;
+                    Assert.IsTrue(ladder.ContainsKey(wield), $"Tier {tier} rolled wield {wield}, which has no ladder step");
+                    Assert.AreEqual(1.15 * ladder[wield], staff.ElementalDamageMod.Value, 0.0001, $"Damage at tier {tier}, wield {wield}");
+                    Assert.AreEqual(1.15 * ladder[wield], staff.SpellManaCostMod.Value, 0.0001, $"Mana at tier {tier}, wield {wield}");
+                }
+            }
+        }
+
+        [TestMethod]
+        public void CasterMultipliers_CustomDMPlayerWandCoversEveryElementAndSpell()
+        {
+            var player = CreateStubPlayer(600);
+            var otherPlayer = CreateStubPlayer(601);
+            var monster = CreateStubObject<Creature>(602, weenieType: WeenieType.Creature);
+
+            var staff = CreateStubObject<Caster>(603, (uint)FactoryWcid.staff, WeenieType.Caster);
+            staff.EnchantmentManager = new EnchantmentManagerWithCaching(staff);
+            staff.CurrentWieldedLocation = EquipMask.Held;
+            staff.ItemType = ItemType.Caster;
+            staff.ElementalDamageMod = 2.3;
+            staff.SpellManaCostMod = 2.3;
+            staff.SpellGestureSpeedMod = 0.87;
+            player.EquippedObjects[staff.Guid] = staff;
+
+            Assert.AreEqual(2.3f, WorldObject.GetCasterElementalDamageModifier(staff, player, monster, DamageType.Fire, true), 0.0001f);
+            Assert.AreEqual(2.3f, WorldObject.GetCasterElementalDamageModifier(staff, player, monster, DamageType.Health, true), 0.0001f);
+            Assert.AreEqual(2.3f, WorldObject.GetCasterElementalDamageModifier(staff, player, otherPlayer, DamageType.Fire, true), 0.0001f);
+
+            // creature casters keep the matching-element rule
+            Assert.AreEqual(1.0f, WorldObject.GetCasterElementalDamageModifier(staff, monster, player, DamageType.Fire, true), 0.0001f);
+            // a spell that does not pay the mana multiplier (void, DoT) gets no all-element damage multiplier
+            Assert.AreEqual(1.0f, WorldObject.GetCasterElementalDamageModifier(staff, player, monster, DamageType.Nether), 0.0001f);
+
+            var flameBolt6 = new Spell(SpellId.FlameBolt6, false);
+            flameBolt6._spell = new ACE.Database.Models.World.Spell
+            {
+                Id = (uint)SpellId.FlameBolt6,
+                EType = (int)DamageType.Fire,
+                NumProjectiles = 1,
+            };
+            var staminaToMana6 = new Spell(SpellId.StaminaToManaSelf6, false);
+            staminaToMana6._spell = new ACE.Database.Models.World.Spell { Id = (uint)SpellId.StaminaToManaSelf6 };
+
+            // the spells the wand multiplies pay its mana factor, other spells and the wand's own spell do not
+            Assert.AreEqual(69u, player.CalculateManaUsage(player, flameBolt6, null, null));
+            Assert.AreEqual(60u, player.CalculateManaUsage(player, staminaToMana6, null, null));
+            staff.SpellDID = (uint)SpellId.FlameBolt6;
+            staff.ItemManaCost = 75;
+            Assert.AreEqual(75u, player.CalculateManaUsage(player, flameBolt6, null, staff));
+
+            var text = staff.GetCasterMultipliersAppraiseText(2.3);
+            StringAssert.Contains(text, "Bonus to Spell Damage: +130%.");
+            StringAssert.Contains(text, "Damage Spell Mana Cost: +130%.");
+            StringAssert.Contains(text, "Bonus to Cast Speed: -13%.");
+
+            // a neutral caster (the sceptre) still shows its lines
+            staff.SpellManaCostMod = 1.0;
+            staff.SpellGestureSpeedMod = 1.0;
+            text = staff.GetCasterMultipliersAppraiseText(1.0);
+            StringAssert.Contains(text, "Bonus to Spell Damage: +0%.");
+            StringAssert.Contains(text, "Damage Spell Mana Cost: +0%.");
+            StringAssert.Contains(text, "Bonus to Cast Speed: +0%.");
         }
 
         [TestMethod]
