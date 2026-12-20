@@ -545,6 +545,7 @@ namespace ACE.Server.WorldObjects
 
             // update health
             var damageTaken = (uint)-UpdateVitalDelta(Health, (int)-amount);
+            TryReprieve();
             if (amount > 0 && IsSneaking)
                 EndSneaking();
 
@@ -661,6 +662,7 @@ namespace ACE.Server.WorldObjects
 
             // update health
             var damageTaken = (uint)-UpdateVitalDelta(Health, (int)-amount);
+            TryReprieve();
             DamageHistory.Add(source, damageType, damageTaken);
             if (source != this && _amount > 0 && IsSneaking)
                 EndSneaking();

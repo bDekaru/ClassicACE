@@ -805,6 +805,8 @@ namespace ACE.Server.WorldObjects
                     else
                         targetCreature.DamageHistory.Add(this, DamageType.Health, (uint)-boost);
 
+                    (targetCreature as Player)?.TryReprieve();
+
                     //if (targetPlayer != null && targetPlayer.Fellowship != null)
                         //targetPlayer.Fellowship.OnVitalUpdate(targetPlayer);
 
@@ -1223,6 +1225,7 @@ namespace ACE.Server.WorldObjects
                     srcVitalChange = (uint)-transferSource.UpdateVitalDelta(transferSource.Health, -(int)srcVitalChange);
 
                     transferSource.DamageHistory.Add(this, DamageType.Health, srcVitalChange);
+                    (transferSource as Player)?.TryReprieve();
 
                     //var sourcePlayer = source as Player;
                     //if (sourcePlayer != null && sourcePlayer.Fellowship != null)

@@ -765,5 +765,6 @@ namespace ACE.Entity.Enum
         Mesmerize = 764,
         AblativeArmor = 765,
         Resurrect = 766,
+        Reprieve = 767,
     }
 }

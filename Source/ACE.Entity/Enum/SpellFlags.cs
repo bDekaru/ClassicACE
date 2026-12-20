@@ -24,5 +24,6 @@ namespace ACE.Entity.Enum
         DamageOverTime                  = 0x10000,
         UNKNOWN                         = 0x20000,
         Unsurpassable                   = 0x40000, // CustomDM
+        SpentLockout                    = 0x80000, // CustomDM: StatModKey counts uses left; once spent, the enchantment stays as a lockout timer (Spell.LockoutDuration) that blocks casting its category
     }
 }

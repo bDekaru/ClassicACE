@@ -1041,6 +1041,7 @@ namespace ACE.Server.WorldObjects
                     percent = damage / target.Health.MaxValue;
 
                 amount = (uint)-target.UpdateVitalDelta(target.Health, (int)-Math.Round(damage));
+                targetPlayer?.TryReprieve();
                 target.DamageHistory.Add(ProjectileSource, Spell.DamageType, amount);
 
                 //if (targetPlayer != null && targetPlayer.Fellowship != null)

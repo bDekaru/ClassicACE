@@ -431,6 +431,11 @@ namespace ACE.Server.Entity
         public int SourceLoss { get => _spell.SourceLoss ?? 0; }
 
         /// <summary>
+        /// For SpellFlags.SpentLockout spells: the seconds a spent enchantment blocks casting again, kept in the unused SourceLoss column
+        /// </summary>
+        public double LockoutDuration { get => _spell?.SourceLoss ?? 0; }
+
+        /// <summary>
         /// The maximum amount of vital transferred by a life magic spell
         /// </summary>
         public int TransferCap { get => (int)Math.Round((_spell.TransferCap ?? 0) * IntensityMod); }

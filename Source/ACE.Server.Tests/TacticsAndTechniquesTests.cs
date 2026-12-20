@@ -193,6 +193,48 @@ namespace ACE.Server.Tests
             Assert.AreEqual(1.0f, caster.GetTechniqueIncomingDamageMod(attacker), 0.0001f);
         }
 
+        private static PropertiesEnchantmentRegistry AddReprieve(Player player, float healthLeftPercent)
+        {
+            var ward = new PropertiesEnchantmentRegistry
+            {
+                SpellId = (int)SpellId.Reprieve7,
+                SpellCategory = SpellCategory.Reprieve,
+                PowerLevel = 300,
+                StatModKey = 1,
+                StatModValue = healthLeftPercent,
+                Duration = 900,
+                LayerId = 1,
+            };
+            ((Biota)BiotaBackingField.GetValue(player)).PropertiesEnchantmentRegistry.Add(ward);
+            return ward;
+        }
+
+        [TestMethod]
+        public void ReprieveSavesFromDeathOnceInMagicMode()
+        {
+            var caster = CreateStubPlayer(400, 300, CombatMode.Magic);
+            var melee = CreateStubPlayer(400, 300, CombatMode.Melee);
+            AddReprieve(caster, 25);
+            AddReprieve(melee, 25);
+
+            caster.Health.Current = 0;
+            melee.Health.Current = 0;
+            Assert.IsFalse(melee.TryReprieve());
+            Assert.IsNotNull(melee.EnchantmentManager.GetReprieve());
+
+            Assert.IsTrue(caster.TryReprieve(false));
+            Assert.AreEqual(75u, caster.Health.Current);
+            Assert.AreEqual(0u, caster.Mana.Current);
+
+            // the spent ward stays as the lockout timer and cannot save again
+            var spent = caster.EnchantmentManager.GetReprieve();
+            Assert.AreEqual(0u, spent.StatModKey);
+            Assert.AreEqual(0.0, spent.StartTime, 0.001);   // timer restarted; its length comes from the spell data, which tests do not load
+
+            caster.Health.Current = 0;
+            Assert.IsFalse(caster.TryReprieve());
+        }
+
         [TestMethod]
         public void ManaShieldAbsorptionFormulaAndManaCap()
         {

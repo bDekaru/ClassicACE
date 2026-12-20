@@ -161,8 +161,9 @@ namespace ACE.Server.WorldObjects.Managers
                 result.StackType = StackType.Initial;
                 return result;
             }
-            else if (spell.Flags.HasFlag(SpellFlags.Unsurpassable))
+            else if (spell.Flags.HasFlag(SpellFlags.Unsurpassable) || (spell.Flags.HasFlag(SpellFlags.SpentLockout) && entries.Any(e => e.StatModKey <= 0)))
             {
+                // a spent SpellFlags.SpentLockout enchantment (see Spend) blocks its whole category until it ends
                 result.Enchantment = null;
                 result.StackType = StackType.None;
                 result.SurpassedSpell = new Spell(entries[0].SpellId, false);
@@ -1033,6 +1034,25 @@ namespace ACE.Server.WorldObjects.Managers
         public virtual PropertiesEnchantmentRegistry GetAblativeArmor()
         {
             return GetEnchantments(SpellCategory.AblativeArmor).OrderByDescending(o => o.PowerLevel).FirstOrDefault();
+        }
+
+        public PropertiesEnchantmentRegistry GetReprieve()
+        {
+            return GetEnchantments(SpellCategory.Reprieve).OrderByDescending(o => o.PowerLevel).FirstOrDefault();
+        }
+
+        /// <summary>
+        /// Uses up a SpellFlags.SpentLockout enchantment: it stays with no uses left and a fresh timer of the given length,
+        /// the other layers of its category are dispelled, and its category cannot be cast again until the timer ends
+        /// </summary>
+        public void Spend(PropertiesEnchantmentRegistry entry, double lockout)
+        {
+            Dispel(GetEnchantments(entry.SpellCategory).Where(e => e != entry).ToList());
+
+            entry.StatModKey = 0;
+            entry.StartTime = 0;
+            entry.Duration = lockout;
+            WorldObject.ChangesDetected = true;
         }
 
         /// <summary>

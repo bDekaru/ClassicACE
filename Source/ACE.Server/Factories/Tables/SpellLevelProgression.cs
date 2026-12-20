@@ -8078,6 +8078,17 @@ namespace ACE.Server.Factories.Tables
             SpellId.AblativeArmorOther8,
         };
 
+        public static readonly List<SpellId> Reprieve = new List<SpellId>()
+        {
+            SpellId.Reprieve1,
+            SpellId.Reprieve2,
+            SpellId.Reprieve3,
+            SpellId.Reprieve4,
+            SpellId.Reprieve5,
+            SpellId.Reprieve6,
+            SpellId.Reprieve7,
+        };
+
         static SpellLevelProgression()
         {
             // takes ~5ms
@@ -9010,6 +9021,7 @@ namespace ACE.Server.Factories.Tables
                 AddSpells(AblativeArmorSelf);
                 AddSpells(AblativeArmorOther);
                 AddSpellTargetTranslation(AblativeArmorSelf, AblativeArmorOther);
+                AddSpells(Reprieve);
             }
         }
 

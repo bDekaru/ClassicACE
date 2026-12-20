@@ -6,7 +6,9 @@ using ACE.Entity;
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
 using ACE.Server.Managers;
+using ACE.Server.Network.GameEvent.Events;
 using ACE.Server.Network.GameMessages.Messages;
+using ACE.Server.Network.Structure;
 using ACE.Server.Physics;
 using ACE.Server.Physics.Common;
 using ACE.Server.Physics.Extensions;
@@ -128,6 +130,33 @@ namespace ACE.Server.WorldObjects
                 ? $"You raise an arcane guard: you take {cut}% less damage for {(int)ArcaneGuardDuration} seconds."
                 : $"You raise an arcane guard, but it protects you only in magic combat mode ({(int)ArcaneGuardDuration} seconds).";
             Session?.Network.EnqueueSend(new GameMessageSystemChat(message, ChatMessageType.Magic));
+        }
+
+        /// <summary>
+        /// Called right after health damage: a Reprieve leaves a player who would die in magic combat mode with a share of health,
+        /// breaks, drains all mana and locks out the spell for a while
+        /// </summary>
+        public bool TryReprieve(bool notifyClient = true)
+        {
+            if (Health.Current > 0 || CombatMode != CombatMode.Magic || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
+                return false;
+
+            var ward = EnchantmentManager.GetReprieve();
+            if (ward == null || ward.StatModKey <= 0)
+                return false;
+
+            UpdateVitalDelta(Health, Math.Max(1, (int)(Health.MaxValue * ward.StatModValue / 100)));
+            UpdateVitalDelta(Mana, -(int)Mana.Current);
+
+            // the spent ward stays as the lockout timer (SpellFlags.SpentLockout), shown in the spell window
+            EnchantmentManager.Spend(ward, new Spell((uint)ward.SpellId).LockoutDuration);
+            if (notifyClient)   // false in unit tests, which load no spell data for the update
+                Session?.Network.EnqueueSend(new GameEventMagicUpdateEnchantment(Session, new Enchantment(this, ward)));
+
+            EnqueueBroadcast(new GameMessageScript(Guid, PlayScript.HealthUpRed));
+            Session?.Network.EnqueueSend(new GameMessageSystemChat($"Your Reprieve shatters, leaving you alive at {ward.StatModValue:0}% health and draining your mana.", ChatMessageType.Magic));
+
+            return true;
         }
 
         public Creature FindRicochetTarget(Creature hitTarget)

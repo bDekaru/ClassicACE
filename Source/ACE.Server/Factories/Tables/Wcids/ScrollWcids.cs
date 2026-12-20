@@ -420,7 +420,8 @@ namespace ACE.Server.Factories.Tables.Wcids
                     SpellId.Ensnare,
                     SpellId.Mesmerize,
                     SpellId.AblativeArmorSelf1,
-                    SpellId.AblativeArmorOther1
+                    SpellId.AblativeArmorOther1,
+                    SpellId.Reprieve1
                 };
             }
             else if (ConfigManager.Config.Server.WorldRuleset <= Ruleset.Infiltration)

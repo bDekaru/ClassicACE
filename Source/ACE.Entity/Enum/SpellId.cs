@@ -6573,6 +6573,13 @@ namespace ACE.Entity.Enum
         MaximizeSpell3,
         DelaySpell3,
         Blink3,
+        Reprieve1,
+        Reprieve2,
+        Reprieve3,
+        Reprieve4,
+        Reprieve5,
+        Reprieve6,
+        Reprieve7,
 
         NumSpells = 8192,
 

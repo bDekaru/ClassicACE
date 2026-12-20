@@ -22483,6 +22483,13 @@ INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
 (50348,'explorationquartermaster2',12,'2026-12-03 14:25:10'),
 (50349,'explorationquartermaster3',12,'2026-12-03 14:25:10'),
 (50350,'explorationquartermaster4',12,'2026-12-03 14:25:10'),
+(50351,'scrollreprieve1',34,'2026-12-20 14:23:25'),
+(50352,'scrollreprieve2',34,'2026-12-20 14:23:25'),
+(50353,'scrollreprieve3',34,'2026-12-20 14:23:25'),
+(50354,'scrollreprieve4',34,'2026-12-20 14:23:25'),
+(50355,'scrollreprieve5',34,'2026-12-20 14:23:25'),
+(50356,'scrollreprieve6',34,'2026-12-20 14:23:25'),
+(50357,'scrollreprieve7',34,'2026-12-20 14:23:25'),
 (51445,'ace51445-weapontailoringkit',38,'2021-11-01 00:00:00'),
 (51451,'ace51451-darkheart',38,'2021-11-01 00:00:00'),
 (51452,'combattechniquecleave',1,'2026-12-12 16:30:59'),
@@ -22535,15 +22542,15 @@ INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
 (51499,'awarenessPrimer',8,'2026-12-14 08:22:48'),
 (51500,'sneakingPrimer',8,'2026-12-14 08:22:48'),
 (51501,'combattechniquericochet',1,'2026-12-14 19:30:00'),
-(51502,'combattacticpinningshot',38,'2026-12-14 19:30:00'),
+(51502,'combattacticpinningshot',38,'2026-12-14 19:30:00');
+INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
 (51503,'combattechniquemanashield',1,'2026-12-14 19:30:00'),
 (51504,'combattechniquespellweaver',1,'2026-12-14 19:30:00'),
 (51505,'combattacticarcaneguard',38,'2026-12-20 14:30:00'),
 (71176,'ace71176-doublespinegrievverspikeoil',44,'2021-02-02 12:45:44'),
 (71177,'ace71177-fullbottleofgrievverspikeoil',44,'2021-02-02 12:45:44'),
 (71178,'ace71178-carvedgreatmattekarhorn',44,'2021-02-02 12:58:18'),
-(71179,'ace71179-compositeatlatlarm',44,'2021-02-02 12:45:44');
-INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
+(71179,'ace71179-compositeatlatlarm',44,'2021-02-02 12:45:44'),
 (71180,'ace71180-compositeatlatlstave',44,'2021-02-02 12:45:44'),
 (71181,'ace71181-compositeatlatl',3,'2021-02-02 01:14:56'),
 (71182,'ace71182-compositeatlatlwithhandlelow',3,'2021-02-02 01:14:16'),
