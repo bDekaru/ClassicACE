@@ -16,5 +16,6 @@ namespace ACE.Entity.Enum
         PinningShot,
         ManaShield,
         Spellweaver,
+        ArcaneGuard,
     }
 }

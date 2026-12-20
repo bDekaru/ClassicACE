@@ -46911,4 +46911,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (90895,51504,16,'Weave different schools and elements together for greater power.\n\nAlternating magic schools or War Magic damage types within 10 seconds increases spell intensity by 15% and reduces target resist chance by 20%. Repeating the same school and element within 10 seconds costs 30% more mana and reduces spell intensity by 10%.'),
 (90896,1255,1,'Drudge Prowler'),
 (90897,1407,1,'Drudge Robber'),
-(90898,1410,1,'Drudge Robber');
+(90898,1410,1,'Drudge Robber'),
+(90899,51505,1,'Combat Tactic: Arcane Guard'),
+(90900,51505,14,'Using this item raises an arcane guard for 10 seconds: while in magic combat mode, you take 40% less damage from every source, spells included. The guard can be raised again after 45 seconds.\n'),
+(90901,51505,15,'The guard only reduces damage you take while you are in magic combat mode.\n');

@@ -22538,12 +22538,13 @@ INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
 (51502,'combattacticpinningshot',38,'2026-12-14 19:30:00'),
 (51503,'combattechniquemanashield',1,'2026-12-14 19:30:00'),
 (51504,'combattechniquespellweaver',1,'2026-12-14 19:30:00'),
+(51505,'combattacticarcaneguard',38,'2026-12-20 14:30:00'),
 (71176,'ace71176-doublespinegrievverspikeoil',44,'2021-02-02 12:45:44'),
 (71177,'ace71177-fullbottleofgrievverspikeoil',44,'2021-02-02 12:45:44'),
 (71178,'ace71178-carvedgreatmattekarhorn',44,'2021-02-02 12:58:18'),
-(71179,'ace71179-compositeatlatlarm',44,'2021-02-02 12:45:44'),
-(71180,'ace71180-compositeatlatlstave',44,'2021-02-02 12:45:44');
+(71179,'ace71179-compositeatlatlarm',44,'2021-02-02 12:45:44');
 INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
+(71180,'ace71180-compositeatlatlstave',44,'2021-02-02 12:45:44'),
 (71181,'ace71181-compositeatlatl',3,'2021-02-02 01:14:56'),
 (71182,'ace71182-compositeatlatlwithhandlelow',3,'2021-02-02 01:14:16'),
 (71183,'ace71183-compositeatlatlwithfinehandlemedium',3,'2021-02-02 01:14:06'),

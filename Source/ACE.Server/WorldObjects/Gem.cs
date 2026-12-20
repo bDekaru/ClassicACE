@@ -310,6 +310,9 @@ namespace ACE.Server.WorldObjects
                             if (!player.PreparePinningShot())
                                 return;
                             break;
+                        case TacticAndTechniqueType.ArcaneGuard:
+                            player.RaiseArcaneGuard();
+                            break;
                     }
                 }
             }

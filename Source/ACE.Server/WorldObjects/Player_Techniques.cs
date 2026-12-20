@@ -34,6 +34,9 @@ namespace ACE.Server.WorldObjects
         public const float ManaShieldAbsorbFraction = 0.35f;
         public const float ManaShieldManaPerHp = 1.5f;
 
+        public const double ArcaneGuardDuration = 10.0;
+        public const float ArcaneGuardIncomingDamageMod = 0.60f;
+
         public const float RecklessDamageBonus = 0.25f;
         public const float RecklessIncomingDamageMod = 1.30f;
         public const float DefensiveIncomingDamageMod = 0.80f;
@@ -45,6 +48,7 @@ namespace ACE.Server.WorldObjects
         public const float SpellweaverRepeatIntensityMod = 0.90f;
 
         public double PinningShotArmedUntil;
+        public double ArcaneGuardUntil;
 
         public MagicSchool LastSpellweaverSchool = MagicSchool.None;
         public DamageType LastSpellweaverDamageType = DamageType.Undef;
@@ -109,6 +113,21 @@ namespace ACE.Server.WorldObjects
                 Creature.CustomDM_OnEnchantmentLanded(this, target, pinSpell);
                 Session?.Network.EnqueueSend(new GameMessageSystemChat($"Your pinning shot immobilizes {target.Name}!", ChatMessageType.CombatSelf));
             }
+        }
+
+        public bool IsArcaneGuardActive(double? now = null)
+        {
+            return ArcaneGuardUntil > (now ?? Time.GetUnixTime());
+        }
+
+        public void RaiseArcaneGuard(double? now = null)
+        {
+            ArcaneGuardUntil = (now ?? Time.GetUnixTime()) + ArcaneGuardDuration;
+            var cut = (int)Math.Round((1 - ArcaneGuardIncomingDamageMod) * 100);
+            var message = CombatMode == CombatMode.Magic
+                ? $"You raise an arcane guard: you take {cut}% less damage for {(int)ArcaneGuardDuration} seconds."
+                : $"You raise an arcane guard, but it protects you only in magic combat mode ({(int)ArcaneGuardDuration} seconds).";
+            Session?.Network.EnqueueSend(new GameMessageSystemChat(message, ChatMessageType.Magic));
         }
 
         public Creature FindRicochetTarget(Creature hitTarget)
@@ -249,12 +268,18 @@ namespace ACE.Server.WorldObjects
             if (ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM || source == this)
                 return 1.0f;
 
-            return GetEquippedTechnique() switch
+            var mod = GetEquippedTechnique() switch
             {
                 TacticAndTechniqueType.Reckless => RecklessIncomingDamageMod,
                 TacticAndTechniqueType.Defensive => DefensiveIncomingDamageMod,
                 _ => 1.0f,
             };
+
+            // the guard applies only while in magic combat mode, checked when the damage lands
+            if (CombatMode == CombatMode.Magic && IsArcaneGuardActive())
+                mod *= ArcaneGuardIncomingDamageMod;
+
+            return mod;
         }
 
         public void ApplyTechniqueDamageReduction(ref float damage, WorldObject source, DamageType damageType)

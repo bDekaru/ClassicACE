@@ -170,6 +170,27 @@ namespace ACE.Server.Tests
             Assert.AreEqual(11, (int)TacticAndTechniqueType.PinningShot);
             Assert.AreEqual(12, (int)TacticAndTechniqueType.ManaShield);
             Assert.AreEqual(13, (int)TacticAndTechniqueType.Spellweaver);
+            Assert.AreEqual(14, (int)TacticAndTechniqueType.ArcaneGuard);
+        }
+
+        [TestMethod]
+        public void ArcaneGuardCutsDamageOnlyInMagicModeWhileActive()
+        {
+            var attacker = (Creature)RuntimeHelpers.GetUninitializedObject(typeof(Creature));
+            var caster = CreateStubPlayer(400, 200, CombatMode.Magic, TacticAndTechniqueType.None);
+            var melee = CreateStubPlayer(400, 200, CombatMode.Melee, TacticAndTechniqueType.None);
+
+            Assert.AreEqual(1.0f, caster.GetTechniqueIncomingDamageMod(attacker), 0.0001f);
+
+            var now = Time.GetUnixTime();
+            caster.ArcaneGuardUntil = now + Player.ArcaneGuardDuration;
+            melee.ArcaneGuardUntil = now + Player.ArcaneGuardDuration;
+
+            Assert.AreEqual(Player.ArcaneGuardIncomingDamageMod, caster.GetTechniqueIncomingDamageMod(attacker), 0.0001f);
+            Assert.AreEqual(1.0f, melee.GetTechniqueIncomingDamageMod(attacker), 0.0001f);
+
+            caster.ArcaneGuardUntil = now - 1.0;
+            Assert.AreEqual(1.0f, caster.GetTechniqueIncomingDamageMod(attacker), 0.0001f);
         }
 
         [TestMethod]
