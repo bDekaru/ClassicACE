@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CustomDM.ClientMod</RootNamespace>
+    <AssemblyName>CustomDM.ClientMod</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <MagACClientBinDir Condition="'$(MagACClientBinDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\Mag-ACClient\Source\Mag-ACClient\bin\x64\$(Configuration)\net10.0\</MagACClientBinDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="0Harmony">
+      <HintPath>$(MagACClientBinDir)0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ACE.DatLoader">
+      <HintPath>$(MagACClientBinDir)ACE.DatLoader.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="ACE.Entity">
+      <HintPath>$(MagACClientBinDir)ACE.Entity.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mag-ACClient">
+      <HintPath>$(MagACClientBinDir)Mag-ACClient.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mag-ACClient.Assets">
+      <HintPath>$(MagACClientBinDir)Mag-ACClient.Assets.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mag-ACClient.Core">
+      <HintPath>$(MagACClientBinDir)Mag-ACClient.Core.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mag-ACClient.Physics">
+      <HintPath>$(MagACClientBinDir)Mag-ACClient.Physics.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mag-ACClient.Render">
+      <HintPath>$(MagACClientBinDir)Mag-ACClient.Render.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Mag-ACClient.UI">
+      <HintPath>$(MagACClientBinDir)Mag-ACClient.UI.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Meta.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,9 @@
+{
+  "Name": "CustomDM",
+  "Author": "ClassicACE",
+  "Description": "CustomDM ruleset client overrides for Mag-ACClient (c119 version, numbers, spell formula v4, appraisal wording, chargen, detail textures, hunger ticks, and treasure map tab).",
+  "Version": "1.0",
+  "Priority": 100,
+  "Enabled": true,
+  "HotReload": true
+}
