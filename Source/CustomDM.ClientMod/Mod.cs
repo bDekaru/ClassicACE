@@ -2,6 +2,8 @@ using System;
 
 using ACE.Entity.Enum.Properties;
 
+using CustomDM.ClientMod.Patches;
+
 using Mag_ACClient.Mods;
 using Mag_ACClient.UI;
 
@@ -24,7 +26,13 @@ namespace CustomDM.ClientMod
         private static float hpFoodPool;
         private static float stamFoodPool;
         private static float manaFoodPool;
-        private static HudController lastHud;
+        private static UiElement cachedRoot;
+        private static UiElement hpMeter;
+        private static UiElement stamMeter;
+        private static UiElement manaMeter;
+        private static UiElement hpTick;
+        private static UiElement stamTick;
+        private static UiElement manaTick;
 
         public Mod() : base("ClassicACE.CustomDM.ClientMod")
         {
@@ -33,10 +41,12 @@ namespace CustomDM.ClientMod
         protected override void OnInitialize()
         {
             Settings = LoadSettings<CustomDmSettings>();
+            TextureDetailOptionsSupport.ResetCache();
             TreasureMap = TreasureMapState.Empty;
             hpFoodPool = 0f;
             stamFoodPool = 0f;
             manaFoodPool = 0f;
+            ClearMeterCache();
 
             RegisterCommand("customdm", (_, hud, _) =>
             {
@@ -53,9 +63,8 @@ namespace CustomDM.ClientMod
                 TreasureMapState.SyncToHud(hud, TreasureMap, Settings.EnableTreasureMapTab);
             });
 
-            RegisterFrameUpdate((_, _, hud, client) =>
+            RegisterFrameUpdate((_, _, _, client) =>
             {
-                lastHud = hud;
                 if (!Settings.ShowHungerTicks || client?.Character == null)
                 {
                     hpFoodPool = 0f;
@@ -71,17 +80,19 @@ namespace CustomDM.ClientMod
 
             RegisterHudSync(hud =>
             {
-                lastHud = hud;
                 if (hud == null)
                     return;
 
-                var root = hud.RootElement;
-                if (root != null)
-                {
-                    SyncHungerTickElement(root.FindById(HpMeterId), hpFoodPool);
-                    SyncHungerTickElement(root.FindById(StamMeterId), stamFoodPool);
-                    SyncHungerTickElement(root.FindById(ManaMeterId), manaFoodPool);
-                }
+                EnsureMeterCache(hud.RootElement);
+                SyncHungerTickElement(hpMeter, hpTick, hpFoodPool);
+                SyncHungerTickElement(stamMeter, stamTick, stamFoodPool);
+                SyncHungerTickElement(manaMeter, manaTick, manaFoodPool);
+
+                if (Settings.DisableRecklessnessIndicator)
+                    hud.RecklessnessTrained = false;
+
+                if (Settings.PklToHardcoreKillerText && hud.CharacterSheet.PkStatusText == "Player Killer Lite")
+                    hud.CharacterSheet.PkStatusText = "Player Killer";
 
                 if (hud.ShowPanelsDock && hud.ActiveTab == HudPanelTab.Map)
                     TreasureMapState.SyncToHud(hud, TreasureMap, Settings.EnableTreasureMapTab);
@@ -89,32 +100,66 @@ namespace CustomDM.ClientMod
 
             RegisterHudOverlay((list, _, clip) =>
             {
-                if (!Settings.ShowHungerTicks || list == null || lastHud?.RootElement == null)
+                if (!Settings.ShowHungerTicks || list == null || cachedRoot == null)
                     return;
 
-                var root = lastHud.RootElement;
-                DrawFallbackHungerTick(root.FindById(HpMeterId), hpFoodPool, list, clip);
-                DrawFallbackHungerTick(root.FindById(StamMeterId), stamFoodPool, list, clip);
-                DrawFallbackHungerTick(root.FindById(ManaMeterId), manaFoodPool, list, clip);
+                DrawFallbackHungerTick(hpMeter, hpTick, hpFoodPool, list, clip);
+                DrawFallbackHungerTick(stamMeter, stamTick, stamFoodPool, list, clip);
+                DrawFallbackHungerTick(manaMeter, manaTick, manaFoodPool, list, clip);
             });
         }
 
         protected override void OnDispose()
         {
+            if (hpTick != null)
+                hpTick.Visible = false;
+            if (stamTick != null)
+                stamTick.Visible = false;
+            if (manaTick != null)
+                manaTick.Visible = false;
+
+            TextureDetailOptionsSupport.ResetCache();
             TreasureMap = TreasureMapState.Empty;
             hpFoodPool = 0f;
             stamFoodPool = 0f;
             manaFoodPool = 0f;
-            lastHud = null;
+            ClearMeterCache();
         }
 
-        private static void SyncHungerTickElement(UiElement meter, float foodPool)
+        private static void EnsureMeterCache(UiElement root)
         {
-            if (meter == null)
+            if (ReferenceEquals(cachedRoot, root))
                 return;
 
-            var tick = meter.FindById(HungerTickElementId);
-            if (tick == null)
+            cachedRoot = root;
+            if (root == null)
+            {
+                ClearMeterCache();
+                return;
+            }
+
+            hpMeter = root.FindById(HpMeterId);
+            stamMeter = root.FindById(StamMeterId);
+            manaMeter = root.FindById(ManaMeterId);
+            hpTick = hpMeter?.FindById(HungerTickElementId);
+            stamTick = stamMeter?.FindById(HungerTickElementId);
+            manaTick = manaMeter?.FindById(HungerTickElementId);
+        }
+
+        private static void ClearMeterCache()
+        {
+            cachedRoot = null;
+            hpMeter = null;
+            stamMeter = null;
+            manaMeter = null;
+            hpTick = null;
+            stamTick = null;
+            manaTick = null;
+        }
+
+        private static void SyncHungerTickElement(UiElement meter, UiElement tick, float foodPool)
+        {
+            if (meter == null || tick == null)
                 return;
 
             if (!Settings.ShowHungerTicks || foodPool <= 0f)
@@ -130,9 +175,9 @@ namespace CustomDM.ClientMod
             tick.Visible = true;
         }
 
-        private static void DrawFallbackHungerTick(UiElement meter, float foodPool, UiDrawList list, UiRect clip)
+        private static void DrawFallbackHungerTick(UiElement meter, UiElement tick, float foodPool, UiDrawList list, UiRect clip)
         {
-            if (meter == null || !meter.Visible || foodPool <= 0f || meter.FindById(HungerTickElementId) != null)
+            if (meter == null || !meter.Visible || foodPool <= 0f || tick != null)
                 return;
 
             var frac = Math.Clamp(foodPool / 1000f, 0f, 1f);

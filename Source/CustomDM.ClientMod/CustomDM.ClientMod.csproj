@@ -22,6 +22,10 @@
       <HintPath>$(MagACClientBinDir)ACE.Entity.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="ACE.Networking">
+      <HintPath>$(MagACClientBinDir)ACE.Networking.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="ACE.Physics">
       <HintPath>$(MagACClientBinDir)ACE.Physics.dll</HintPath>
       <Private>false</Private>

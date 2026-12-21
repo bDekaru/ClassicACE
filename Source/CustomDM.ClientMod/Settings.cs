@@ -5,7 +5,7 @@ namespace CustomDM.ClientMod
         public string ClientVersion { get; set; } = "c119";
         public bool LandscapeDetailTextures { get; set; } = true;
         public bool Use2005TextureRescaling { get; set; } = true;
-        public bool BorderlessWorldWindow { get; set; } = true;
+        public bool UseFourLevelTextureDetailMenus { get; set; } = true;
 
         public int EncumbranceStrengthBonus { get; set; } = 40;
         public float RunRateDivisor { get; set; } = 1.5f;
@@ -14,6 +14,10 @@ namespace CustomDM.ClientMod
         public bool EnableSpellFormulaV4 { get; set; } = true;
         public bool AllowShieldWithAnyWeapon { get; set; } = true;
         public bool AllowTrinketSwitching { get; set; } = true;
+        public bool DisableRecklessnessIndicator { get; set; } = true;
+        public bool QueryItemManaOnOverworldTargets { get; set; } = true;
+        public bool SuppressClientSpellExpiredMessage { get; set; } = true;
+        public bool EnableCustomMovementPatches { get; set; } = true;
 
         public bool ShowHungerTicks { get; set; } = true;
         public bool EnableTreasureMapTab { get; set; } = true;
