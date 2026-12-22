@@ -11,6 +11,7 @@ using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
 using ACE.Server.CreatureGeneration;
+using ACE.Server.WorldObjects;
 
 namespace ACE.Server.Tests
 {
@@ -382,6 +383,13 @@ namespace ACE.Server.Tests
             Assert.AreEqual((50 + 2 + 60) * bludgeon, CreatureGenerator.MeanStrikeDamage(parts, shares, row, false), 1e-9, "every strike counts, one without damage too");
             Assert.AreEqual((50 + 2) / 0.8 * bludgeon, CreatureGenerator.MeanStrikeDamage(parts, shares, row, true), 1e-9, "a breath set on its own leaves the mean");
             Assert.AreEqual(1, CreatureGenerator.MeanStrikeDamage(parts, new Dictionary<CombatBodyPart, double>(), row, false), "nothing strikes");
+        }
+
+        [TestMethod]
+        public void ExtendedTier_FollowsTheLevel100Scale()
+        {
+            foreach (var (level, tier) in new (int, double)[] { (1, 1), (8, 1), (15, 2), (30, 3), (40, 3.25), (50, 4), (70, 5), (90, 6), (275, 6) })
+                Assert.AreEqual(tier, Creature.CalculateExtendedTier(level), 1e-6, $"level {level}");
         }
 
         [TestMethod]

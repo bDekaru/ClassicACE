@@ -768,22 +768,18 @@ namespace ACE.Database.SQLFormatters.World
         }
 
         // Keep this in sync with Creature.CalculateExtendedTier
+        private static readonly int[] TierLevels = { 8, 15, 30, 50, 70, 90 };
+
         private static double CalculateExtendedTier(int level)
         {
-            if (level < 10) // Tier 1.0
-                return 1.0f;
-            else if (level < 30) // Tier 1.0 to 2.0
-                return 1f + (float)Math.Pow((level - 10f) / 20f, 2);
-            else if (level < 60) // Tier 2.0 to 3.0
-                return 2f + (float)Math.Pow((level - 30f) / 30f, 2);
-            else if (level < 100) // Tier 3.0 to 4.0
-                return 3f + (float)Math.Pow((level - 60) / 40f, 2);
-            else if (level < 150) // Tier 4.0 to 5.0
-                return 4f + (float)Math.Pow((level - 100f) / 50f, 2);
-            else if (level < 200) // Tier 5.0 to 6.0
-                return 5f + (float)Math.Pow((level - 150) / 50f, 2);
-            else // Tier 6.0
-                return 6f;
+            if (level < TierLevels[0])
+                return 1;
+
+            for (var tier = 1; tier < TierLevels.Length; tier++)
+                if (level < TierLevels[tier])
+                    return tier + (float)Math.Pow((level - TierLevels[tier - 1]) / (float)(TierLevels[tier] - TierLevels[tier - 1]), 2);
+
+            return TierLevels.Length;
         }
 
         public void CreateSQLINSERTStatement(uint weenieClassID, IList<WeeniePropertiesGenerator> input, StreamWriter writer)

@@ -328,12 +328,12 @@ namespace ACE.Server.Tests
         [TestMethod]
         public void EarnXP_Exploration_AppliesRewardTierModifier()
         {
-            SetCachedProperty(CachedDoubleField, "xp_modifier_reward_tier2", 1.0);
+            SetCachedProperty(CachedDoubleField, "xp_modifier_reward_tier3", 1.0);
             var baselinePlayer = CreatePlayer(level: 30);
             baselinePlayer.EarnXP(-1030, XpType.Exploration, null, null, 0, null, ShareType.None);
             var baselineXp = baselinePlayer.XpTrackerTotalXp ?? 0;
 
-            SetCachedProperty(CachedDoubleField, "xp_modifier_reward_tier2", 1.5);
+            SetCachedProperty(CachedDoubleField, "xp_modifier_reward_tier3", 1.5);
             var boostedPlayer = CreatePlayer(level: 30);
             boostedPlayer.EarnXP(-1030, XpType.Exploration, null, null, 0, null, ShareType.None);
             var boostedXp = boostedPlayer.XpTrackerTotalXp ?? 0;
