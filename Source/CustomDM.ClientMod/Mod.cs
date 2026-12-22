@@ -9,7 +9,7 @@ using Mag_ACClient.UI;
 
 namespace CustomDM.ClientMod
 {
-    public sealed class Mod : BasicMod
+    public sealed class Mod : HarmonyClientMod
     {
         private const PropertyFloat ExtraHealthRegenPool = (PropertyFloat)10010;
         private const PropertyFloat ExtraStaminaRegenPool = (PropertyFloat)10011;
@@ -38,9 +38,9 @@ namespace CustomDM.ClientMod
         {
         }
 
-        protected override void OnInitialize()
+        protected override void OnInitialize(IModContext context)
         {
-            Settings = LoadSettings<CustomDmSettings>();
+            Settings = context.Storage.LoadJson<CustomDmSettings>();
             TextureDetailOptionsSupport.ResetCache();
             TreasureMap = TreasureMapState.Empty;
             hpFoodPool = 0f;
@@ -48,13 +48,13 @@ namespace CustomDM.ClientMod
             manaFoodPool = 0f;
             ClearMeterCache();
 
-            RegisterCommand("customdm", (_, hud, _) =>
+            RegisterEngineCommand("customdm", (_, hud, _) =>
             {
                 hud?.AddChatMessage($"CustomDM mod active: version={Settings.ClientVersion}, strBonus=+{Settings.EncumbranceStrengthBonus}, runDiv={Settings.RunRateDivisor}, jumpDiv={Settings.JumpHeightDivisor}, v4={Settings.EnableSpellFormulaV4}.");
                 return true;
             });
 
-            RegisterCustomGameEvent(TreasureMapState.GameEventId, (payload, hud, _) =>
+            RegisterEngineCustomGameEvent(TreasureMapState.GameEventId, (payload, hud, _) =>
             {
                 if (!Settings.EnableTreasureMapTab)
                     return;
@@ -63,9 +63,9 @@ namespace CustomDM.ClientMod
                 TreasureMapState.SyncToHud(hud, TreasureMap, Settings.EnableTreasureMapTab);
             });
 
-            RegisterFrameUpdate((_, _, _, client) =>
+            RegisterEngineFrameUpdate((_, phase, _, _, client) =>
             {
-                if (!Settings.ShowHungerTicks || client?.Character == null)
+                if (phase != ClientPhase.InWorld || !Settings.ShowHungerTicks || client?.Character == null)
                 {
                     hpFoodPool = 0f;
                     stamFoodPool = 0f;

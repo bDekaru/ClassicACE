@@ -42,6 +42,10 @@
       <HintPath>$(MagACClientBinDir)Mag-ACClient.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
+    <Reference Include="Mag-ACClient.Mods.Abstractions">
+      <HintPath>$(MagACClientBinDir)Mag-ACClient.Mods.Abstractions.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
     <Reference Include="Mag-ACClient.Physics">
       <HintPath>$(MagACClientBinDir)Mag-ACClient.Physics.dll</HintPath>
       <Private>false</Private>
