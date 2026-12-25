@@ -378,6 +378,14 @@ namespace ACE.Server.WorldObjects
 
         public void HandleSetDesiredComponentLevel(uint component_wcid, uint amount)
         {
+            // "@fillcomps clear" sends no component and an amount of -1
+            if (component_wcid == 0 && amount == uint.MaxValue)
+            {
+                Character.ClearFillComponents(CharacterDatabaseLock);
+                CharacterChangesDetected = true;
+                return;
+            }
+
             // ensure wcid is spell component
             if (!SpellComponent.IsValid(component_wcid))
             {
