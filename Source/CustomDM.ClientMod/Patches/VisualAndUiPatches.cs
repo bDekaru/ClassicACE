@@ -156,15 +156,8 @@ namespace CustomDM.ClientMod.Patches
         }
     }
 
-    [HarmonyPatch(typeof(HudController), "DrawConfigOptionsList")]
-    internal static class DrawConfigOptionsRowsPatch
-    {
-        public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
-            TextureDetailOptionsSupport.ReplaceConfigRowsField(instructions);
-    }
-
-    [HarmonyPatch(typeof(HudController), "HandleOptionsListClick")]
-    internal static class ClickConfigOptionsRowsPatch
+    [HarmonyPatch(typeof(HudController), "BuildConfigOptionList")]
+    internal static class BuildConfigOptionRowsPatch
     {
         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
             TextureDetailOptionsSupport.ReplaceConfigRowsField(instructions);
@@ -283,67 +276,35 @@ namespace CustomDM.ClientMod.Patches
         }
     }
 
-    [HarmonyPatch(typeof(Inventory), "FindMainHandBlockingShield")]
+    [HarmonyPatch]
     internal static class AllowShieldWithAnyWeaponPatch
     {
-        public static bool Prefix(ref KnownObject __result)
+        private static MethodBase TargetMethod() => AccessTools.Method("Mag_ACClient.Core.WieldRules:NeedsBothHands");
+
+        public static bool Prefix(ref bool __result)
         {
             if (!Mod.Settings.AllowShieldWithAnyWeapon)
                 return true;
 
-            __result = null;
+            __result = false;
             return false;
         }
     }
 
-    [HarmonyPatch(typeof(Inventory), "FindBlockerForAutoEquip")]
-    internal static class AllowWeaponWithShieldPatch
-    {
-        private const EquipMask WeaponSlot = EquipMask.MeleeWeapon | EquipMask.MissileWeapon | EquipMask.Held | EquipMask.TwoHanded;
-
-        public static bool Prefix(KnownObject weapon, List<KnownObject> wielded, uint ignoreId, ref KnownObject __result)
-        {
-            if (!Mod.Settings.AllowShieldWithAnyWeapon)
-                return true;
-
-            KnownObject ammunition = null;
-            for (var i = 0; i < wielded.Count; i++)
-            {
-                var worn = wielded[i];
-                if (worn.Id == ignoreId)
-                    continue;
-                if ((worn.WieldLocation & WeaponSlot) != 0)
-                {
-                    __result = worn;
-                    return false;
-                }
-                if ((worn.WieldLocation & EquipMask.MissileAmmo) != 0)
-                    ammunition = worn;
-            }
-
-            var ammoType = weapon.Weenie.AmmoType ?? AmmoType.None;
-            if (ammunition != null && ammoType != AmmoType.None && (ammunition.Weenie.AmmoType ?? AmmoType.None) != ammoType)
-                __result = ammunition;
-            else
-                __result = null;
-            return false;
-        }
-    }
-
-    [HarmonyPatch(typeof(Inventory), nameof(Inventory.AutoEquipAsync))]
+    [HarmonyPatch(typeof(Inventory), nameof(Inventory.EquipAsync))]
     internal static class AllowTrinketSwitchingPatch
     {
         private static readonly FieldInfo ObjectsField = AccessTools.Field(typeof(Inventory), "objects");
 
-        public static void Prefix(Inventory __instance, uint itemId, ref EquipMask? targetSlot)
+        public static void Prefix(Inventory __instance, uint itemId, ref EquipMask? slot)
         {
-            if (!Mod.Settings.AllowTrinketSwitching || targetSlot.HasValue || __instance == null)
+            if (!Mod.Settings.AllowTrinketSwitching || slot.HasValue || __instance == null)
                 return;
 
             var objects = (ObjectTable)ObjectsField?.GetValue(__instance);
             if (objects != null && objects.TryGet(itemId, out var item)
                 && ((item.Weenie.ValidLocations ?? EquipMask.None) & EquipMask.TrinketOne) != 0)
-                targetSlot = EquipMask.TrinketOne;
+                slot = EquipMask.TrinketOne;
         }
     }
 

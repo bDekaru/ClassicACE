@@ -13,6 +13,7 @@ using ACE.Entity.Enum.Properties;
 using ACE.Networking.Common.Messages.GameEvents;
 
 using Mag_ACClient;
+using Mag_ACClient.Core;
 using Mag_ACClient.UI;
 
 namespace CustomDM.ClientMod.Patches
@@ -71,56 +72,32 @@ namespace CustomDM.ClientMod.Patches
                     }
 
             if (s.HideUnenchantableLegend)
-                __result.CreatureExtraLines.RemoveAll(l => l.Text == "* = Unenchantable");
+                __result.CreatureRows.RemoveAll(r => r.Label == "* = Unenchantable");
 
             if (s.PklToHardcoreKillerText && __result.PkStatusText == "Player Killer Lite")
                 __result.PkStatusText = "Player Killer";
-
-            if (s.AnyMagicSkillName || s.VoidMagicToAny)
-            {
-                for (var i = 0; i < __result.WieldRequirements.Count; i++)
-                    __result.WieldRequirements[i] = AppraisalExtensions.RewriteVoidMagicSkillText(__result.WieldRequirements[i]);
-                for (var i = 0; i < __result.ActivationRequirements.Count; i++)
-                    __result.ActivationRequirements[i] = AppraisalExtensions.RewriteVoidMagicSkillText(__result.ActivationRequirements[i]);
-            }
         }
     }
 
-    [HarmonyPatch(typeof(ItemAppraisalFormatter), nameof(ItemAppraisalFormatter.FormatSkillName))]
-    internal static class FormatSkillNamePatch
-    {
-        public static void Postfix(int skillId, string datName, ref string __result)
-        {
-            var isVoidLabel = string.IsNullOrEmpty(datName)
-                || string.Equals(datName, "Void Magic", StringComparison.Ordinal)
-                || string.Equals(datName, "VoidMagic", StringComparison.Ordinal);
-
-            if (skillId == ItemAppraisalFormatter.VoidMagicSkillId && isVoidLabel && Mod.Settings.AnyMagicSkillName)
-                __result = "any Magic";
-            else if (Mod.Settings.VoidMagicToAny && (string.Equals(datName, "Void Magic", StringComparison.Ordinal) || (skillId == ItemAppraisalFormatter.VoidMagicSkillId && isVoidLabel)))
-                __result = "Any";
-        }
-    }
-
-    [HarmonyPatch(typeof(CombatMessageFormatter), nameof(CombatMessageFormatter.FormatWeenieError))]
+    [HarmonyPatch(typeof(FailureMessages), nameof(FailureMessages.TryGet))]
     internal static class PklWeenieErrorPatch
     {
-        public static void Postfix(WeenieError error, ref string __result)
+        public static void Postfix(uint code, ref string text)
         {
             if (!Mod.Settings.PklToHardcoreKillerText)
                 return;
 
-            if (error == WeenieError.PKLiteMayNotUsePortal)
-                __result = "Hardcore Killers may not interact with that portal!";
-            else if (error == WeenieError.OnlyPKLiteMayUseCommand)
-                __result = "Only Hardcore Killer characters may use this command!";
+            if (code == (uint)WeenieError.PKLiteMayNotUsePortal)
+                text = "Hardcore Killers may not interact with that portal!";
+            else if (code == (uint)WeenieError.OnlyPKLiteMayUseCommand)
+                text = "Only Hardcore Killer characters may use this command!";
         }
     }
 
     [HarmonyPatch(typeof(HudController), "ExecuteSlumlordBuy")]
     internal static class SlumlordBuyConfirmationPatch
     {
-        private const string RetailConfirmText = "Purchasing this house starts a 30-day cooldown before you can purchase another landscape dwelling. Continue?";
+        private const string RetailConfirmText = "When you buy a landscape house like this one, you are restricted from buying another for 30 days. Are you sure you want to buy this house?";
         private const string CustomConfirmText = "Are you sure you want to buy this house?";
 
         private static readonly MethodInfo GetConfirmTextMethod = AccessTools.Method(typeof(SlumlordBuyConfirmationPatch), nameof(GetConfirmText));
@@ -185,34 +162,30 @@ namespace CustomDM.ClientMod.Patches
                 var line = __result[i];
                 var text = line.Text;
 
-                if (s.HideUnenchantableLegend && text == "* = Unenchantable")
-                {
-                    __result.RemoveAt(i);
-                    continue;
-                }
-
                 if (s.UnknownBurdenQuestionMarks && text == "Burden: Unknown")
                     text = "Burden: ???";
-                else if (data.IsShield && text.StartsWith("Shield Level:", StringComparison.Ordinal))
+                else if (IsShieldLevel(text) && (s.ShieldLevelCoversFront || s.HideBaseShieldLevel))
                 {
-                    if (s.ShieldLevelCoversFront)
+                    if (s.ShieldLevelCoversFront && !text.StartsWith("Effective", StringComparison.Ordinal))
                         text = "Covers Front";
-                    else if (s.HideBaseShieldLevel)
+                    else
                     {
                         __result.RemoveAt(i);
                         continue;
                     }
                 }
-                else if (s.WholeIntegerWeaponDamage && data.MaxDamage.HasValue && data.MaxDamage.Value > 0 && text.StartsWith("Damage: ", StringComparison.Ordinal))
+                else if (s.WholeIntegerWeaponDamage && data.Appraisal?.Weapon is { } weapon && weapon.Damage > 0 && text.StartsWith("Damage: ", StringComparison.Ordinal))
                 {
-                    var max = (double)data.MaxDamage.Value;
-                    var min = max * (1.0 - Math.Clamp(data.DamageVariance ?? 0.0, 0.0, 1.0));
+                    var max = (double)weapon.Damage;
+                    var min = max * (1.0 - Math.Clamp(weapon.DamageVariance, 0.0, 1.0));
                     var minStr = Math.Round(min, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
                     var maxStr = Math.Round(max, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
-                    var parenIdx = text.IndexOf(" (", StringComparison.Ordinal);
-                    var suffix = parenIdx >= 0 ? text.Substring(parenIdx) : string.Empty;
+                    var typeIdx = text.IndexOf(", ", StringComparison.Ordinal);
+                    var suffix = typeIdx >= 0 ? text.Substring(typeIdx) : string.Empty;
                     text = $"Damage: {minStr} - {maxStr}{suffix}";
                 }
+                else if (text.StartsWith("Wield requires ", StringComparison.Ordinal) || text.StartsWith("Activation requires ", StringComparison.Ordinal))
+                    text = AppraisalExtensions.RewriteVoidMagicSkillText(text);
                 else if (s.PklToHardcoreKillerText && text == "Player Killer Lite")
                     text = "Player Killer";
                 else if (text.StartsWith("Properties: ", StringComparison.Ordinal))
@@ -226,7 +199,7 @@ namespace CustomDM.ClientMod.Patches
                         text = text.Replace("Nether Rending", "Resistance Rending", StringComparison.Ordinal);
                     if (hasIgnoreShield && !text.Contains("Shield Cleaving", StringComparison.Ordinal))
                         text = InsertShieldCleaving(text);
-                    if (s.ShortAllResistanceCleaving && (data.ResistanceCleaving & AppraisalExtensions.AllPhysicalAndElementalDamage) == AppraisalExtensions.AllPhysicalAndElementalDamage)
+                    if (s.ShortAllResistanceCleaving && (CleavedDamage(data) & AppraisalExtensions.AllPhysicalAndElementalDamage) == AppraisalExtensions.AllPhysicalAndElementalDamage)
                     {
                         var rcIdx = text.IndexOf("Resistance Cleaving: ", StringComparison.Ordinal);
                         if (rcIdx >= 0)
@@ -245,6 +218,19 @@ namespace CustomDM.ClientMod.Patches
 
             if (hasIgnoreShield && !hasPropertiesLine)
                 __result.Add(new AppraisalLine("Properties: Shield Cleaving"));
+        }
+
+        private static bool IsShieldLevel(string text) =>
+            text.StartsWith("Base Shield Level:", StringComparison.Ordinal)
+            || text.StartsWith("Effective Shield Level", StringComparison.Ordinal)
+            || text.StartsWith("Shield Level:", StringComparison.Ordinal);
+
+        private static DamageType CleavedDamage(AppraisalData data)
+        {
+            foreach (var entry in data.Appraisal?.Ints ?? [])
+                if (entry.Property == PropertyInt.ResistanceModifierType)
+                    return (DamageType)entry.Value;
+            return DamageType.Undef;
         }
 
         private static string InsertShieldCleaving(string propertiesLine)
