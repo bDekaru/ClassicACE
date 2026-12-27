@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
+
+[assembly: InternalsVisibleTo("ACE.DatLoader.Tests")]
 
 namespace ACE.DatLoader
 {
@@ -22,15 +25,13 @@ namespace ACE.DatLoader
     /// Writes records into an existing post-ToD (client_*.dat) container, keeping the free list, the B-tree and the header the way the retail client keeps them:
     /// allocation is FIFO off the free-list head, freed chains go to the free-list tail, the file grows by appending pre-linked free blocks,
     /// the directory is an order-62 B-tree split top-down (30 / 1 / 30), and a replacement writes its new chain before the old one is freed.
-    /// The transaction journal is only checked before and reset after a write, never replayed.
+    /// Directory changes are journaled as the client journals them, and a change interrupted by a crash is recovered when the dat is next opened.
     /// </summary>
     public partial class DatWriter : IDisposable
     {
         private const long HeaderOffset = 0x140;
-        private const long JournalOffset = 0x100;
         private const int HeaderBytes = 0x50;
         private const uint Magic = 0x5442;
-        private const uint TransactionMagic = 0x4C50;
 
         private const int FileSizeField = 0x08;
         private const int FreeHeadField = 0x14;
@@ -44,6 +45,8 @@ namespace ACE.DatLoader
         private const int FanOut = 62;
         private const int MaxEntries = 61;
         private const int SplitHalf = 30;
+        // a node with this many entries can give one up
+        private const int SpareEntries = SplitHalf + 1;
         private const int EntryBytes = 24;
         private const int CountOffset = FanOut * 4;
         private const int EntriesOffset = CountOffset + 4;
@@ -82,12 +85,24 @@ namespace ACE.DatLoader
         private uint freeCount;
         private uint btreeRoot;
 
+        private readonly Action beforeWrite;
+
+        private bool changePending;
+        private bool replaying;
+
         public string FilePath { get; }
 
-        public DatWriter(string filePath)
+        public DatWriter(string filePath) : this(filePath, null)
+        {
+        }
+
+        /// <param name="beforeWrite">Called before each write, those of the recovery included, so a test can interrupt one.</param>
+        internal DatWriter(string filePath, Action beforeWrite)
         {
             FilePath = filePath;
-            stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read);
+            this.beforeWrite = beforeWrite;
+            // Unbuffered: the journal relies on every write reaching the file whole and in order
+            stream = new FileStream(filePath, FileMode.Open, FileAccess.ReadWrite, FileShare.Read, 1);
 
             try
             {
@@ -103,10 +118,15 @@ namespace ACE.DatLoader
                 freeCount = BitConverter.ToUInt32(rawHeader, FreeCountField);
                 btreeRoot = BitConverter.ToUInt32(rawHeader, BTreeRootField);
 
-                if (blockSize < 0x100 || fileSize != stream.Length)
+                if (blockSize < 0x100 || fileSize > stream.Length)
                     throw new InvalidDataException($"{filePath}: header block size {blockSize} / file size {fileSize} do not match the file ({stream.Length} bytes).");
 
-                RequireQuiescent();
+                var journal = ReadJournal();
+
+                if (fileSize < stream.Length)
+                    TrimInterruptedExpansion();
+
+                RecoverTransaction(journal);
             }
             catch
             {
@@ -217,10 +237,11 @@ namespace ACE.DatLoader
             }
         }
 
-        private void WriteAt(long offset, byte[] buffer, int count)
+        private void WriteAt(long offset, byte[] buffer, int count, int from = 0)
         {
+            beforeWrite?.Invoke();
             stream.Seek(offset, SeekOrigin.Begin);
-            stream.Write(buffer, 0, count);
+            stream.Write(buffer, from, count);
         }
 
         private uint LinkAt(uint block)
@@ -252,26 +273,6 @@ namespace ACE.DatLoader
             Array.Copy(BitConverter.GetBytes(btreeRoot), 0, rawHeader, BTreeRootField, 4);
 
             WriteAt(HeaderOffset, rawHeader, rawHeader.Length);
-        }
-
-        private void RequireQuiescent()
-        {
-            var record = new byte[5];
-            ReadAt(JournalOffset, record, record.Length);
-
-            var magic = BitConverter.ToUInt32(record, 1);
-            if (magic != TransactionMagic)
-                throw new InvalidDataException($"{FilePath}: the transaction journal has the magic 0x{magic:X}, not 0x{TransactionMagic:X}.");
-
-            if (record[0] != 0)
-                throw new InvalidDataException($"{FilePath}: a transaction (type {record[0]}) is pending in the journal.");
-        }
-
-        private void ClearTransaction()
-        {
-            var record = new byte[5];
-            Array.Copy(BitConverter.GetBytes(TransactionMagic), 0, record, 1, 4);
-            WriteAt(JournalOffset, record, record.Length);
         }
 
         /// <summary>
@@ -368,11 +369,13 @@ namespace ACE.DatLoader
             while (true)
             {
                 var link = LinkAt(current);
-                if ((link & FreeBit) != 0)
+                if ((link & FreeBit) != 0 && !replaying)
                     throw new InvalidDataException($"{FilePath}: block 0x{current:X} is freed twice.");
 
                 WriteLink(current, link | FreeBit);
-                freed++;
+
+                if (++freed > fileSize / blockSize)
+                    throw new InvalidDataException($"{FilePath}: the chain at 0x{head:X} has no end.");
 
                 var next = link & ~FreeBit;
                 if (next == 0)
@@ -383,6 +386,10 @@ namespace ACE.DatLoader
 
                 current = next;
             }
+
+            // A replayed operation can find the chain already at the end of the free list
+            if (tail == freeTail)
+                return;
 
             WriteLink(freeTail, head | FreeBit);
             freeTail = tail;
@@ -396,6 +403,7 @@ namespace ACE.DatLoader
             if (count == 0 || freeTail == 0)
                 throw new InvalidDataException($"{FilePath}: cannot grow the file.");
 
+            changePending = true;
             freeCount += count;
 
             var current = fileSize;
@@ -419,6 +427,27 @@ namespace ACE.DatLoader
             freeTail = last;
             WriteLink(oldTail, firstNew | FreeBit);
             SaveFileInfo();
+            changePending = false;
+        }
+
+        /// <summary>Cuts off the blocks of an <see cref="ExpandFile"/> that was interrupted before the header counted them.</summary>
+        private void TrimInterruptedExpansion()
+        {
+            var link = stream.Length - fileSize <= ExpandBytes ? LinkAt(freeTail) : 0;
+
+            // The old tail either still ends the free list or already leads to the first new block
+            if (link != FreeBit && link != (fileSize | FreeBit))
+                throw new InvalidDataException($"{FilePath}: header file size {fileSize} does not match the file ({stream.Length} bytes).");
+
+            WriteLink(freeTail, FreeBit);
+            stream.SetLength(fileSize);
+        }
+
+        // Writing on after a failed change would lose its journal record and save a header that no longer matches the file
+        private void RequireNoFailedChange()
+        {
+            if (changePending)
+                throw new InvalidOperationException($"{FilePath}: a change failed partway; open the dat again to recover it.");
         }
 
         private void CheckRoom(int size)
@@ -536,73 +565,177 @@ namespace ACE.DatLoader
         }
 
         /// <summary>
-        /// Removes the record and frees its data blocks. The directory is not rebalanced: a node may end up with fewer entries than a split would leave,
-        /// which lookups and <see cref="Audit"/> accept.
+        /// Removes the record and frees its data blocks, keeping the directory balanced as the client does: no node below the root is left with fewer
+        /// entries than a split gives it.
         /// </summary>
         /// <returns>False when the id is not in the dat.</returns>
         public bool Delete(uint id)
         {
-            if (!Find(id, out var nodeOffset, out var index, out var entry))
+            RequireNoFailedChange();
+
+            // looked up first, so that a missing id moves nothing
+            if (!Contains(id))
                 return false;
 
+            DeleteFrom(btreeRoot, id);
+            return true;
+        }
+
+        // retail: BTree::Delete
+        private void DeleteFrom(uint start, uint id)
+        {
+            DescendToDelete(start, id, out var nodeOffset, out var index);
             var node = ReadNode(nodeOffset);
 
             if (node.IsLeaf)
             {
-                RemoveEntry(node, index);
-                WriteNode(nodeOffset, node);
+                SaveTransaction(Transaction.DeleteLeaf, id, nodeOffset, (uint)index);
+                DeleteLeafExec(nodeOffset, index, id);
+                ClearTransaction();
+                return;
             }
-            else
+
+            // An inner node's entry gives its place to the neighbouring one, from a side that can spare it
+            var leftOffset = node.Child(index);
+            var rightOffset = node.Child(index + 1);
+            var fromLeft = ReadNode(leftOffset).Count >= SpareEntries;
+
+            if (!fromLeft && ReadNode(rightOffset).Count < SpareEntries)
             {
-                var fromLeft = true;
-                var leafOffset = DescendToEdge(node.Child(index), true);
-                var leaf = ReadNode(leafOffset);
-
-                if (leaf.Count == 0)
-                {
-                    fromLeft = false;
-                    leafOffset = DescendToEdge(node.Child(index + 1), false);
-                    leaf = ReadNode(leafOffset);
-                }
-
-                if (leaf.Count == 0)
-                    throw new NotSupportedException($"{FilePath}: record {id:X8} sits in an inner node whose neighbouring leaves are empty.");
-
-                var takeAt = fromLeft ? leaf.Count - 1 : 0;
-                node.SetEntry(index, leaf.GetEntry(takeAt));
-                WriteNode(nodeOffset, node);
-
-                RemoveEntry(leaf, takeAt);
-                WriteNode(leafOffset, leaf);
+                MergeNodes(nodeOffset, leftOffset, rightOffset, index);
+                DeleteFrom(leftOffset, id);
+                return;
             }
 
-            DeleteBlocks(entry.Offset);
-            SaveFileInfo();
+            // a search for an id past every key ends in the leaf that holds the neighbour
+            DescendToDelete(fromLeft ? leftOffset : rightOffset, fromLeft ? uint.MaxValue : 0, out var donorOffset, out _);
+            var donor = ReadNode(donorOffset);
+            var donorIndex = fromLeft ? donor.Count - 1 : 0;
+            var donorId = donor.GetEntry(donorIndex).Id;
+
+            SaveTransaction(Transaction.DeleteInternal, id, donorId, nodeOffset, donorOffset, (uint)index, (uint)donorIndex);
+            DeleteInternalExec(nodeOffset, index, id, donorOffset, donorIndex, donorId);
             ClearTransaction();
-            return true;
         }
 
-        private static void RemoveEntry(Node node, int index)
-        {
-            var count = node.Count;
-
-            for (var i = index; i < count - 1; i++)
-                node.MoveEntry(i, i + 1);
-
-            node.SetCount(count - 1);
-        }
-
-        private uint DescendToEdge(uint offset, bool rightmost)
+        /// <summary>
+        /// Finds the node that holds the id, or the leaf where the search for it ends. Each node is filled up before it is entered, so that taking an
+        /// entry out of it never leaves it short.
+        /// retail: BTree::DescendToDelete
+        /// </summary>
+        private void DescendToDelete(uint offset, uint id, out uint nodeOffset, out int index)
         {
             while (true)
             {
                 var node = ReadNode(offset);
+                var count = node.Count;
+                var i = node.LowerBound(id);
 
-                if (node.IsLeaf)
-                    return offset;
+                if (node.IsLeaf || (i < count && node.GetEntry(i).Id == id))
+                {
+                    nodeOffset = offset;
+                    index = i;
+                    return;
+                }
 
-                offset = node.Child(rightmost ? node.Count : 0);
+                var childOffset = node.Child(i);
+                var childCount = ReadNode(childOffset).Count;
+
+                if (childCount < SpareEntries)
+                {
+                    var leftCount = i > 0 ? ReadNode(node.Child(i - 1)).Count : 0;
+                    var rightCount = i < count ? ReadNode(node.Child(i + 1)).Count : 0;
+
+                    if (leftCount >= SpareEntries)
+                        RotateEntry(offset, i, childCount, leftCount, true);
+                    else if (rightCount >= SpareEntries)
+                        RotateEntry(offset, i, childCount, rightCount, false);
+                    else if (i < count)
+                        MergeNodes(offset, childOffset, node.Child(i + 1), i);
+                    else
+                    {
+                        childOffset = node.Child(i - 1);
+                        MergeNodes(offset, childOffset, node.Child(i), i - 1);
+                    }
+                }
+
+                offset = childOffset;
             }
+        }
+
+        private void MergeNodes(uint nodeOffset, uint leftOffset, uint rightOffset, int index)
+        {
+            var count = ReadNode(nodeOffset).Count;
+
+            SaveTransaction(Transaction.MergeNodes, nodeOffset, leftOffset, rightOffset, (uint)index, (uint)count);
+            MergeNodesExec(nodeOffset, leftOffset, rightOffset, index, count);
+            ClearTransaction();
+        }
+
+        private void RotateEntry(uint parentOffset, int index, int nodeCount, int siblingCount, bool leftSibling)
+        {
+            var parent = ReadNode(parentOffset);
+            var id = index < parent.Count ? parent.GetEntry(index).Id : 0;
+
+            SaveTransaction(Transaction.Rotate, parentOffset, id, (uint)index, (uint)nodeCount, (uint)siblingCount, leftSibling ? 1u : 0u);
+            RotateEntryExec(parentOffset, index, nodeCount, siblingCount, leftSibling);
+            ClearTransaction();
+        }
+
+        private void DeleteLeafExec(uint nodeOffset, int index, uint id)
+        {
+            var node = ReadNode(nodeOffset);
+
+            if (index >= node.Count || node.GetEntry(index).Id != id)
+                return;
+
+            FreeRecord(node.GetEntry(index));
+            RemoveEntry(node, index);
+            WriteNode(nodeOffset, node);
+        }
+
+        /// <summary>Removes a record held by an inner node, filling its place with the donor entry of a leaf.</summary>
+        private void DeleteInternalExec(uint nodeOffset, int index, uint id, uint donorOffset, int donorIndex, uint donorId)
+        {
+            var node = ReadNode(nodeOffset);
+            var donor = ReadNode(donorOffset);
+
+            if (node.GetEntry(index).Id == id)
+            {
+                FreeRecord(node.GetEntry(index));
+                node.SetEntry(index, donor.GetEntry(donorIndex));
+                WriteNode(nodeOffset, node);
+            }
+
+            if (donorIndex < donor.Count && donor.GetEntry(donorIndex).Id == donorId)
+            {
+                RemoveEntry(donor, donorIndex);
+                WriteNode(donorOffset, donor);
+            }
+        }
+
+        // The client's replay of an interrupted add leaves an empty record pointing at a block it does not own
+        private void FreeRecord(Entry entry)
+        {
+            if (entry.Size != 0)
+                DeleteBlocks(entry.Offset);
+        }
+
+        /// <summary>Takes out the entry and, in an inner node, the child to its right.</summary>
+        private static void RemoveEntry(Node node, int index)
+        {
+            var count = node.Count;
+            var isLeaf = node.IsLeaf;
+
+            for (var i = index; i < count - 1; i++)
+            {
+                node.MoveEntry(i, i + 1);
+
+                if (!isLeaf)
+                    node.SetChild(i + 1, node.Child(i + 2));
+            }
+
+            node.SetCount(count - 1);
         }
 
         /// <summary>The version, iteration and date stored in the record's directory entry, or false when the id is not in the dat.</summary>
@@ -647,6 +780,7 @@ namespace ACE.DatLoader
             if (version == 0)
                 throw new ArgumentException($"Record {id:X8} cannot have version 0.", nameof(version));
 
+            RequireNoFailedChange();
             CheckRoom(payload.Length);
 
             var found = Find(id, out var nodeOffset, out var index, out var old);
@@ -681,12 +815,10 @@ namespace ACE.DatLoader
                 if (iteration != 0 && iteration < old.Iteration)
                     return DatSaveOutcome.RefusedOlderIteration;
 
-                ReplaceEntry(nodeOffset, index, entry, payload, old.Offset);
+                ReplaceEntry(nodeOffset, index, entry, payload, old);
                 outcome = DatSaveOutcome.Replaced;
             }
 
-            SaveFileInfo();
-            ClearTransaction();
             return outcome;
         }
 

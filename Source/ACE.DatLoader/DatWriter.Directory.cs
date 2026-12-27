@@ -30,6 +30,25 @@ namespace ACE.DatLoader
 
             public void SetCount(int n) => Array.Copy(BitConverter.GetBytes((uint)n), 0, Bytes, CountOffset, 4);
 
+            // The first entry whose id is not below this one, or Count
+            public int LowerBound(uint id)
+            {
+                var lo = 0;
+                var hi = Count;
+
+                while (lo < hi)
+                {
+                    var mid = (lo + hi) / 2;
+
+                    if (GetEntry(mid).Id < id)
+                        lo = mid + 1;
+                    else
+                        hi = mid;
+                }
+
+                return lo;
+            }
+
             public Entry GetEntry(int i)
             {
                 var at = EntriesOffset + i * EntryBytes;
@@ -77,35 +96,33 @@ namespace ACE.DatLoader
         private void WriteNode(uint offset, Node node)
         {
             var per = (int)PayloadPerBlock;
-            var want = (NodeBytes + per - 1) / per;
+            var blocks = new uint[(NodeBytes + per - 1) / per];
+            var image = new byte[NodeBytes + blocks.Length * 4];
+            var adjacent = true;
             var dest = offset;
-            var source = 0;
-            var used = 0;
-            var block = new byte[blockSize];
 
-            while (source < NodeBytes)
+            for (var i = 0; i < blocks.Length; i++)
             {
-                used++;
-                if (used > want)
-                    throw new InvalidDataException($"{FilePath}: the node at 0x{offset:X} has a chain longer than {want} blocks.");
-
-                var chunk = Math.Min(NodeBytes - source, per);
-                var last = source + chunk >= NodeBytes;
+                var last = i == blocks.Length - 1;
                 var link = last ? 0 : LinkAt(dest);
 
                 if ((link & FreeBit) != 0 || (link == 0 && !last))
                     throw new InvalidDataException($"{FilePath}: the node at 0x{offset:X} has a broken chain.");
 
-                Array.Copy(BitConverter.GetBytes(link), 0, block, 0, 4);
-                Array.Copy(node.Bytes, source, block, 4, chunk);
-                WriteAt(dest, block, chunk + 4);
-
-                source += chunk;
+                blocks[i] = dest;
+                adjacent &= dest == offset + i * blockSize;
+                Array.Copy(BitConverter.GetBytes(link), 0, image, i * (int)blockSize, 4);
+                Array.Copy(node.Bytes, i * per, image, i * (int)blockSize + 4, Math.Min(NodeBytes - i * per, per));
                 dest = link;
             }
 
-            if (used != want)
-                throw new InvalidDataException($"{FilePath}: the node at 0x{offset:X} has a chain shorter than {want} blocks.");
+            // One write when the chain allows it, so that an interruption cannot leave half a node. A scattered chain still can, as in the client,
+            // and the journal cannot always repair that
+            if (adjacent)
+                WriteAt(offset, image, image.Length);
+            else
+                for (var i = 0; i < blocks.Length; i++)
+                    WriteAt(blocks[i], image, Math.Min(image.Length - i * (int)blockSize, (int)blockSize), i * (int)blockSize);
         }
 
         private uint AllocateEmptyNode()
@@ -130,36 +147,31 @@ namespace ACE.DatLoader
             while (true)
             {
                 var node = ReadNode(offset);
-                var lo = 0;
-                var hi = node.Count;
+                var i = node.LowerBound(id);
 
-                while (lo < hi)
+                if (i < node.Count && node.GetEntry(i).Id == id)
                 {
-                    var mid = (lo + hi) / 2;
-                    var key = node.GetEntry(mid).Id;
-
-                    if (key == id)
-                    {
-                        nodeOffset = offset;
-                        index = mid;
-                        entry = node.GetEntry(mid);
-                        return true;
-                    }
-
-                    if (key < id)
-                        lo = mid + 1;
-                    else
-                        hi = mid;
+                    nodeOffset = offset;
+                    index = i;
+                    entry = node.GetEntry(i);
+                    return true;
                 }
 
                 if (node.IsLeaf)
                     return false;
 
-                offset = node.Child(lo);
+                offset = node.Child(i);
             }
         }
 
         private void SplitChild(uint parentOffset, int index)
+        {
+            SaveTransaction(Transaction.SplitNode, parentOffset, (uint)ReadNode(parentOffset).Count, (uint)index, freeHead);
+            SplitChildExec(parentOffset, index);
+            ClearTransaction();
+        }
+
+        private void SplitChildExec(uint parentOffset, int index)
         {
             var parent = ReadNode(parentOffset);
             var parentCount = parent.Count;
@@ -210,9 +222,11 @@ namespace ACE.DatLoader
                 node.SetChild(0, oldRoot);
                 node.SetCount(0);
 
+                // The header must not point at the new root before it leads to the old one
+                changePending = true;
+                WriteNode(newRoot, node);
                 btreeRoot = newRoot;
                 SaveFileInfo();
-                WriteNode(newRoot, node);
                 SplitChild(newRoot, 0);
             }
 
@@ -252,6 +266,8 @@ namespace ACE.DatLoader
 
         private void InsertIntoLeaf(uint offset, Node node, int count, Entry entry, byte[] payload)
         {
+            SaveTransaction(Transaction.Add, entry.Bits, entry.Id, offset, entry.Size, entry.Date, entry.Iteration, freeHead, (uint)count);
+
             var i = count;
             while (i > 0 && node.GetEntry(i - 1).Id > entry.Id)
             {
@@ -267,11 +283,17 @@ namespace ACE.DatLoader
 
             StoreData(payload, head);
             WriteNode(offset, node);
+            ClearTransaction();
         }
 
-        private void ReplaceEntry(uint nodeOffset, int index, Entry entry, byte[] payload, uint oldOffset)
+        private void ReplaceEntry(uint nodeOffset, int index, Entry entry, byte[] payload, Entry old)
         {
             var head = freeHead;
+
+            // The zero is the node count an update leaves unused. An empty record owns no blocks, which the client's replay reads from the old
+            // offset being the new one
+            var oldOffset = old.Size != 0 ? old.Offset : head;
+            SaveTransaction(Transaction.Update, entry.Bits, entry.Id, nodeOffset, entry.Size, entry.Date, entry.Iteration, head, 0, (uint)index, oldOffset);
             var node = ReadNode(nodeOffset);
             entry.Offset = head;
             entry.Size = (uint)payload.Length;
@@ -279,7 +301,11 @@ namespace ACE.DatLoader
 
             StoreData(payload, head);
             WriteNode(nodeOffset, node);
-            DeleteBlocks(oldOffset);
+
+            if (oldOffset != head)
+                DeleteBlocks(oldOffset);
+
+            ClearTransaction();
         }
     }
 }
