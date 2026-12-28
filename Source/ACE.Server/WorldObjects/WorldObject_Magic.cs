@@ -437,12 +437,19 @@ namespace ACE.Server.WorldObjects
                 if (this is Player player)
                     player.Session.Network.EnqueueSend(new GameMessageSystemChat($"You delay the casting of {spell.NameWithMetaspellAdjectivesWithoutDelayed} by {spell.SpellDelay:N0} seconds.", ChatMessageType.Magic));
 
+                var casterDeaths = (this as Player)?.NumDeaths;
+                var targetDeaths = ((target?.Wielder ?? target) as Player)?.NumDeaths;
+
                 var delayChain = new ActionChain();
                 delayChain.AddDelaySeconds(spell.SpellDelay);
                 delayChain.AddAction(this, () =>
                 {
                     // Check if we should still cast this spell
-                    if (target == null || target.IsDestroyed || target.Teleporting || IsDestroyed || Teleporting || CurrentLandblock == null || target.CurrentLandblock == null || CurrentLandblock.CurrentLandblockGroup != target.CurrentLandblock.CurrentLandblockGroup)
+                    // a worn or wielded item is wherever its wearer is
+                    var holder = target?.Wielder ?? target;
+                    var died = this is Creature { IsDead: true } || holder is Creature { IsDead: true } || (this as Player)?.NumDeaths != casterDeaths || (holder as Player)?.NumDeaths != targetDeaths;
+
+                    if (died || target == null || target.IsDestroyed || holder.Teleporting || IsDestroyed || Teleporting || CurrentLandblock == null || holder.CurrentLandblock == null || CurrentLandblock.CurrentLandblockGroup != holder.CurrentLandblock.CurrentLandblockGroup)
                     {
                         if (this is Player player)
                             player.Session.Network.EnqueueSend(new GameMessageSystemChat($"Your {spell.NameWithMetaspellAdjectives} failed to cast!", ChatMessageType.Magic));

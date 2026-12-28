@@ -149,6 +149,10 @@ namespace ACE.Server.WorldObjects.Managers
             // check for existing spell in this category
             var entries = GetEnchantments(spell.Category);
 
+            // CustomDM keeps a single Ablative Armor barrier: a cast at least as large as what is left of it replaces it
+            if (entries.Count > 0 && spell.Category == SpellCategory.AblativeArmor && ConfigManager.Config.Server.WorldRuleset == Ruleset.CustomDM)
+                return ReplaceBarrier(entries, spell, caster, weapon, equip, isWeaponSpell);
+
             // if none, add new record
             if (entries.Count == 0)
             {
@@ -220,6 +224,34 @@ namespace ACE.Server.WorldObjects.Managers
 
             // output message is from StackType,
             // which is the largest of the combined StackTypes
+
+            return result;
+        }
+
+        private AddEnchantmentResult ReplaceBarrier(List<PropertiesEnchantmentRegistry> entries, Spell spell, WorldObject caster, WorldObject weapon, bool equip, bool isWeaponSpell)
+        {
+            var current = entries.MaxBy(e => e.StatModValue);
+            var currentSpell = new Spell(current.SpellId, false);
+
+            if (spell.StatModVal < current.StatModValue)
+                return new AddEnchantmentResult(StackType.Surpassed) { SurpassedSpell = currentSpell };
+
+            Dispel(entries);
+
+            var result = Add(spell, caster, weapon, equip, isWeaponSpell);
+
+            if (spell.Id == current.SpellId)
+            {
+                result.Enchantment.Duration = Math.Max(result.Enchantment.Duration, current.Duration + current.StartTime);
+
+                result.StackType = StackType.Refresh;
+                result.RefreshSpell = currentSpell;
+            }
+            else
+            {
+                result.StackType = StackType.Surpass;
+                result.SurpassSpell = currentSpell;
+            }
 
             return result;
         }
