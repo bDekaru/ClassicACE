@@ -313,9 +313,15 @@ namespace ACE.Server.Tests
             BiotaLockField.SetValue(bow, new ReaderWriterLockSlim());
             Assert.IsTrue(bow.IsRanged);
             archer.AccuracyLevel = 0.5f;
-            Assert.AreEqual(0.88f, archer.GetAccuracyMod(bow), 0.0001f);
+            Assert.AreEqual(1.045f, archer.GetAccuracyMod(bow), 0.0001f);
             archer.AccuracyLevel = 1.0f;
-            Assert.AreEqual(1.28f, archer.GetAccuracyMod(bow), 0.0001f);
+            Assert.AreEqual(1.14f, archer.GetAccuracyMod(bow), 0.0001f);
+
+            var plainArcher = CreateStubPlayer(400, 200, CombatMode.Missile, TacticAndTechniqueType.None);
+            plainArcher.AccuracyLevel = 0.5f;
+            Assert.AreEqual(1.1f, plainArcher.GetAccuracyMod(bow), 0.0001f);
+            plainArcher.AccuracyLevel = 1.0f;
+            Assert.AreEqual(1.2f, plainArcher.GetAccuracyMod(bow), 0.0001f);
         }
 
         [TestMethod]
