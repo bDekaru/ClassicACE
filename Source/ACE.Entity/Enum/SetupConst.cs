@@ -34,7 +34,7 @@ namespace ACE.Entity.Enum
         UmbraenFemaleCrownGen       = 0x02001970,
         UmbraenFemaleNoCrown        = 0x02001A5E,
 
-        UmbraenFemaleVoid           = 0x2001A6EE,
+        UmbraenFemaleVoid           = 0x02001A6E,
 
         PenumbraenMaleCrown         = 0x0200196E,
         PenumbraenMaleCrownGen      = 0x02001971,
