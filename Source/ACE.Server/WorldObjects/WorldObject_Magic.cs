@@ -777,6 +777,8 @@ namespace ACE.Server.WorldObjects
             {
                 if (creature == null)
                     tryBoost = (int)Math.Round(tryBoost * CustomDMTrapDamageMod);
+                else if (player == null && IsLifeHarm(spell))
+                    tryBoost /= 2; // Monsters do reduced harm damage, as with projectiles.
 
                 var damageRating = creature?.GetDamageRating() ?? 0;
                 var damageRatingMod = Creature.AdditiveCombine(Creature.GetPositiveRatingMod(damageRating));
