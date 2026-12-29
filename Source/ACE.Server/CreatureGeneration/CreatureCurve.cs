@@ -11,7 +11,7 @@ namespace ACE.Server.CreatureGeneration
 {
     /// <summary>
     /// What a plain creature of each level is: the stats at which it is a standard fight for the reference player of that level.
-    /// Written by the balance sim (curve.json, camelCase), one row per level 1-130 (above 100 against hypothetical players, as the level cap is 100).
+    /// Written by the balance sim (curve.json, camelCase), one row per level 1-130 (above 100, the level cap, the growth of the levels below it goes on at a slower pace).
     /// </summary>
     public class CreatureCurve
     {
@@ -24,7 +24,7 @@ namespace ACE.Server.CreatureGeneration
         public List<CurveLevel> Levels { get; set; } = new();
 
         /// <summary>
-        /// The row of a level, null outside 1-100: above it the curve has not been measured.
+        /// The row of a level, null outside the curve.
         /// </summary>
         public CurveLevel At(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1] : null;
 

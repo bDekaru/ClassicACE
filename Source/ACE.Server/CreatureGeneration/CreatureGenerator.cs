@@ -36,6 +36,11 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         private const int UnappraisableResistance = 9999;
 
+        /// <summary>
+        /// The seconds that the balance sim's hunts take to kill a plain creature, and to reach the next one
+        /// </summary>
+        private const double FightTime = 9, PauseTime = 17;
+
         private static readonly PropertyFloat[] PlainShape =
         {
             PropertyFloat.ResistSlash, PropertyFloat.ResistPierce, PropertyFloat.ResistBludgeon,
@@ -114,6 +119,8 @@ namespace ACE.Server.CreatureGeneration
 
             monster.IsProcedural = true;
             points ??= new FamilyPoints();
+            monster.UseXpOverride = true;
+            monster.XpOverride = KillXp(row, points);
             row = WithPoints(row, points);
 
             // An archer is one that wields a launcher: the weenie may roll a melee weapon instead
@@ -256,6 +263,21 @@ namespace ACE.Server.CreatureGeneration
             scaled.MagicDefense = Math.Max(1, scaled.MagicDefense + OddsShift(points.Defense, 0.07));
 
             return scaled;
+        }
+
+        /// <summary>
+        /// A standard kill of the level, paid for the time that the family's points add to the fight. The pause between fights stays the same,
+        /// so a fight twice as long pays less than double. The points that raise the danger are left out: they are paid for with a shorter fight.
+        /// Casting and shooting earn no bonus here, unlike in <see cref="Creature.GetCreatureDeathXP"/>
+        /// </summary>
+        internal static int KillXp(CurveLevel row, FamilyPoints points)
+        {
+            // Players hit the plain creature 80% of the time, and a defense point moves the odds of that
+            var swings = 0.8 + 0.2 * PointFactor(points.Defense);
+            var armor = SkillFormula.CalcArmorMod((float)row.Armor) / SkillFormula.CalcArmorMod((float)(row.Armor * PointFactor(points.Armor)));
+            var fight = FightTime * PointFactor(points.Health) * swings * armor;
+
+            return (int)Math.Round(ACE.Server.Entity.Proficiency.GetStandardKillXP(row.Level) * (fight + PauseTime) / (FightTime + PauseTime));
         }
 
         private static double PointFactor(int points) => Math.Pow(FamilyPoints.Step, points);

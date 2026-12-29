@@ -252,6 +252,7 @@ namespace ACE.Server.Tests
                 var (below, row) = (curve.At(level - 1), curve.At(level));
 
                 Assert.IsTrue(row.Health >= below.Health && row.Attack >= below.Attack && row.Damage >= below.Damage, $"level {level} is easier than level {level - 1}");
+                Assert.IsTrue(level <= 100 || (row.Health > below.Health && row.Attack > below.Attack && row.MeleeDefense > below.MeleeDefense && row.Damage > below.Damage), $"level {level} does not grow above the level cap");
             }
         }
 
@@ -348,6 +349,19 @@ namespace ACE.Server.Tests
             Assert.AreEqual(row.Level, scaled.Level);
             Assert.AreNotSame(row, scaled);
             Assert.AreEqual(row.Health, SoundCurve().At(10).Health, "the curve row stays");
+        }
+
+        [TestMethod]
+        public void KillXp_IsAStandardKillPaidForTheTimeThePointsAdd()
+        {
+            var row = SoundCurve().At(50);
+            var standard = ACE.Server.Entity.Proficiency.GetStandardKillXP(50);
+
+            Assert.AreEqual(standard, CreatureGenerator.KillXp(row, new FamilyPoints()));
+            Assert.AreEqual(standard * (9 * 1.1 + 17) / 26, CreatureGenerator.KillXp(row, new FamilyPoints { Health = 1, Attack = -1 }), 1);
+            Assert.AreEqual(standard * (9 * 1.02 + 17) / 26, CreatureGenerator.KillXp(row, new FamilyPoints { Defense = 1 }), 1, "hit 78.4% of the time instead of 80%");
+            Assert.AreEqual(standard, CreatureGenerator.KillXp(row, new FamilyPoints { Damage = 1, Speed = -1 }), "as long a fight");
+            Assert.IsTrue(CreatureGenerator.KillXp(row, new FamilyPoints { Armor = 3 }) > standard);
         }
 
         [TestMethod]
