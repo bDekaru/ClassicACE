@@ -75,10 +75,9 @@ namespace ACE.Server.CreatureGeneration
         public double Armor { get; set; }
 
         /// <summary>
-        /// The reference players' median defenses: what a creature's attack is aimed at, by attack type
+        /// In place of <see cref="Attack"/> for a creature that shoots: players evade a missile with another skill than a swing
         /// </summary>
-        public double RefDefenseMelee { get; set; }
-        public double RefDefenseMissile { get; set; }
+        public double ArcherAttack { get; set; }
 
         /// <summary>
         /// Damage per hit after the attribute modifier
@@ -123,7 +122,7 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         public CurveLevel Clone() => (CurveLevel)MemberwiseClone();
 
-        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && RefDefenseMelee > 0 && RefDefenseMissile > 0 && Damage > 0 && Cycle > 0 && Stamina > 0 && Deception > 0
+        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && ArcherAttack > 0 && Damage > 0 && Cycle > 0 && Stamina > 0 && Deception > 0
             && Attributes != null && Attributes.Strength > 0 && Attributes.Endurance > 0 && Attributes.Coordination > 0 && Attributes.Focus > 0 && Attributes.Self > 0 && Attributes.Quickness > 0
             && TypeFactors != null && TypeFactors.Values.All(f => f > 0 && double.IsFinite(f));
     }

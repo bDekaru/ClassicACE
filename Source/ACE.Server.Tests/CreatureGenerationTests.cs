@@ -219,7 +219,7 @@ namespace ACE.Server.Tests
             PowerupTime = 1,
             Levels = Enumerable.Range(1, CreatureCurve.MaxLevel).Select(l => new CurveLevel
             {
-                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, RefDefenseMelee = 90 + l, RefDefenseMissile = 70 + l, Damage = 17 + l, Cycle = 2, Stamina = 120, Deception = 45 + l,
+                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, ArcherAttack = 10 + l, Damage = 17 + l, Cycle = 2, Stamina = 120, Deception = 45 + l,
                 Attributes = new CurveAttributes { Strength = 20, Endurance = 20, Coordination = 20, Focus = 20, Self = 20, Quickness = 20 }
             }).ToList()
         };
@@ -337,6 +337,7 @@ namespace ACE.Server.Tests
 
             // The roll's odds are exp(slope x skill gap): a point moves them by x1.1 (attack) or /1.1 (defense, for the player's roll)
             Assert.AreEqual(1.1, Math.Exp(0.015 * (scaled.Attack - row.Attack)), 1e-9);
+            Assert.AreEqual(1.1, Math.Exp(0.015 * (scaled.ArcherAttack - row.ArcherAttack)), 1e-9);
             Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(0.03 * (scaled.MeleeDefense - row.MeleeDefense)), 1e-9);
             Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(0.07 * (scaled.MagicDefense - row.MagicDefense)), 1e-9);
 

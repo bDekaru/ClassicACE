@@ -116,9 +116,9 @@ namespace ACE.Server.CreatureGeneration
             points ??= new FamilyPoints();
             row = WithPoints(row, points);
 
-            // An archer (one that wields a launcher: the weenie may roll a melee weapon instead) shoots at the same odds as a melee creature hits, against the reference players' missile defense
+            // An archer is one that wields a launcher: the weenie may roll a melee weapon instead
             var archer = archetype == "archer" && monster.GetEquippedMissileWeapon() != null;
-            var attackTarget = archer ? row.Attack + row.RefDefenseMissile - row.RefDefenseMelee : row.Attack;
+            var attackTarget = archer ? row.ArcherAttack : row.Attack;
 
             // The wind-up between attacks; the swing's own animation stays, so a point shortens the whole cycle by a little under x1.1
             monster.PowerupTime = curve.PowerupTime / PointFactor(points.Speed);
@@ -250,6 +250,7 @@ namespace ACE.Server.CreatureGeneration
             scaled.Armor *= PointFactor(points.Armor);
             scaled.Damage *= PointFactor(points.Damage);
             scaled.Attack = Math.Max(1, scaled.Attack + OddsShift(points.Attack, 0.015));
+            scaled.ArcherAttack = Math.Max(1, scaled.ArcherAttack + OddsShift(points.Attack, 0.015));
             scaled.MeleeDefense = Math.Max(1, scaled.MeleeDefense + OddsShift(points.Defense, 0.03));
             scaled.MissileDefense = Math.Max(1, scaled.MissileDefense + OddsShift(points.Defense, 0.03));
             scaled.MagicDefense = Math.Max(1, scaled.MagicDefense + OddsShift(points.Defense, 0.07));
