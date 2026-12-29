@@ -28,12 +28,14 @@ Tier Chances: 1, 0, 0, 0, 0, 0
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 140
+        ElementalDamageMod = 1.05
 
     - Chance: 5%:
         Damage += 6
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 140
+        ElementalDamageMod = 1.05
 
 Unarmed Mutation #2:
 
@@ -44,48 +46,56 @@ Tier Chances: 0, 1, 0, 0, 0, 0
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 140
+        ElementalDamageMod = 1.05
 
     - Chance: 18%:
         Damage += 6
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 140
+        ElementalDamageMod = 1.05
 
     - Chance: 10%:
         Damage += 7
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 7%:
         Damage += 8
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 4.7%:
         Damage += 9
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 2.3%:
         Damage += 12
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 1.3%:
         Damage += 11
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 0.7%:
         Damage += 12
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
 Unarmed Mutation #3:
 
@@ -96,54 +106,63 @@ Tier Chances: 0, 0, 1, 0, 0, 0
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 2.6%:
         Damage += 8
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 4.4%:
         Damage += 9
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 7.5%:
         Damage += 10
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 12%:
         Damage += 11
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 21%:
         Damage += 12
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 195
+        ElementalDamageMod = 1.15
 
     - Chance: 31%:
         Damage += 13
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 275
+        ElementalDamageMod = 1.3
 
     - Chance: 13%:
         Damage += 14
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 275
+        ElementalDamageMod = 1.3
 
     - Chance: 6.8%:
         Damage += 15
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 275
+        ElementalDamageMod = 1.3
 
 Unarmed Mutation #4:
 
@@ -154,36 +173,42 @@ Tier Chances: 0, 0, 0, 1, 0, 0
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 275
+        ElementalDamageMod = 1.3
 
     - Chance: 13.1%:
         Damage += 14
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 275
+        ElementalDamageMod = 1.3
 
     - Chance: 6.6%:
         Damage += 15
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 275
+        ElementalDamageMod = 1.3
 
     - Chance: 30.1%:
         Damage += 16
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
+        ElementalDamageMod = 1.5
 
     - Chance: 13.2%:
         Damage += 17
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
+        ElementalDamageMod = 1.5
 
     - Chance: 6%:
         Damage += 18
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
+        ElementalDamageMod = 1.5
 
 Unarmed Mutation #5:
 
@@ -194,36 +219,42 @@ Tier Chances: 0, 0, 0, 0, 1, 0
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
+        ElementalDamageMod = 1.5
 
     - Chance: 13.1%:
         Damage += 17
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
+        ElementalDamageMod = 1.5
 
     - Chance: 5.7%:
         Damage += 18
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
+        ElementalDamageMod = 1.5
 
     - Chance: 31.1%:
         Damage += 19
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 390
+        ElementalDamageMod = 1.75
 
     - Chance: 13.1%:
         Damage += 20
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 390
+        ElementalDamageMod = 1.75
 
     - Chance: 5.9%:
         Damage += 21
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 390
+        ElementalDamageMod = 1.75
 
 Unarmed Mutation #6:
 
@@ -234,54 +265,63 @@ Tier Chances: 0, 0, 0, 0, 0, 1
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 390
+        ElementalDamageMod = 1.75
 
     - Chance: 9%:
         Damage += 20
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 390
+        ElementalDamageMod = 1.75
 
     - Chance: 3.8%:
         Damage += 21
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 390
+        ElementalDamageMod = 1.75
 
     - Chance: 20.1%:
         Damage += 22
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 420
+        ElementalDamageMod = 2.0
 
     - Chance: 8.8%:
         Damage += 23
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 420
+        ElementalDamageMod = 2.0
 
     - Chance: 3.8%:
         Damage += 24
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 420
+        ElementalDamageMod = 2.0
 
     - Chance: 20%:
         Damage += 25
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 430
+        ElementalDamageMod = 2.0
 
     - Chance: 8.7%:
         Damage += 26
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 430
+        ElementalDamageMod = 2.0
 
     - Chance: 4.8%:
         Damage += 27
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 430
+        ElementalDamageMod = 2.0
 
 Unarmed Mutation #7:
 

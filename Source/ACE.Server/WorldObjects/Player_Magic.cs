@@ -1157,7 +1157,7 @@ namespace ACE.Server.WorldObjects
                         if (targetPlayer == null)
                             OnAttackMonster(targetCreature);
 
-                        if (TryResistSpell(target, spell, itemCaster))
+                        if (TryResistSpell(target, spell, itemCaster, launcher: isWeaponSpell ? null : caster))
                         {
                             if (spell.IsHarmful && targetCreature != null && targetCreature != this)
                                 targetCreature.OnAttackReceived(this, CombatType.Magic, false, true);

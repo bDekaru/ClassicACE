@@ -761,6 +761,17 @@ namespace ACE.Server.Network.Structure
                     }
                 }
 
+                // unarmed loot multiplies the spells its wielder casts; the client shows the damage multiplier only on casters
+                if (wo is MeleeWeapon && PropertiesFloat.TryGetValue(PropertyFloat.ElementalDamageMod, out var meleeSpellDamageMod))
+                {
+                    PropertiesFloat.Remove(PropertyFloat.ElementalDamageMod);
+
+                    if (hasExtraPropertiesText)
+                        extraPropertiesText += "\n";
+                    extraPropertiesText += wo.GetCasterMultipliersAppraiseText(meleeSpellDamageMod);
+                    hasExtraPropertiesText = true;
+                }
+
                 if (wo.WieldRequirements == WieldRequirement.AnyMagicSkill)
                 {
                     PropertiesInt.Remove(PropertyInt.WieldRequirements);

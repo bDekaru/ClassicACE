@@ -122,10 +122,26 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
+        /// The skill a weapon lends to the spells it casts (CustomDM), melee skills lowered to match the magic schools
+        /// </summary>
+        private static uint GetWeaponSpellSkill(Creature wielder, WorldObject weapon)
+        {
+            var skill = weapon.ConvertToMoASkill(weapon.WeaponSkill);
+            if (skill == Skill.None)
+                return 0;
+
+            var weaponSkill = wielder.GetCreatureSkill(skill).Current;
+            if (skill == Skill.Axe || skill == Skill.Spear || skill == Skill.Dagger || skill == Skill.Sword || skill == Skill.UnarmedCombat)
+                weaponSkill = (uint)(weaponSkill * 0.85f);
+
+            return weaponSkill;
+        }
+
+        /// <summary>
         /// If this spell has a chance to be resisted, rolls for a chance
         /// Returns TRUE if spell is resistable and was resisted for this attempt
         /// </summary>
-        public bool TryResistSpell(WorldObject target, Spell spell, WorldObject itemCaster = null, bool projectileHit = false)
+        public bool TryResistSpell(WorldObject target, Spell spell, WorldObject itemCaster = null, bool projectileHit = false, WorldObject launcher = null)
         {
             // fix hermetic void?
             if (!spell.IsResistable && spell.Category != SpellCategory.ManaConversionModLowering || spell.IsSelfTargeted)
@@ -157,6 +173,12 @@ namespace ACE.Server.WorldObjects
 
                 if (equippedWand != null)
                     magicSkill = (uint)Math.Round(magicSkill * WorldObject.GetWeaponOffenseModifier(casterCreature, equippedWand));
+                else if (launcher is MeleeWeapon && casterCreature is Player && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                {
+                    // a conduit cast from a melee weapon lands like the weapon's own bolt
+                    magicSkill = Math.Max(magicSkill, GetWeaponSpellSkill(casterCreature, launcher));
+                    magicSkill = (uint)Math.Round(magicSkill * WorldObject.GetWeaponOffenseModifier(casterCreature, launcher));
+                }
             }
             else if (caster.ItemSpellcraft != null || Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
@@ -165,10 +187,7 @@ namespace ACE.Server.WorldObjects
 
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && caster.Wielder is Creature wielder)
                 {
-                    var skill = ConvertToMoASkill(caster.WeaponSkill);
-                    var weaponSkill = skill == Skill.None ? 0 : wielder.GetCreatureSkill(skill).Current;
-                    if (skill == Skill.Axe || skill == Skill.Spear || skill == Skill.Dagger || skill == Skill.Sword || skill == Skill.UnarmedCombat)
-                        weaponSkill = (uint)(weaponSkill * 0.85f); // Convert skill value to match lower value from magic school formulas.
+                    var weaponSkill = GetWeaponSpellSkill(wielder, caster);
 
                     var schoolSkill = wielder.GetCreatureSkill(spell.School).Current;
 
@@ -178,6 +197,10 @@ namespace ACE.Server.WorldObjects
 
                     magicSkill = Math.Max(weaponSkill, schoolSkill);
                     magicSkill = Math.Max(magicSkill, ArcaneLoreModifiedSpellcraft);
+
+                    // the bolts an unarmed weapon casts itself take its offense modifier, as its strikes do
+                    if (projectileHit && wielder is Player && caster.ConvertToMoASkill(caster.WeaponSkill) == Skill.UnarmedCombat)
+                        magicSkill = (uint)Math.Round(magicSkill * WorldObject.GetWeaponOffenseModifier(wielder, caster));
 
                     if (wielder is Player wielderPlayer)
                     {
@@ -715,7 +738,7 @@ namespace ACE.Server.WorldObjects
                 tryBoost = ThreadSafeRandom.Next(minBoostValue, maxBoostValue);
 
             // CustomDM: a player's Life harm crits like a war projectile: chance and damage mod from the wand, half of the spell's maximum added,
-            // then takes the wand's damage multiplier
+            // then takes the wand's (or else the melee weapon's) damage multiplier
             var critical = false;
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && player != null && targetCreature != this && tryBoost < 0
                 && IsLifeHarm(spell))
@@ -729,7 +752,7 @@ namespace ACE.Server.WorldObjects
                     tryBoost -= (int)Math.Round(Math.Max(Math.Abs(spell.Boost), Math.Abs(spell.MaxBoost)) * 0.5f * GetWeaponCritDamageMod(critWeapon, player, critSkill, targetCreature, critPvP));
                 }
 
-                tryBoost = (int)Math.Round(tryBoost * GetCasterElementalDamageModifier(critWeapon, player, targetCreature, spell.VitalDamageType, IsCasterMultipliedSpell(spell)));
+                tryBoost = (int)Math.Round(tryBoost * GetCasterElementalDamageModifier(critWeapon ?? player.GetEquippedMeleeWeapon(), player, targetCreature, spell.VitalDamageType, IsCasterMultipliedSpell(spell)));
             }
 
             if (spell.IsExtendedSpell)

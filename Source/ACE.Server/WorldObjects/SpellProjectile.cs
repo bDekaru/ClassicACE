@@ -499,7 +499,7 @@ namespace ACE.Server.WorldObjects
 
             var resistSource = IsWeaponSpell ? weapon : source;
 
-            resisted = source.TryResistSpell(target, Spell, resistSource, true);
+            resisted = source.TryResistSpell(target, Spell, resistSource, true, IsWeaponSpell ? null : weapon);
             if (resisted && !overpower)
                 return null;
 
