@@ -41,9 +41,17 @@ namespace ACE.Server.CreatureGeneration
         public static CreatureCurve Curve { get; private set; }
 
         /// <summary>
-        /// The difficulty level of each landblock (the high 16 bits of a cell id); a landblock that is not in it keeps its creatures as authored.
+        /// The difficulty level of each landblock (the high 16 bits of a cell id) and the median authored level of its spawns;
+        /// a landblock that is not in it keeps its creatures as authored.
         /// </summary>
-        public static IReadOnlyDictionary<uint, int> LandblockLevels { get; private set; } = new Dictionary<uint, int>();
+        public static IReadOnlyDictionary<uint, LandblockLevel> LandblockLevels { get; private set; } = new Dictionary<uint, LandblockLevel>();
+
+        public readonly record struct LandblockLevel(int Level, int AuthoredMedian);
+
+        /// <summary>
+        /// How far a creature's authored level over its landblock's median moves it from the landblock's level
+        /// </summary>
+        private const double MinRelativeLevel = 0.8, MaxRelativeLevel = 1.25;
 
         /// <summary>
         /// A spawn's level varies around its landblock's: this share of it, at least 1 and at most <see cref="MaxSpread"/> levels either way
@@ -80,11 +88,12 @@ namespace ACE.Server.CreatureGeneration
             try
             {
                 var map = JsonSerializer.Deserialize<LandblockLevelFile>(File.ReadAllText(Path.Combine(DataFolder, "landblock-levels.json")), ConfigManager.SerializerOptions);
-                LandblockLevels = map.Levels.Where(l => uint.TryParse(l.Key, NumberStyles.HexNumber, null, out _)).ToDictionary(l => uint.Parse(l.Key, NumberStyles.HexNumber), l => l.Value);
+                LandblockLevels = map.Levels.Where(l => uint.TryParse(l.Key, NumberStyles.HexNumber, null, out _) && l.Value is [> 0, > 0])
+                    .ToDictionary(l => uint.Parse(l.Key, NumberStyles.HexNumber), l => new LandblockLevel(l.Value[0], l.Value[1]));
             }
             catch (Exception ex)
             {
-                LandblockLevels = new Dictionary<uint, int>();
+                LandblockLevels = new Dictionary<uint, LandblockLevel>();
                 log.LogError(ex, "Creature generation: loading the landblock levels failed");
             }
 
@@ -116,15 +125,16 @@ namespace ACE.Server.CreatureGeneration
             if (curve == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
                 return null;
 
-            if (!Families.TryGetRung(wcid, out var family, out var placed) || location == null || !LandblockLevels.TryGetValue(location.Landblock, out var mapLevel))
+            if (!Families.TryGetRung(wcid, out var family, out var placed) || location == null || !LandblockLevels.TryGetValue(location.Landblock, out var map))
                 return null;
 
             var (min, max) = (family.Levels[0], family.Levels[1]);
-            if ((mapLevel < min || mapLevel > max) && ReportedOutOfRange.TryAdd((location.Landblock, family.Family), 0))
-                log.LogWarning("Creature generation: landblock {Landblock:X4} is level {Level}, outside the {Min}-{Max} of family {Family}", location.Landblock, mapLevel, min, max, family.Family);
+            if ((map.Level < min || map.Level > max) && ReportedOutOfRange.TryAdd((location.Landblock, family.Family), 0))
+                log.LogWarning("Creature generation: landblock {Landblock:X4} is level {Level}, outside the {Min}-{Max} of family {Family}", location.Landblock, map.Level, min, max, family.Family);
 
-            var spread = Math.Clamp((int)Math.Round(mapLevel * SpreadShare), 1, MaxSpread);
-            var level = Math.Clamp(mapLevel + ThreadSafeRandom.Next(-spread, spread), min, max);
+            var own = RelativeLevel(map, DatabaseManager.World.GetCachedWeenie(wcid)?.GetProperty(PropertyInt.Level));
+            var spread = Math.Clamp((int)Math.Round(own * SpreadShare), 1, MaxSpread);
+            var level = Math.Clamp(own + ThreadSafeRandom.Next(-spread, spread), min, max);
 
             // A variant keeps its own weenie (emotes, loot, look) at the level; the main weenie of a rung can give way to another rung
             var rung = family.ChooseRung(placed, level);
@@ -152,10 +162,16 @@ namespace ACE.Server.CreatureGeneration
             }
         }
 
+        /// <summary>
+        /// The landblock's level for a creature of an authored level: officers stay above the rest, within limits
+        /// </summary>
+        internal static int RelativeLevel(LandblockLevel map, int? authored) => authored == null ? map.Level
+            : (int)Math.Round(map.Level * Math.Clamp((double)authored.Value / map.AuthoredMedian, MinRelativeLevel, MaxRelativeLevel));
+
         private class LandblockLevelFile
         {
             [JsonPropertyName("levels")]
-            public Dictionary<string, int> Levels { get; set; } = new();
+            public Dictionary<string, int[]> Levels { get; set; } = new();
         }
     }
 }

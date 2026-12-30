@@ -389,6 +389,18 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
+        public void RelativeLevel_FollowsTheAuthoredLevelOverTheMedianWithinLimits()
+        {
+            var map = new CreatureGenerationManager.LandblockLevel(40, 100);
+
+            Assert.AreEqual(40, CreatureGenerationManager.RelativeLevel(map, 100));
+            Assert.AreEqual(44, CreatureGenerationManager.RelativeLevel(map, 110));
+            Assert.AreEqual(50, CreatureGenerationManager.RelativeLevel(map, 200), "at most 1.25x");
+            Assert.AreEqual(32, CreatureGenerationManager.RelativeLevel(map, 10), "at least 0.8x");
+            Assert.AreEqual(40, CreatureGenerationManager.RelativeLevel(map, null));
+        }
+
+        [TestMethod]
         public void Build_ReturnsNullAboveTheCurve()
         {
             Assert.IsNull(CreatureGenerator.Build(new Weenie(), SoundCurve(), CreatureCurve.MaxLevel + 1));
