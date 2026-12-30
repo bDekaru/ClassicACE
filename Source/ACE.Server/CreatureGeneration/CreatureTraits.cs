@@ -17,7 +17,7 @@ namespace ACE.Server.CreatureGeneration
     /// </summary>
     public class CreatureTraits
     {
-        public const double MinToughness = 0.7, MaxToughness = 1.5;
+        public const double MinToughness = 0.7, MaxToughness = 1.5, MinSpeed = 0.7, MaxSpeed = 1.3;
 
         private static readonly JsonSerializerOptions Options = new(ConfigManager.SerializerOptions) { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
 
@@ -41,6 +41,8 @@ namespace ACE.Server.CreatureGeneration
 
         private const double PlainHit = 0.8;
 
+        internal static string Limits => $"needs a toughness of {MinToughness}-{MaxToughness}, a defense of {string.Join("/", DefenseStyles.Keys)}, a tempo of {string.Join("/", Tempos.Keys)} and a speed of {MinSpeed}-{MaxSpeed}";
+
         /// <summary>
         /// The length of the fight over the plain creature's
         /// </summary>
@@ -57,6 +59,11 @@ namespace ACE.Server.CreatureGeneration
         public string Tempo { get; set; } = "normal";
 
         /// <summary>
+        /// The run speed over the weenie's own at its level
+        /// </summary>
+        public double Speed { get; set; } = 1;
+
+        /// <summary>
         /// Why the type has these traits, for whoever edits the file
         /// </summary>
         public string Note { get; set; }
@@ -68,14 +75,14 @@ namespace ACE.Server.CreatureGeneration
         {
             var types = JsonSerializer.Deserialize<Dictionary<CreatureType, CreatureTraits>>(File.ReadAllText(path), Options) ?? throw new InvalidDataException("empty file");
 
-            var errors = types.Where(t => t.Value?.IsSound != true).Select(t => $"{t.Key} needs a toughness of {MinToughness}-{MaxToughness}, a defense of {string.Join("/", DefenseStyles.Keys)} and a tempo of {string.Join("/", Tempos.Keys)}").ToList();
+            var errors = types.Where(t => t.Value?.IsSound != true).Select(t => $"{t.Key} {Limits}").ToList();
             if (errors.Count > 0)
                 throw new InvalidDataException(string.Join("; ", errors));
 
             return types;
         }
 
-        public bool IsSound => Toughness is >= MinToughness and <= MaxToughness && DefenseStyles.ContainsKey(Defense ?? "") && Tempos.ContainsKey(Tempo ?? "");
+        public bool IsSound => Toughness is >= MinToughness and <= MaxToughness && DefenseStyles.ContainsKey(Defense ?? "") && Tempos.ContainsKey(Tempo ?? "") && Speed is >= MinSpeed and <= MaxSpeed;
 
         /// <summary>
         /// The curve's creature with these traits. A longer fight is a softer one by as much. The tempo changes the wind-up only: the damage of a strike follows it.

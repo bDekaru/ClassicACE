@@ -371,6 +371,91 @@ namespace ACE.Server.Tests
             }
         }
 
+        private static string ShippedFactions => Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data", "creature-factions.json");
+
+        [TestMethod]
+        public void ShippedFactions_SayWhoHelpsWhom()
+        {
+            var set = CreatureFactionSet.Load(ShippedFactions, region => new[] { region == "Aphus Lassel" ? 0x5B4Au : 0xE0u });
+            CreatureFaction Named(CreatureType type, string name, uint? landblock = null) => set.Find(type, 0, name, landblock);
+
+            var clans = Named(CreatureType.Banderling, "Banderling Scout");
+            var altered = Named(CreatureType.Banderling, "Banderling Striker");
+            var captive = Named(CreatureType.Drudge, "Drudge Slave");
+            var renegade = Named(CreatureType.Tumerok, "Tumerok War Monger");
+            var warrior = Named(CreatureType.Tumerok, "Tumerok Warrior");
+            var director = Named(CreatureType.Virindi, "Virindi Director");
+
+            Assert.AreEqual("Banderling/free", clans.ToString());
+            Assert.IsTrue(clans.Helps.Contains(clans));
+            Assert.IsTrue(clans.Helps.Contains(altered), "one type, and only one of them serves a power");
+            Assert.IsTrue(clans.Helps.Contains(captive) && captive.Helps.Contains(clans), "an alliance counts for both, whoever names it");
+            Assert.IsFalse(clans.Helps.Contains(Named(CreatureType.Mosswart, "Mosswart Feeder")), "foes");
+            Assert.IsTrue(warrior.Helps.Contains(director), "one allegiance across types");
+            Assert.IsFalse(renegade.Helps.Contains(warrior), "one type, but two allegiances");
+            Assert.IsTrue(!director.Helps.Contains(renegade) && director.Opposes.Contains(renegade), "a foe of the whole type");
+            Assert.AreSame(renegade, Named(CreatureType.Tumerok, "Tumerok Warrior", 0x6549), "the garrison of a renegade stronghold");
+            Assert.AreEqual("Golem", Named(CreatureType.Golem, "Any Golem").ToString());
+            Assert.IsNull(Named(CreatureType.Drudge, "Drudge Nobody"));
+
+            Assert.AreEqual("Tusker/captive", Named(CreatureType.Tusker, "Tusker Slave").ToString());
+            Assert.AreEqual("Tusker/freed", Named(CreatureType.Tusker, "Tusker Slave", 0x5B4A).ToString());
+            Assert.AreEqual("Tusker/freed", Named(CreatureType.Tusker, "Freed Tusker Slave").ToString());
+        }
+
+        [TestMethod]
+        public void Faction_OverridesItsTypesTraits()
+        {
+            var type = new CreatureTraits { Toughness = 0.8, Defense = "evasive", Tempo = "fast" };
+            var faction = new CreatureFaction { Toughness = 1.4, Speed = 1.15 };
+
+            var solo = faction.Over(type, true);
+            Assert.AreEqual(1.4, solo.Toughness);
+            Assert.AreEqual("evasive", solo.Defense);
+            Assert.AreEqual("fast", solo.Tempo);
+            Assert.AreEqual(1.15, solo.Speed);
+
+            Assert.AreEqual(0.8, faction.Over(type, false).Toughness, "a group creature's size has its health already");
+        }
+
+        [TestMethod]
+        public void Load_Factions_ThrowsOnABadEntry()
+        {
+            string Json(string rats) => "{ \"allegiances\": { \"cult\": \"\" }, \"types\": { \"Rat\": [" + rats + "] } }";
+            var folder = WriteFolder(
+                ("allegiance.json", Json("{ \"allegiance\": \"none\" }")),
+                ("ally.json", Json("{ \"allies\": [\"Mite\"] }")),
+                ("speed.json", Json("{ \"speed\": 3 }")),
+                ("mixed.json", Json("{ }, { \"family\": \"wild\", \"names\": [\"Red Rat\"] }")),
+                ("empty.json", Json("{ \"family\": \"wild\" }")),
+                ("twice.json", Json("{ \"family\": \"wild\", \"names\": [\"Red Rat\"] }, { \"family\": \"tame\", \"names\": [\"Red Rat\"] }")),
+                ("landblock.json", Json("{ \"landblocks\": [\"Caul\"] }")),
+                ("region.json", Json("{ \"region\": \"Nowhere\" }")),
+                ("null.json", Json("null")));
+
+            try
+            {
+                foreach (var file in Directory.GetFiles(folder))
+                    Assert.ThrowsExactly<InvalidDataException>(() => CreatureFactionSet.Load(file, _ => Array.Empty<uint>()), file);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [TestMethod]
+        public void RunSkillFor_ChangesTheRunRateByTheMultiple()
+        {
+            double Rate(double skill) => (11 * skill / (skill + 200) + 4) / 4;
+
+            Assert.AreEqual(130, CreatureGenerator.RunSkillFor(130, 1), 1e-9);
+            foreach (var speed in new[] { 0.85, 1.15 })
+                Assert.AreEqual(Rate(200) * speed, Rate(CreatureGenerator.RunSkillFor(200, speed)), 1e-9);
+
+            Assert.AreEqual(0, CreatureGenerator.RunSkillFor(5, 0.7), 1e-9, "no slower than without the skill");
+        }
+
         [TestMethod]
         public void Traits_KeepTheHealthLostPerKillAndMoveTheHitChances()
         {

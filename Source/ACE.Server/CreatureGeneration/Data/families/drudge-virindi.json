@@ -6,35 +6,17 @@
  ],
  "stages": {
   "captive": {
-   "allies": [
-    "Tumerok",
-    "Banderling"
-   ],
-   "foes": []
   },
   "touched": {
-   "allies": [
-    "Virindi"
-   ],
-   "foes": []
   },
   "altered": {
-   "allies": [
-    "Virindi"
-   ],
-   "foes": []
   },
   "evolved": {
-   "allies": [
-    "Virindi"
-   ],
-   "foes": []
   },
   "seraph": {
-   "allies": [],
-   "foes": [
-    "Banderling"
-   ],
+   "group": "standard"
+  },
+  "withered": {
    "group": "standard"
   }
  },
@@ -211,11 +193,11 @@
   {
    "wcid": 30680,
    "name": "Withered Drudge Seraph",
-   "stage": "seraph",
+   "stage": "withered",
    "archetype": "melee",
    "levels": [
     76,
-    101
+    109
    ],
    "ranged_fallback": {
     "type": "thrown",
@@ -258,8 +240,8 @@
    "stage": "seraph",
    "archetype": "melee",
    "levels": [
-    102,
-    109
+    76,
+    118
    ],
    "ranged_fallback": {
     "type": "thrown",
@@ -269,11 +251,11 @@
   {
    "wcid": 30682,
    "name": "Withered Drudge Seraph Mystic",
-   "stage": "seraph",
+   "stage": "withered",
    "archetype": "melee",
    "levels": [
     110,
-    118
+    130
    ]
   },
   {

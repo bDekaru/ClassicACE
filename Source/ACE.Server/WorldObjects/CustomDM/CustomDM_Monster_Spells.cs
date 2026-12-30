@@ -217,7 +217,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// The living creatures of this one's kind that it sees, in its own landblock group
         /// </summary>
-        private IEnumerable<Creature> GetVisibleAllies() => GetVisibleMonsters().Where(ally => IsFriendlyKind(ally) && !PotentialFoe(ally));
+        private IEnumerable<Creature> GetVisibleAllies() => GetVisibleMonsters().Where(ally => (SameFaction(ally) || IsAllyOf(ally)) && !PotentialFoe(ally));
 
         /// <summary>
         /// The other living monsters this one sees, in its own landblock group
@@ -235,11 +235,6 @@ namespace ACE.Server.WorldObjects
 
                 yield return other;
             }
-        }
-
-        private bool IsFriendlyKind(Creature other)
-        {
-            return SameFaction(other) || CreatureType != null && CreatureType == other.CreatureType || FriendType != null && FriendType == other.CreatureType;
         }
     }
 }

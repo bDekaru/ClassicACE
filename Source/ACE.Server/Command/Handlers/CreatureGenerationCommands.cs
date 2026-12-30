@@ -72,8 +72,9 @@ namespace ACE.Server.Command.Handlers
             }
 
             var caster = archetype == null ? CreatureGenerationManager.IsCaster(weenie) : archetype == "caster";
+            var healthFactor = group == null ? 1 : FamilyStage.GroupSizes[group];
             var creature = weenie.WeenieType is WeenieType.Creature or WeenieType.Cow
-                ? CreatureGenerationManager.Create(weenie.WeenieClassId, level, caster, group == null ? 1 : FamilyStage.GroupSizes[group]) as Creature : null;
+                ? CreatureGenerationManager.Create(weenie.WeenieClassId, level, caster, healthFactor, session.Player.Location) as Creature : null;
             if (creature == null)
             {
                 CommandHandlerHelper.WriteOutputInfo(session, $"{weenie.ClassName} ({weenie.WeenieClassId}) could not be made at level {level}.");
@@ -90,10 +91,10 @@ namespace ACE.Server.Command.Handlers
                 return;
             }
 
-            var traits = CreatureGenerationManager.Traits.GetValueOrDefault(creature.CreatureType ?? CreatureType.Invalid) ?? new CreatureTraits();
+            var traits = CreatureGenerationManager.GetTraits(creature, session.Player.Location, healthFactor);
             CommandHandlerHelper.WriteOutputInfo(session, $"{creature.Name} ({weenie.WeenieClassId}), level {creature.Level}{(caster ? " caster" : "")}: health {creature.Health.MaxValue}, attack {creature.GetEffectiveAttackSkill()}, " +
                 $"defense {creature.GetEffectiveDefenseSkill(CombatType.Melee, false)} melee, {creature.GetEffectiveDefenseSkill(CombatType.Missile, false)} missile, {creature.GetEffectiveMagicDefense()} magic; runs {creature.MoveSpeed:0.0} m/s; {creature.XpOverride} XP. " +
-                $"Traits of {creature.CreatureType}: toughness {traits.Toughness}, {traits.Defense}, {traits.Tempo}.");
+                $"Traits of {creature.Faction?.ToString() ?? creature.CreatureType.ToString()}: toughness {traits.Toughness}, {traits.Defense}, {traits.Tempo}, speed x{traits.Speed}.");
         }
 
         /// <summary>

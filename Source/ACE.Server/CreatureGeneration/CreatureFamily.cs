@@ -94,9 +94,6 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         public static readonly IReadOnlyDictionary<string, int> GroupSizes = new Dictionary<string, int> { ["small"] = 3, ["standard"] = 6, ["large"] = 12 };
 
-        public List<string> Allies { get; set; } = new();
-        public List<string> Foes { get; set; } = new();
-
         /// <summary>
         /// A key of <see cref="GroupSizes"/>, null for a solo stage
         /// </summary>

@@ -167,7 +167,7 @@ namespace ACE.Server.CreatureGeneration
             var windUp = curve.PowerupTime * CreatureTraits.Tempos[traits.Tempo];
             monster.PowerupTime = windUp;
 
-            SetMoveSkill(monster, Skill.Run);
+            SetMoveSkill(monster, Skill.Run, traits.Speed);
             SetMoveSkill(monster, Skill.Jump);
             monster.UpdateMovementSpeed();
 
@@ -401,7 +401,7 @@ namespace ACE.Server.CreatureGeneration
         /// Takes the Run or Jump skill that the curve's attributes give a creature to its weenie's own, brought to the level. The curve
         /// has neither: each kind keeps its way of moving
         /// </summary>
-        private static void SetMoveSkill(Creature monster, Skill name)
+        private static void SetMoveSkill(Creature monster, Skill name, double speed = 1)
         {
             var authored = DatabaseManager.World.GetCachedWeenie(monster.WeenieClassId);
             if (authored?.GetProperty(PropertyInt.Level) is not { } authoredLevel || authored.PropertiesAttribute == null)
@@ -415,13 +415,25 @@ namespace ACE.Server.CreatureGeneration
             if (skill.IsUsable)
                 authoredSkill += (int)AttributeFormula.GetFormula(formula, Authored(formula.Attr1), Authored(formula.Attr2)) - (int)AttributeFormula.GetFormula(monster, formula, false);
 
-            skill.Offset = (int)Math.Round(MoveSkillAt(authoredSkill, authoredLevel, monster.Level ?? 0)) - (int)skill.Base;
+            skill.Offset = (int)Math.Round(RunSkillFor(MoveSkillAt(authoredSkill, authoredLevel, monster.Level ?? 0), speed)) - (int)skill.Base;
         }
 
         /// <summary>
         /// A weenie's Run or Jump skill at another level: across the authored creatures Run grows with the cube root of the level
         /// </summary>
         internal static double MoveSkillAt(int authoredSkill, int authoredLevel, int level) => authoredSkill * Math.Cbrt(level / CreatureCurve.FromAuthored(authoredLevel));
+
+        /// <summary>
+        /// The Run skill that runs a multiple as fast as another one, within what the skill can do: the run rate is (11 x skill / (skill + 200) + 4) / 4
+        /// </summary>
+        internal static double RunSkillFor(double skill, double speed)
+        {
+            if (speed == 1)
+                return skill;
+
+            var bonus = Math.Clamp((11 * skill / (skill + 200) + 4) * speed - 4, 0, 10);
+            return 200 * bonus / (11 - bonus);
+        }
 
         private static PropertiesAttribute Attribute(uint value) => new() { InitLevel = value };
 

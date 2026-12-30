@@ -24,7 +24,7 @@ using ACE.Server.WorldObjects;
 namespace ACE.Server.CreatureGeneration
 {
     /// <summary>
-    /// Procedural creatures (CustomDM): loads the creature families at start.
+    /// Procedural creatures (CustomDM): loads the creature families, types and factions at start.
     /// </summary>
     public static class CreatureGenerationManager
     {
@@ -46,6 +46,11 @@ namespace ACE.Server.CreatureGeneration
         /// How each creature type fights, empty when the file failed to load: every type is plain then
         /// </summary>
         public static IReadOnlyDictionary<CreatureType, CreatureTraits> Traits { get; private set; } = new Dictionary<CreatureType, CreatureTraits>();
+
+        /// <summary>
+        /// Who helps whom, and the traits of the sub-families; empty when the file failed to load: a creature then helps its own type and its FriendType
+        /// </summary>
+        public static CreatureFactionSet Factions { get; private set; } = new();
 
         /// <summary>
         /// The difficulty level of each landblock (the high 16 bits of a cell id) and the median authored level of its spawns;
@@ -100,6 +105,17 @@ namespace ACE.Server.CreatureGeneration
             {
                 Traits = new Dictionary<CreatureType, CreatureTraits>();
                 log.LogError(ex, "Creature generation: loading the creature types failed");
+            }
+
+            try
+            {
+                var regions = DatabaseManager.World.GetAllLandblockDescriptions().ToLookup(l => l.MacroRegion, l => (uint)l.Landblock);
+                Factions = CreatureFactionSet.Load(Path.Combine(DataFolder, "creature-factions.json"), region => regions[region]);
+            }
+            catch (Exception ex)
+            {
+                Factions = new CreatureFactionSet();
+                log.LogError(ex, "Creature generation: loading the creature factions failed");
             }
 
             try
@@ -161,13 +177,13 @@ namespace ACE.Server.CreatureGeneration
             var healthFactor = (placement?.GetProperty(PropertyString.SpawnGroup) ?? authored.GetProperty(PropertyString.SpawnGroup)) is { } group
                 ? FamilyStage.GroupSizes.GetValueOrDefault(group, 1) : family?.Stages[rung.Stage].HealthFactor() ?? 1;
 
-            return Create(template, level, caster, healthFactor, guid);
+            return Create(template, level, caster, healthFactor, location, guid);
         }
 
         /// <summary>
-        /// A creature made from a weenie at a level, with the traits of its type. Null without a curve or the weenie, or when making it fails, which is logged
+        /// A creature made from a weenie at a level, with the traits it has at a location. Null without a curve or the weenie, or when making it fails, which is logged
         /// </summary>
-        public static WorldObject Create(uint wcid, int level, bool caster, int healthFactor, ObjectGuid? guid = null)
+        public static WorldObject Create(uint wcid, int level, bool caster, int healthFactor, Position location, ObjectGuid? guid = null)
         {
             var curve = Curve;
             WorldObject creature = null;
@@ -180,7 +196,7 @@ namespace ACE.Server.CreatureGeneration
 
                 creature = guid == null ? WorldObjectFactory.CreateNewWorldObject(weenie) : WorldObjectFactory.CreateWorldObject(weenie, guid.Value);
                 if (creature is Creature monster)
-                    CreatureGenerator.Finish(monster, curve, Traits.GetValueOrDefault(monster.CreatureType ?? CreatureType.Invalid), healthFactor, caster);
+                    CreatureGenerator.Finish(monster, curve, GetTraits(monster, location, healthFactor), healthFactor, caster);
 
                 return creature;
             }
@@ -191,6 +207,22 @@ namespace ACE.Server.CreatureGeneration
                 return null;
             }
         }
+
+        /// <summary>
+        /// The traits of a creature's type, with those its faction has differently
+        /// </summary>
+        public static CreatureTraits GetTraits(Creature creature, Position location, int healthFactor)
+        {
+            var type = Traits.GetValueOrDefault(creature.CreatureType ?? CreatureType.Invalid) ?? new CreatureTraits();
+
+            return FindFaction(creature, location)?.Over(type, healthFactor == 1) ?? type;
+        }
+
+        /// <summary>
+        /// The faction of a creature whose home is at a location, null when it is in none
+        /// </summary>
+        public static CreatureFaction FindFaction(Creature creature, Position location) => ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM || creature.CreatureType is not { } type
+            ? null : Factions.Find(type, creature.WeenieClassId, creature.Name, location?.Landblock);
 
         /// <summary>
         /// The level that a weenie's creature gets at a location, before the random spread. Null when it keeps its authored stats: outside CustomDM,

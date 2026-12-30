@@ -526,8 +526,7 @@ namespace ACE.Server.WorldObjects
                 if ((nearbyCreature.Tolerance & AlertExclude) != 0)
                     continue;
 
-                if (CreatureType != null && CreatureType == nearbyCreature.CreatureType ||
-                      FriendType != null && FriendType == nearbyCreature.CreatureType)
+                if (IsAllyOf(nearbyCreature))
                 {
                     //var distSq = Location.SquaredDistanceTo(nearbyCreature.Location);
                     var distSq = PhysicsObj.get_distance_sq_to_object(nearbyCreature.PhysicsObj, true);
