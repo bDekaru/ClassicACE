@@ -727,12 +727,13 @@ namespace ACE.Server.WorldObjects
 
             var factor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? 0.015f : 0.03f;
             var blockChance = 1.0f - SkillCheck.GetSkillChance(effectiveAttackSkill, effectiveBlockSkill, factor);
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && wielder is Player)
+                blockChance *= SkillFormula.CustomDMPlayerSkillBlockMax;
             blockChance += shieldBlockMod;
 
             if (isPvP)
             {
                 blockChance *= (float)PropertyManager.GetInterpolatedDouble(wielder.Level ?? 1, "pvp_dmg_mod_low_shield_block_chance", "pvp_dmg_mod_high_shield_block_chance", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");
-                blockChance = Math.Max(blockChance, 0.2f);
             }
 
             return (float)blockChance;

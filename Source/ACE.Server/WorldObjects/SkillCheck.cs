@@ -4,6 +4,9 @@ namespace ACE.Server.WorldObjects
 {
     public static class SkillCheck
     {
+        // CustomDM: a player's attacks and spells against creatures, gentler so hunting above one's level doesn't collapse into misses
+        public const float CustomDMPlayerAttackFactor = 0.02f;
+
         public static double GetSkillChance(int skill, int difficulty, float factor = 0.03f)
         {
             var chance = 1.0 - (1.0 / (1.0 + Math.Exp(factor * (skill - difficulty))));

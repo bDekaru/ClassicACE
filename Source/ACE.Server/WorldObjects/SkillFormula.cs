@@ -30,8 +30,12 @@ namespace ACE.Server.WorldObjects
         public const float DefaultShieldBlockArc = 180.0f;
         public const float CustomDMHeavyShieldBlockArc = 240.0f;
         public const float CustomDMLightShieldFailedBlockMod = 0.10f;
-        public const float CustomDMMediumShieldFailedBlockMod = 0.20f;
-        public const float CustomDMHeavyShieldFailedBlockMod = 0.35f;
+        public const float CustomDMMediumShieldFailedBlockMod = 0.10f;
+        public const float CustomDMHeavyShieldFailedBlockMod = 0.17f;
+        public const float CustomDMPlayerSkillBlockMax = 0.40f; // what skill alone tends to, before the shield's own block bonus
+        public const float CustomDMLauncherShieldShotTimeMod = 1.15f;
+        public const float CustomDMThrownShieldShotTimeMod = 1.30f;
+        public const float CustomDMEmptyOffhandSwingSpeedMod = 1.15f;
         public const float CustomDMLightShieldSpellBlockMod = 0.25f;
         public const float CustomDMMediumShieldSpellBlockMod = 0.50f;
         public const float CustomDMHeavyShieldSpellBlockMod = 0.35f;

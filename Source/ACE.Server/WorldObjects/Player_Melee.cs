@@ -472,7 +472,7 @@ namespace ACE.Server.WorldObjects
                     if (refillWeapon != null && refillWeapon.WeaponSkill == Skill.Dagger && refillWeapon.W_AttackType.IsMultiStrike())
                         refillMod = 0.33f;
                     else
-                        refillMod = 1.0f;
+                        refillMod = 1.0f / GetEmptyOffhandSwingSpeedMod();
                 }
 
                 PowerLevel = AttackQueue.Fetch();
@@ -503,6 +503,17 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
+        /// CustomDM: a one-handed weapon swings faster with nothing in the other hand
+        /// </summary>
+        public float GetEmptyOffhandSwingSpeedMod()
+        {
+            if (TwoHandedCombat || GetEquippedMeleeWeapon() == null || GetEquippedOffHand() != null)
+                return 1.0f;
+
+            return SkillFormula.CustomDMEmptyOffhandSwingSpeedMod;
+        }
+
+        /// <summary>
         /// Performs the player melee swing animation
         /// </summary>
         public float DoSwingMotion(WorldObject target, out List<(float time, AttackHook attackHook)> attackFrames)
@@ -528,6 +539,7 @@ namespace ACE.Server.WorldObjects
                 var weapon = GetEquippedMeleeWeapon();
                 if (weapon != null && swingAnimation.IsMultiStrike() && !TwoHandedCombat)
                     animSpeedMod += 0.3f;
+                animSpeedMod *= GetEmptyOffhandSwingSpeedMod();
             }
 
             var animSpeed = baseSpeed * animSpeedMod;

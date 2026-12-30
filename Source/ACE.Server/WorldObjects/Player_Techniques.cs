@@ -95,7 +95,7 @@ namespace ACE.Server.WorldObjects
             }
 
             var defenseSkill = target.GetCreatureSkill(Skill.MissileDefense).Current;
-            var chance = SkillCheck.GetSkillChance(effectiveAttackSkill, defenseSkill);
+            var chance = SkillCheck.GetSkillChance(effectiveAttackSkill, defenseSkill, SkillCheck.CustomDMPlayerAttackFactor);
             if (ThreadSafeRandom.Next(0.0f, 1.0f) >= chance)
             {
                 Session?.Network.EnqueueSend(new GameMessageSystemChat($"{target.Name} resists your pinning shot!", ChatMessageType.CombatSelf));

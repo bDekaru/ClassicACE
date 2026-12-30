@@ -37,6 +37,7 @@ namespace ACE.Server.Tests
         private static readonly FieldInfo AttributesBackingField = typeof(Creature).GetField("Attributes", BindingFlags.Instance | BindingFlags.Public);
         private static readonly FieldInfo SkillsBackingField = typeof(Creature).GetField("Skills", BindingFlags.Instance | BindingFlags.Public);
         private static readonly FieldInfo EquippedObjectsField = typeof(Creature).GetField("<EquippedObjects>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
+        private static readonly FieldInfo VitalsField = typeof(Creature).GetField("Vitals", BindingFlags.Instance | BindingFlags.Public);
         private static readonly FieldInfo GuidBackingField = typeof(WorldObject).GetField("<Guid>k__BackingField", BindingFlags.Instance | BindingFlags.NonPublic);
 
         [ClassInitialize]
@@ -77,9 +78,9 @@ namespace ACE.Server.Tests
                 ConfigManager.Initialize(prevConfig);
         }
 
-        private static Creature CreateStubCreature(Dictionary<Skill, (uint baseRanks, SkillAdvancementClass sac)> skills = null)
+        private static Creature CreateStubCreature(Dictionary<Skill, (uint baseRanks, SkillAdvancementClass sac)> skills = null, System.Type type = null)
         {
-            var creature = (Creature)RuntimeHelpers.GetUninitializedObject(typeof(Creature));
+            var creature = (Creature)RuntimeHelpers.GetUninitializedObject(type ?? typeof(Creature));
             var biota = new Biota
             {
                 PropertiesInt = new Dictionary<PropertyInt, int>(),
@@ -530,6 +531,75 @@ namespace ACE.Server.Tests
             {
                 ConfigManager.Config.Server.WorldRuleset = prevRuleset;
             }
+        }
+
+        private static Player CreateStubPlayer(params (WorldObject item, EquipMask slot)[] equipped)
+        {
+            var player = (Player)CreateStubCreature(type: typeof(Player));
+            foreach (var (item, slot) in equipped)
+            {
+                item.CurrentWieldedLocation = slot;
+                if (slot == EquipMask.MeleeWeapon)
+                    item.ParentLocation = ParentLocation.RightHand;
+                player.EquippedObjects[item.Guid] = item;
+            }
+            return player;
+        }
+
+        [TestMethod]
+        public void PlayerSkillBlockChanceIsScaledBeforeTheShieldBonus()
+        {
+            var shield = CreateStubItem(1, isShield: true);
+            shield.Biota.PropertiesEnchantmentRegistry = new Collection<PropertiesEnchantmentRegistry>();
+            shield.EnchantmentManager = new EnchantmentManagerWithCaching(shield);
+            shield.SetProperty(PropertyFloat.BlockMod, 0.1);
+
+            float BlockChance(Creature wielder)
+            {
+                wielder.Biota.PropertiesAttribute2nd = new Dictionary<PropertyAttribute2nd, PropertiesAttribute2nd>
+                {
+                    [PropertyAttribute2nd.MaxStamina] = new PropertiesAttribute2nd { CurrentLevel = 100 },
+                };
+                VitalsField.SetValue(wielder, new Dictionary<PropertyAttribute2nd, CreatureVital>
+                {
+                    [PropertyAttribute2nd.MaxStamina] = new CreatureVital(wielder, PropertyAttribute2nd.MaxStamina),
+                });
+                return Creature.GetBlockChance(shield, wielder, 100, 100, false);
+            }
+
+            Assert.AreEqual(0.5f * SkillFormula.CustomDMPlayerSkillBlockMax + 0.1f, BlockChance(CreateStubPlayer()), 0.001f);
+            Assert.AreEqual(0.6f, BlockChance(CreateStubCreature()), 0.001f);
+
+            try
+            {
+                ConfigManager.Config.Server.WorldRuleset = Ruleset.Infiltration;
+                Assert.AreEqual(0.6f, BlockChance(CreateStubPlayer()), 0.001f);
+            }
+            finally
+            {
+                ConfigManager.Config.Server.WorldRuleset = Ruleset.CustomDM;
+            }
+        }
+
+        [TestMethod]
+        public void ShieldSlowsShotsAndAnEmptyOffhandSpeedsSwings()
+        {
+            var sword = CreateStubItem(1);
+            var shield = CreateStubItem(2, isShield: true);
+            var thrown = CreateStubItem(3);
+            thrown.SetProperty(PropertyInt.DefaultCombatStyle, (int)CombatStyle.ThrownWeapon);
+            var bow = CreateStubItem(4);
+
+            var oneHanded = CreateStubPlayer((sword, EquipMask.MeleeWeapon));
+            Assert.AreEqual(SkillFormula.CustomDMEmptyOffhandSwingSpeedMod, oneHanded.GetEmptyOffhandSwingSpeedMod());
+            Assert.AreEqual(1.0f, oneHanded.GetShieldShotTimeMod(bow));
+
+            var withShield = CreateStubPlayer((sword, EquipMask.MeleeWeapon), (shield, EquipMask.Shield));
+            Assert.AreEqual(1.0f, withShield.GetEmptyOffhandSwingSpeedMod());
+            Assert.AreEqual(SkillFormula.CustomDMThrownShieldShotTimeMod, withShield.GetShieldShotTimeMod(thrown));
+            Assert.AreEqual(SkillFormula.CustomDMLauncherShieldShotTimeMod, withShield.GetShieldShotTimeMod(bow));
+
+            Assert.AreEqual(1.0f, CreateStubPlayer().GetEmptyOffhandSwingSpeedMod());
         }
     }
 }

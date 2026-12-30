@@ -108,10 +108,10 @@ namespace ACE.Server.WorldObjects
         /// based upon the caster's magic skill vs target's magic defense skill
         /// </summary>
         /// <returns>TRUE if spell is resisted</returns>
-        public static bool MagicDefenseCheck(uint casterMagicSkill, uint targetMagicDefenseSkill, out float resistChance, float maxResistChance = 0.90f, float resistChanceMod = 1.0f)
+        public static bool MagicDefenseCheck(uint casterMagicSkill, uint targetMagicDefenseSkill, out float resistChance, float maxResistChance = 0.90f, float resistChanceMod = 1.0f, float factor = 0.03f)
         {
             // uses regular 0.03 factor, and not magic casting 0.07 factor
-            var chance = (1.0 - SkillCheck.GetSkillChance((int)casterMagicSkill, (int)targetMagicDefenseSkill)) * resistChanceMod;
+            var chance = (1.0 - SkillCheck.GetSkillChance((int)casterMagicSkill, (int)targetMagicDefenseSkill, factor)) * resistChanceMod;
             var rng = ThreadSafeRandom.Next(0.0f, 1.0f);
 
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
@@ -237,8 +237,10 @@ namespace ACE.Server.WorldObjects
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && spell.IsSpellweaverWeave)
                 resistChanceMod *= Player.SpellweaverWeaveResistMod;
 
+            var factor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && player != null && targetPlayer == null ? SkillCheck.CustomDMPlayerAttackFactor : 0.03f;
+
             //Console.WriteLine($"{target.Name}.ResistSpell({Name}, {spell.Name}): magicSkill: {magicSkill}, difficulty: {difficulty}");
-            bool resisted = MagicDefenseCheck(magicSkill, difficulty, out float resistChance, targetPlayer != null ? 0.90f : 0.95f, resistChanceMod);
+            bool resisted = MagicDefenseCheck(magicSkill, difficulty, out float resistChance, targetPlayer != null ? 0.90f : 0.95f, resistChanceMod, factor);
 
             if (targetCreature.Invincible)
                 resisted = true;

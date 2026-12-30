@@ -792,7 +792,7 @@ namespace ACE.Server.Entity
                     EffectiveDefenseSkill = (uint)Math.Round(EffectiveDefenseSkill * (1.0f - Math.Min(1.0f, defender.attacksReceivedPerSecond / 20.0f)));
             }
 
-            var evadeChance = 1.0f - SkillCheck.GetSkillChance(EffectiveAttackSkill, EffectiveDefenseSkill, isCustomDM && playerDefender != null ? 0.015f : 0.03f);
+            var evadeChance = 1.0f - SkillCheck.GetSkillChance(EffectiveAttackSkill, EffectiveDefenseSkill, isCustomDM && playerDefender != null ? 0.015f : isCustomDM && playerAttacker != null ? SkillCheck.CustomDMPlayerAttackFactor : 0.03f);
 
             if (isCustomDM && playerDefender != null)
                 evadeChance = Math.Min(evadeChance, playerDefender.CachedArmorEvasionCap);

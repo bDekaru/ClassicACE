@@ -89,11 +89,11 @@ namespace ACE.Server.Tests
             Assert.AreEqual(0.35f, SkillFormula.GetShieldSpellBlockMod(ArmorCategory.Heavy), 0.0001f);
 
             Assert.AreEqual(0.10f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Light, CombatType.Melee), 0.0001f);
-            Assert.AreEqual(0.20f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Medium, CombatType.Melee), 0.0001f);
-            Assert.AreEqual(0.35f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Heavy, CombatType.Melee), 0.0001f);
+            Assert.AreEqual(0.10f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Medium, CombatType.Melee), 0.0001f);
+            Assert.AreEqual(0.17f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Heavy, CombatType.Melee), 0.0001f);
             Assert.AreEqual(0.025f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Light, CombatType.Magic), 0.0001f);
-            Assert.AreEqual(0.10f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Medium, CombatType.Magic), 0.0001f);
-            Assert.AreEqual(0.1225f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Heavy, CombatType.Magic), 0.0001f);
+            Assert.AreEqual(0.05f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Medium, CombatType.Magic), 0.0001f);
+            Assert.AreEqual(0.0595f, SkillFormula.GetShieldFailedBlockMod(ArmorCategory.Heavy, CombatType.Magic), 0.0001f);
 
             Assert.AreEqual(1, SkillFormula.GetShieldBlockStaminaCost(ArmorCategory.Light));
             Assert.AreEqual(2, SkillFormula.GetShieldBlockStaminaCost(ArmorCategory.Medium));

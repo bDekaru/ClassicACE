@@ -719,6 +719,9 @@ namespace ACE.Server.Network.Structure
                     if (hasExtraPropertiesText)
                         extraPropertiesText += "\n";
                     extraPropertiesText += $"Block Arc: {blockArc:0} degrees.\nSpell Block Effectiveness: {(spellBlockMod * 100):0}%.\nFailed Block Effectiveness: {(failedBlockMod * 100):0}%.\nBlock Stamina Cost: {blockStamina}.";
+                    extraPropertiesText += $"\nTime Between Throws: +{((SkillFormula.CustomDMThrownShieldShotTimeMod - 1.0f) * 100):0}%.";
+                    if (wo.ArmorCategory == ArmorCategory.Light)
+                        extraPropertiesText += $"\nTime Between Shots: +{((SkillFormula.CustomDMLauncherShieldShotTimeMod - 1.0f) * 100):0}%.";
                     hasExtraPropertiesText = true;
 
                     if (SkillFormula.ShieldNegatesBlockedCrits(wo.ArmorCategory))

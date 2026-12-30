@@ -142,6 +142,17 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
+        /// CustomDM: a shield lengthens the time between shots
+        /// </summary>
+        public float GetShieldShotTimeMod(WorldObject weapon)
+        {
+            if (GetEquippedShield() == null)
+                return 1.0f;
+
+            return weapon.IsThrownWeapon ? SkillFormula.CustomDMThrownShieldShotTimeMod : SkillFormula.CustomDMLauncherShieldShotTimeMod;
+        }
+
+        /// <summary>
         /// Launches a missile attack from player to target
         /// </summary>
         public void LaunchMissile(WorldObject target, int attackSequence, MotionStance stance, bool subsequent = false)
@@ -284,6 +295,9 @@ namespace ACE.Server.WorldObjects
             }); 
 
             actionChain.AddDelaySeconds(linkTime);
+
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                actionChain.AddDelaySeconds((launchTime + reloadTime + linkTime + AccuracyLevel) * (GetShieldShotTimeMod(weapon) - 1.0f));
 
             if (ammo.MaterialType != null && !ammo.UnlimitedUse && ammo.IsThrownWeapon && ammo.StackSize <= 2)
             {
