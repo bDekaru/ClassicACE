@@ -1,0 +1,209 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+using ACE.Entity.Enum;
+using ACE.Entity.Enum.Properties;
+using ACE.Server.Entity;
+using ACE.Server.Factories.Tables;
+using ACE.Server.WorldObjects;
+
+namespace ACE.Server.CreatureGeneration
+{
+    /// <summary>
+    /// The spell book of a generated creature (CustomDM): the roles and elements of its authored book, with the spells moved to the level
+    /// of the curve and the chances set so that it casts a fixed share of its attacks
+    /// </summary>
+    public static class CreatureSpellBook
+    {
+        internal enum Role { Heal, SelfBuff, OtherBuff, Debuff, Drain, War }
+
+        /// <summary>
+        /// The spells a book keeps of each role. The ones with the highest authored chance stay
+        /// </summary>
+        private static readonly Dictionary<Role, int> MostSpells = new()
+        {
+            [Role.Heal] = 2, [Role.SelfBuff] = 2, [Role.OtherBuff] = 2, [Role.Debuff] = 2, [Role.Drain] = 1, [Role.War] = 4,
+        };
+
+        /// <summary>
+        /// The share of its attacks that each role is cast in. The roles that a book lacks leave theirs to the others
+        /// </summary>
+        private static readonly Dictionary<Role, double> CasterShares = new() { [Role.Debuff] = 0.10, [Role.Drain] = 0.05, [Role.War] = 0.55 };
+
+        private static readonly Dictionary<Role, double> FighterShares = new() { [Role.Debuff] = 0.03, [Role.Drain] = 0.03, [Role.War] = 0.04 };
+
+        /// <summary>
+        /// The chance of each heal and buff. The AI casts them only when they are needed (a heal then has its own minimum chance), so they are
+        /// rolled before the others and take little from them
+        /// </summary>
+        private const double SupportChance = 0.05;
+
+        /// <summary>
+        /// The creature level from which war spells are of level 1, 2 and so on, near the damage that the curve wants of a cast. The damage rating
+        /// makes up the rest
+        /// </summary>
+        private static readonly int[] WarLevels = { 1, 13, 22, 30, 40, 55, 75 };
+
+        /// <summary>
+        /// Vulnerabilities raise what the player takes from every other attack: only support casters are to have them
+        /// </summary>
+        private static readonly HashSet<SpellCategory> LeftOut = new()
+        {
+            SpellCategory.AcidVulnerability, SpellCategory.BludgeonVulnerability, SpellCategory.ColdVulnerability, SpellCategory.ElectricVulnerability,
+            SpellCategory.FireVulnerability, SpellCategory.PierceVulnerability, SpellCategory.SlashVulnerability, SpellCategory.ArmorLowering,
+        };
+
+        /// <summary>
+        /// The share of a caster's casts that do damage: these make up for the debuffs, so that it is as dangerous as one with war spells only
+        /// </summary>
+        internal static double DamagingShare(IEnumerable<Spell> book)
+        {
+            var kept = book.ToLookup(RoleOf);
+            var present = CasterShares.Where(s => kept.Contains(s.Key)).ToList();
+
+            return present.Where(s => s.Key == Role.War || s.Key == Role.Drain && kept[s.Key].Any(TakesHealth)).Sum(s => s.Value) / present.Sum(s => s.Value);
+        }
+
+        private static bool TakesHealth(Spell spell) => spell.MetaSpellType == SpellType.Transfer ? spell.Source == PropertyAttribute2nd.Health : spell.VitalDamageType == DamageType.Health;
+
+        /// <summary>
+        /// The mana that a creature spends for each of its attacks, on average. It needs heals in about half of a fight
+        /// </summary>
+        internal static double ManaPerAttack(IDictionary<int, float> book)
+        {
+            var (mana, left) = (0.0, 1.0);
+
+            foreach (var (id, value) in book)
+            {
+                var spell = new Spell(id);
+                var share = left * (RoleOf(spell) == Role.Heal ? Creature.HealNeededChance / 2 : value - 2.0);
+                mana += share * spell.BaseMana;
+                left -= share;
+            }
+
+            return mana;
+        }
+
+        /// <summary>
+        /// The book at the curve's level. Spells without levels (a quest creature's own) are left out, as nothing tells how strong they are
+        /// </summary>
+        public static Dictionary<int, float> Build(IDictionary<int, float> authored, CurveLevel row, bool caster)
+        {
+            var warLevel = WarLevels.Count(from => row.Level >= from);
+            var spells = new Dictionary<int, (Role Role, double Chance)>();
+
+            foreach (var (id, chance) in authored)
+            {
+                if (RoleOf(new Spell(id)) is not { } role)
+                    continue;
+
+                // authored books have their debuffs, buffs and heals a level below their war spells
+                var leveled = AtLevel((SpellId)id, role is Role.War or Role.Drain ? warLevel : Math.Max(1, warLevel - 1));
+                if (leveled == null)
+                    continue;
+
+                // two levels of a spell become one, with the chance of both
+                var before = spells.GetValueOrDefault(leveled.Value).Chance;
+                spells[leveled.Value] = (role, before + (chance > 2.0f ? chance - 2.0f : chance / 100.0f));
+            }
+
+            return Chances(spells, caster);
+        }
+
+        /// <summary>
+        /// The chances to write in the book. The AI rolls the spells in order until one succeeds, so a spell's chance counts what the earlier ones leave
+        /// </summary>
+        internal static Dictionary<int, float> Chances(Dictionary<int, (Role Role, double Chance)> spells, bool caster)
+        {
+            var roles = spells.GroupBy(s => s.Value.Role).OrderBy(g => g.Key)
+                .ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.Value.Chance).ThenBy(s => s.Key).Take(MostSpells[g.Key]).Select(s => s.Key).ToList());
+            var shares = caster ? CasterShares : FighterShares;
+            var present = shares.Where(s => roles.ContainsKey(s.Key)).Sum(s => s.Value);
+
+            var book = new Dictionary<int, float>();
+            var left = 1.0;
+
+            foreach (var (role, ids) in roles)
+            {
+                foreach (var id in ids)
+                {
+                    var chance = SupportChance;
+                    if (shares.TryGetValue(role, out var share))
+                    {
+                        var spellShare = share / present * shares.Values.Sum() / ids.Count;
+                        chance = spellShare / left;
+                        left -= spellShare;
+                    }
+
+                    book[id] = (float)(2.0 + chance);
+                }
+            }
+
+            return book;
+        }
+
+        /// <summary>
+        /// The role of a spell, null for one that a generated creature can't have. A life projectile is one: its damage is a share of the
+        /// caster's health, which the curve sets for the length of the fight
+        /// </summary>
+        private static Role? RoleOf(Spell spell)
+        {
+            if (spell.NotFound || spell.IsFellowshipSpell || LeftOut.Contains(spell.Category))
+                return null;
+
+            if (spell.IsBeneficial)
+            {
+                if (spell.MetaSpellType == SpellType.Boost && spell.VitalDamageType == DamageType.Health)
+                    return Role.Heal;
+
+                return spell.MetaSpellType != SpellType.Enchantment ? null : spell.IsSelfTargeted ? Role.SelfBuff : Role.OtherBuff;
+            }
+
+            if (spell.IsSelfTargeted)
+                return null;
+
+            return spell.MetaSpellType switch
+            {
+                SpellType.Projectile => Role.War,
+                SpellType.Boost or SpellType.Transfer => Role.Drain,
+                SpellType.Enchantment or SpellType.EnchantmentProjectile => Role.Debuff,
+                _ => null,
+            };
+        }
+
+        private static readonly Dictionary<DamageType, List<SpellId>> Bolts = new()
+        {
+            [DamageType.Slash] = SpellLevelProgression.WhirlingBlade, [DamageType.Pierce] = SpellLevelProgression.ForceBolt, [DamageType.Bludgeon] = SpellLevelProgression.ShockWave,
+            [DamageType.Fire] = SpellLevelProgression.FlameBolt, [DamageType.Cold] = SpellLevelProgression.FrostBolt, [DamageType.Acid] = SpellLevelProgression.AcidStream,
+            [DamageType.Electric] = SpellLevelProgression.LightningBolt,
+        };
+
+        /// <summary>
+        /// The spell of the same kind at a level, or at the nearest one below that exists, or else the bolt of its element
+        /// </summary>
+        private static int? AtLevel(SpellId spell, int level)
+        {
+            var levels = SpellLevelProgression.GetSpellLevels(spell);
+            if (levels == null)
+                return null;
+
+            var found = levels.Take(level).LastOrDefault(l => l != SpellId.Undef);
+            if (found != SpellId.Undef)
+                return (int)found;
+
+            // volleys and blasts start at level 3
+            return Bolts.TryGetValue(new Spell(spell).DamageType, out var bolts) ? (int)bolts[level - 1] : null;
+        }
+
+        /// <summary>
+        /// What a war spell of a creature does on average before the target's resistance: half of a player's (SpellProjectile.CalculateDamage)
+        /// </summary>
+        private static double MeanDamage(Spell spell) => (spell.MinDamage + spell.MaxDamage) / 4.0;
+
+        /// <summary>
+        /// The mean damage of the book's war spells, 0 without any
+        /// </summary>
+        internal static double MeanWarDamage(IEnumerable<Spell> book) => book.Where(s => RoleOf(s) == Role.War).Select(MeanDamage).DefaultIfEmpty(0).Average();
+    }
+}

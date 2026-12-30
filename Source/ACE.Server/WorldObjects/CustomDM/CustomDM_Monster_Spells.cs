@@ -4,6 +4,7 @@ using System.Linq;
 
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
+using ACE.Server.Physics.Animation;
 
 namespace ACE.Server.WorldObjects
 {
@@ -20,7 +21,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// The chance for a heal spell of the book to roll while a heal is needed, where the book gives it less.
         /// </summary>
-        private const float HealNeededChance = 0.25f;
+        internal const float HealNeededChance = 0.25f;
 
         /// <summary>
         /// The ally a heal or buff spell about to be cast is for; null for a spell on the creature itself or on its attack target.
@@ -70,6 +71,36 @@ namespace ACE.Server.WorldObjects
                     ClassifySupportSpells();
 
                 return SelfBuffSpellCache;
+            }
+        }
+
+        /// <summary>
+        /// The seconds that the animations of a cast take in this creature's combat stance, as MagicAttack plays them
+        /// </summary>
+        internal float GetCastTime(Spell spell)
+        {
+            var resting = CurrentMotionState;
+            CurrentMotionState = new Motion(GetCombatStance());
+
+            try
+            {
+                var preCast = 0.0f;
+                if (AiUseHumanMagicAnimations)
+                {
+                    spell.Formula.GetMonsterFormula();
+                    preCast = MotionTable.GetAnimationLength(MotionTableId, CurrentMotionState.Stance, spell.Formula.CastGesture, PreCastSpeed);
+                    if (preCast > 0)
+                        preCast += spell.Formula.WindupGestures.Sum(gesture => MotionTable.GetAnimationLength(MotionTableId, CurrentMotionState.Stance, gesture, PreCastSpeed));
+                }
+
+                if (preCast == 0)
+                    preCast = MotionTable.GetAnimationLength(MotionTableId, CurrentMotionState.Stance, MotionCommand.CastSpell, PreCastSpeed);
+
+                return preCast + GetPostCastTime(spell);
+            }
+            finally
+            {
+                CurrentMotionState = resting;
             }
         }
 

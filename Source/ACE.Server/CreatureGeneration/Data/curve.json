@@ -30,6 +30,8 @@
    "refDefenseMagic": 9.0,
    "refHealth": 25.0,
    "refDamagePerHit": 5.7,
+   "casterAttack": 5,
+   "spellDamage": 2.23,
    "attributes": {
     "strength": 10,
     "endurance": 10,
@@ -71,6 +73,8 @@
    "refDefenseMagic": 9.0,
    "refHealth": 25.0,
    "refDamagePerHit": 5.7,
+   "casterAttack": 5,
+   "spellDamage": 2.26,
    "attributes": {
     "strength": 10,
     "endurance": 10,
@@ -112,6 +116,8 @@
    "refDefenseMagic": 9.5,
    "refHealth": 26.0,
    "refDamagePerHit": 8.1,
+   "casterAttack": 5,
+   "spellDamage": 2.3,
    "attributes": {
     "strength": 10,
     "endurance": 10,
@@ -153,6 +159,8 @@
    "refDefenseMagic": 9.5,
    "refHealth": 27.9,
    "refDamagePerHit": 10.2,
+   "casterAttack": 5,
+   "spellDamage": 2.48,
    "attributes": {
     "strength": 10,
     "endurance": 10,
@@ -194,6 +202,8 @@
    "refDefenseMagic": 9.5,
    "refHealth": 30.0,
    "refDamagePerHit": 12.7,
+   "casterAttack": 5,
+   "spellDamage": 2.68,
    "attributes": {
     "strength": 10,
     "endurance": 10,
@@ -235,6 +245,8 @@
    "refDefenseMagic": 10.5,
    "refHealth": 32.0,
    "refDamagePerHit": 14.3,
+   "casterAttack": 5,
+   "spellDamage": 2.89,
    "attributes": {
     "strength": 11,
     "endurance": 11,
@@ -276,6 +288,8 @@
    "refDefenseMagic": 11.6,
    "refHealth": 34.2,
    "refDamagePerHit": 16.0,
+   "casterAttack": 5,
+   "spellDamage": 3.11,
    "attributes": {
     "strength": 16,
     "endurance": 15,
@@ -317,6 +331,8 @@
    "refDefenseMagic": 12.8,
    "refHealth": 36.5,
    "refDamagePerHit": 18.0,
+   "casterAttack": 6,
+   "spellDamage": 3.36,
    "attributes": {
     "strength": 22,
     "endurance": 20,
@@ -358,6 +374,8 @@
    "refDefenseMagic": 17.4,
    "refHealth": 39.6,
    "refDamagePerHit": 19.7,
+   "casterAttack": 8,
+   "spellDamage": 3.64,
    "attributes": {
     "strength": 28,
     "endurance": 27,
@@ -399,6 +417,8 @@
    "refDefenseMagic": 23.5,
    "refHealth": 43.0,
    "refDamagePerHit": 21.5,
+   "casterAttack": 10,
+   "spellDamage": 3.95,
    "attributes": {
     "strength": 36,
     "endurance": 36,
@@ -440,6 +460,8 @@
    "refDefenseMagic": 27.0,
    "refHealth": 47.0,
    "refDamagePerHit": 22.9,
+   "casterAttack": 13,
+   "spellDamage": 4.51,
    "attributes": {
     "strength": 42,
     "endurance": 41,
@@ -481,6 +503,8 @@
    "refDefenseMagic": 31.1,
    "refHealth": 51.3,
    "refDamagePerHit": 24.3,
+   "casterAttack": 16,
+   "spellDamage": 5.16,
    "attributes": {
     "strength": 49,
     "endurance": 45,
@@ -522,6 +546,8 @@
    "refDefenseMagic": 35.7,
    "refHealth": 56.1,
    "refDamagePerHit": 25.7,
+   "casterAttack": 19,
+   "spellDamage": 5.9,
    "attributes": {
     "strength": 57,
     "endurance": 51,
@@ -563,6 +589,8 @@
    "refDefenseMagic": 41.1,
    "refHealth": 61.3,
    "refDamagePerHit": 27.3,
+   "casterAttack": 24,
+   "spellDamage": 6.74,
    "attributes": {
     "strength": 65,
     "endurance": 56,
@@ -604,6 +632,8 @@
    "refDefenseMagic": 47.2,
    "refHealth": 67.0,
    "refDamagePerHit": 29.0,
+   "casterAttack": 29,
+   "spellDamage": 7.7,
    "attributes": {
     "strength": 76,
     "endurance": 63,
@@ -645,6 +675,8 @@
    "refDefenseMagic": 51.9,
    "refHealth": 71.5,
    "refDamagePerHit": 31.2,
+   "casterAttack": 30,
+   "spellDamage": 8.81,
    "attributes": {
     "strength": 82,
     "endurance": 71,
@@ -686,6 +718,8 @@
    "refDefenseMagic": 57.1,
    "refHealth": 76.4,
    "refDamagePerHit": 33.6,
+   "casterAttack": 32,
+   "spellDamage": 10.09,
    "attributes": {
     "strength": 89,
     "endurance": 79,
@@ -727,6 +761,8 @@
    "refDefenseMagic": 62.8,
    "refHealth": 81.6,
    "refDamagePerHit": 36.2,
+   "casterAttack": 34.6,
+   "spellDamage": 11.54,
    "attributes": {
     "strength": 97,
     "endurance": 88,
@@ -768,6 +804,8 @@
    "refDefenseMagic": 69.1,
    "refHealth": 87.1,
    "refDamagePerHit": 39.0,
+   "casterAttack": 40.8,
+   "spellDamage": 13.21,
    "attributes": {
     "strength": 105,
     "endurance": 98,
@@ -809,6 +847,8 @@
    "refDefenseMagic": 76.0,
    "refHealth": 93.0,
    "refDamagePerHit": 42.0,
+   "casterAttack": 47.8,
+   "spellDamage": 15.12,
    "attributes": {
     "strength": 113,
     "endurance": 109,
@@ -850,6 +890,8 @@
    "refDefenseMagic": 79.9,
    "refHealth": 97.1,
    "refDamagePerHit": 44.4,
+   "casterAttack": 51.6,
+   "spellDamage": 16.6,
    "attributes": {
     "strength": 119,
     "endurance": 121,
@@ -891,6 +933,8 @@
    "refDefenseMagic": 84.0,
    "refHealth": 101.4,
    "refDamagePerHit": 47.0,
+   "casterAttack": 55.7,
+   "spellDamage": 18.22,
    "attributes": {
     "strength": 124,
     "endurance": 133,
@@ -932,6 +976,8 @@
    "refDefenseMagic": 88.3,
    "refHealth": 105.9,
    "refDamagePerHit": 49.8,
+   "casterAttack": 60.0,
+   "spellDamage": 20.0,
    "attributes": {
     "strength": 130,
     "endurance": 145,
@@ -973,6 +1019,8 @@
    "refDefenseMagic": 92.8,
    "refHealth": 110.6,
    "refDamagePerHit": 52.7,
+   "casterAttack": 64.5,
+   "spellDamage": 21.95,
    "attributes": {
     "strength": 136,
     "endurance": 157,
@@ -1014,6 +1062,8 @@
    "refDefenseMagic": 97.5,
    "refHealth": 115.5,
    "refDamagePerHit": 55.8,
+   "casterAttack": 69.3,
+   "spellDamage": 24.1,
    "attributes": {
     "strength": 142,
     "endurance": 170,
@@ -1055,6 +1105,8 @@
    "refDefenseMagic": 100.2,
    "refHealth": 119.3,
    "refDamagePerHit": 56.4,
+   "casterAttack": 72.0,
+   "spellDamage": 25.5,
    "attributes": {
     "strength": 143,
     "endurance": 171,
@@ -1096,6 +1148,8 @@
    "refDefenseMagic": 103.1,
    "refHealth": 123.2,
    "refDamagePerHit": 57.1,
+   "casterAttack": 74.8,
+   "spellDamage": 26.99,
    "attributes": {
     "strength": 145,
     "endurance": 172,
@@ -1137,6 +1191,8 @@
    "refDefenseMagic": 106.0,
    "refHealth": 127.3,
    "refDamagePerHit": 57.8,
+   "casterAttack": 77.7,
+   "spellDamage": 28.57,
    "attributes": {
     "strength": 147,
     "endurance": 173,
@@ -1178,6 +1234,8 @@
    "refDefenseMagic": 108.9,
    "refHealth": 131.4,
    "refDamagePerHit": 58.5,
+   "casterAttack": 80.7,
+   "spellDamage": 30.23,
    "attributes": {
     "strength": 148,
     "endurance": 174,
@@ -1219,6 +1277,8 @@
    "refDefenseMagic": 112.0,
    "refHealth": 135.7,
    "refDamagePerHit": 59.2,
+   "casterAttack": 83.8,
+   "spellDamage": 32.0,
    "attributes": {
     "strength": 150,
     "endurance": 175,
@@ -1260,6 +1320,8 @@
    "refDefenseMagic": 114.3,
    "refHealth": 138.5,
    "refDamagePerHit": 59.8,
+   "casterAttack": 86.1,
+   "spellDamage": 32.82,
    "attributes": {
     "strength": 154,
     "endurance": 178,
@@ -1301,6 +1363,8 @@
    "refDefenseMagic": 116.7,
    "refHealth": 141.2,
    "refDamagePerHit": 60.5,
+   "casterAttack": 88.5,
+   "spellDamage": 33.66,
    "attributes": {
     "strength": 157,
     "endurance": 180,
@@ -1342,6 +1406,8 @@
    "refDefenseMagic": 119.2,
    "refHealth": 144.1,
    "refDamagePerHit": 61.1,
+   "casterAttack": 90.9,
+   "spellDamage": 34.52,
    "attributes": {
     "strength": 160,
     "endurance": 182,
@@ -1383,6 +1449,8 @@
    "refDefenseMagic": 121.7,
    "refHealth": 146.9,
    "refDamagePerHit": 61.8,
+   "casterAttack": 93.4,
+   "spellDamage": 35.41,
    "attributes": {
     "strength": 164,
     "endurance": 185,
@@ -1424,6 +1492,8 @@
    "refDefenseMagic": 124.2,
    "refHealth": 149.9,
    "refDamagePerHit": 62.5,
+   "casterAttack": 96.0,
+   "spellDamage": 36.32,
    "attributes": {
     "strength": 168,
     "endurance": 188,
@@ -1465,6 +1535,8 @@
    "refDefenseMagic": 126.8,
    "refHealth": 152.9,
    "refDamagePerHit": 63.2,
+   "casterAttack": 98.6,
+   "spellDamage": 37.25,
    "attributes": {
     "strength": 171,
     "endurance": 190,
@@ -1506,6 +1578,8 @@
    "refDefenseMagic": 129.5,
    "refHealth": 155.9,
    "refDamagePerHit": 63.9,
+   "casterAttack": 101.2,
+   "spellDamage": 38.21,
    "attributes": {
     "strength": 174,
     "endurance": 192,
@@ -1547,6 +1621,8 @@
    "refDefenseMagic": 132.2,
    "refHealth": 159.1,
    "refDamagePerHit": 64.6,
+   "casterAttack": 103.9,
+   "spellDamage": 39.19,
    "attributes": {
     "strength": 178,
     "endurance": 195,
@@ -1588,6 +1664,8 @@
    "refDefenseMagic": 134.9,
    "refHealth": 162.3,
    "refDamagePerHit": 65.3,
+   "casterAttack": 106.7,
+   "spellDamage": 40.2,
    "attributes": {
     "strength": 182,
     "endurance": 198,
@@ -1629,6 +1707,8 @@
    "refDefenseMagic": 137.7,
    "refHealth": 165.5,
    "refDamagePerHit": 66.0,
+   "casterAttack": 109.5,
+   "spellDamage": 41.23,
    "attributes": {
     "strength": 185,
     "endurance": 200,
@@ -1670,6 +1750,8 @@
    "refDefenseMagic": 139.6,
    "refHealth": 167.6,
    "refDamagePerHit": 66.7,
+   "casterAttack": 111.4,
+   "spellDamage": 41.81,
    "attributes": {
     "strength": 194,
     "endurance": 205,
@@ -1711,6 +1793,8 @@
    "refDefenseMagic": 141.5,
    "refHealth": 169.7,
    "refDamagePerHit": 67.5,
+   "casterAttack": 113.3,
+   "spellDamage": 42.4,
    "attributes": {
     "strength": 202,
     "endurance": 210,
@@ -1752,6 +1836,8 @@
    "refDefenseMagic": 143.5,
    "refHealth": 171.8,
    "refDamagePerHit": 68.2,
+   "casterAttack": 115.2,
+   "spellDamage": 43.0,
    "attributes": {
     "strength": 210,
     "endurance": 215,
@@ -1793,6 +1879,8 @@
    "refDefenseMagic": 145.4,
    "refHealth": 174.0,
    "refDamagePerHit": 69.0,
+   "casterAttack": 117.2,
+   "spellDamage": 43.61,
    "attributes": {
     "strength": 219,
     "endurance": 220,
@@ -1834,6 +1922,8 @@
    "refDefenseMagic": 147.4,
    "refHealth": 176.2,
    "refDamagePerHit": 69.8,
+   "casterAttack": 119.2,
+   "spellDamage": 44.22,
    "attributes": {
     "strength": 228,
     "endurance": 225,
@@ -1875,6 +1965,8 @@
    "refDefenseMagic": 149.4,
    "refHealth": 178.4,
    "refDamagePerHit": 70.6,
+   "casterAttack": 121.2,
+   "spellDamage": 44.85,
    "attributes": {
     "strength": 236,
     "endurance": 230,
@@ -1916,6 +2008,8 @@
    "refDefenseMagic": 151.5,
    "refHealth": 180.6,
    "refDamagePerHit": 71.4,
+   "casterAttack": 123.2,
+   "spellDamage": 45.48,
    "attributes": {
     "strength": 244,
     "endurance": 235,
@@ -1957,6 +2051,8 @@
    "refDefenseMagic": 153.5,
    "refHealth": 182.9,
    "refDamagePerHit": 72.2,
+   "casterAttack": 125.3,
+   "spellDamage": 46.12,
    "attributes": {
     "strength": 253,
     "endurance": 240,
@@ -1998,6 +2094,8 @@
    "refDefenseMagic": 155.6,
    "refHealth": 185.2,
    "refDamagePerHit": 73.0,
+   "casterAttack": 127.4,
+   "spellDamage": 46.77,
    "attributes": {
     "strength": 262,
     "endurance": 245,
@@ -2039,6 +2137,8 @@
    "refDefenseMagic": 157.7,
    "refHealth": 187.5,
    "refDamagePerHit": 73.8,
+   "casterAttack": 129.5,
+   "spellDamage": 47.43,
    "attributes": {
     "strength": 270,
     "endurance": 250,
@@ -2080,6 +2180,8 @@
    "refDefenseMagic": 159.4,
    "refHealth": 189.3,
    "refDamagePerHit": 75.0,
+   "casterAttack": 131.2,
+   "spellDamage": 48.38,
    "attributes": {
     "strength": 267,
     "endurance": 251,
@@ -2121,6 +2223,8 @@
    "refDefenseMagic": 161.1,
    "refHealth": 191.1,
    "refDamagePerHit": 76.1,
+   "casterAttack": 132.8,
+   "spellDamage": 49.35,
    "attributes": {
     "strength": 264,
     "endurance": 252,
@@ -2162,6 +2266,8 @@
    "refDefenseMagic": 162.7,
    "refHealth": 192.9,
    "refDamagePerHit": 77.3,
+   "casterAttack": 134.5,
+   "spellDamage": 50.34,
    "attributes": {
     "strength": 261,
     "endurance": 253,
@@ -2203,6 +2309,8 @@
    "refDefenseMagic": 164.4,
    "refHealth": 194.7,
    "refDamagePerHit": 78.5,
+   "casterAttack": 136.2,
+   "spellDamage": 51.35,
    "attributes": {
     "strength": 258,
     "endurance": 254,
@@ -2244,6 +2352,8 @@
    "refDefenseMagic": 166.2,
    "refHealth": 196.5,
    "refDamagePerHit": 79.8,
+   "casterAttack": 137.9,
+   "spellDamage": 52.38,
    "attributes": {
     "strength": 255,
     "endurance": 255,
@@ -2285,6 +2395,8 @@
    "refDefenseMagic": 167.9,
    "refHealth": 198.4,
    "refDamagePerHit": 81.0,
+   "casterAttack": 139.6,
+   "spellDamage": 53.43,
    "attributes": {
     "strength": 252,
     "endurance": 256,
@@ -2326,6 +2438,8 @@
    "refDefenseMagic": 169.6,
    "refHealth": 200.3,
    "refDamagePerHit": 82.3,
+   "casterAttack": 141.4,
+   "spellDamage": 54.5,
    "attributes": {
     "strength": 249,
     "endurance": 257,
@@ -2367,6 +2481,8 @@
    "refDefenseMagic": 171.4,
    "refHealth": 202.2,
    "refDamagePerHit": 83.6,
+   "casterAttack": 143.2,
+   "spellDamage": 55.59,
    "attributes": {
     "strength": 246,
     "endurance": 258,
@@ -2408,6 +2524,8 @@
    "refDefenseMagic": 173.2,
    "refHealth": 204.1,
    "refDamagePerHit": 84.9,
+   "casterAttack": 145.0,
+   "spellDamage": 56.7,
    "attributes": {
     "strength": 243,
     "endurance": 259,
@@ -2449,6 +2567,8 @@
    "refDefenseMagic": 175.0,
    "refHealth": 206.0,
    "refDamagePerHit": 86.2,
+   "casterAttack": 146.8,
+   "spellDamage": 57.83,
    "attributes": {
     "strength": 240,
     "endurance": 260,
@@ -2490,6 +2610,8 @@
    "refDefenseMagic": 176.1,
    "refHealth": 207.5,
    "refDamagePerHit": 87.1,
+   "casterAttack": 147.8,
+   "spellDamage": 58.81,
    "attributes": {
     "strength": 243,
     "endurance": 262,
@@ -2531,6 +2653,8 @@
    "refDefenseMagic": 177.1,
    "refHealth": 209.0,
    "refDamagePerHit": 88.1,
+   "casterAttack": 148.9,
+   "spellDamage": 59.79,
    "attributes": {
     "strength": 246,
     "endurance": 264,
@@ -2572,6 +2696,8 @@
    "refDefenseMagic": 178.2,
    "refHealth": 210.5,
    "refDamagePerHit": 89.0,
+   "casterAttack": 150.0,
+   "spellDamage": 60.8,
    "attributes": {
     "strength": 249,
     "endurance": 266,
@@ -2613,6 +2739,8 @@
    "refDefenseMagic": 179.3,
    "refHealth": 212.0,
    "refDamagePerHit": 90.0,
+   "casterAttack": 151.1,
+   "spellDamage": 61.82,
    "attributes": {
     "strength": 252,
     "endurance": 268,
@@ -2654,6 +2782,8 @@
    "refDefenseMagic": 180.4,
    "refHealth": 213.5,
    "refDamagePerHit": 90.9,
+   "casterAttack": 152.2,
+   "spellDamage": 62.86,
    "attributes": {
     "strength": 255,
     "endurance": 270,
@@ -2695,6 +2825,8 @@
    "refDefenseMagic": 181.5,
    "refHealth": 215.0,
    "refDamagePerHit": 91.9,
+   "casterAttack": 153.3,
+   "spellDamage": 63.92,
    "attributes": {
     "strength": 258,
     "endurance": 272,
@@ -2736,6 +2868,8 @@
    "refDefenseMagic": 182.6,
    "refHealth": 216.6,
    "refDamagePerHit": 92.9,
+   "casterAttack": 154.4,
+   "spellDamage": 64.99,
    "attributes": {
     "strength": 261,
     "endurance": 274,
@@ -2777,6 +2911,8 @@
    "refDefenseMagic": 183.7,
    "refHealth": 218.1,
    "refDamagePerHit": 93.9,
+   "casterAttack": 155.5,
+   "spellDamage": 66.08,
    "attributes": {
     "strength": 264,
     "endurance": 276,
@@ -2818,6 +2954,8 @@
    "refDefenseMagic": 184.9,
    "refHealth": 219.7,
    "refDamagePerHit": 94.9,
+   "casterAttack": 156.6,
+   "spellDamage": 67.19,
    "attributes": {
     "strength": 267,
     "endurance": 278,
@@ -2859,6 +2997,8 @@
    "refDefenseMagic": 186.0,
    "refHealth": 221.2,
    "refDamagePerHit": 95.9,
+   "casterAttack": 157.8,
+   "spellDamage": 68.32,
    "attributes": {
     "strength": 270,
     "endurance": 280,
@@ -2900,6 +3040,8 @@
    "refDefenseMagic": 187.4,
    "refHealth": 222.6,
    "refDamagePerHit": 96.9,
+   "casterAttack": 159.2,
+   "spellDamage": 68.83,
    "attributes": {
     "strength": 273,
     "endurance": 282,
@@ -2941,6 +3083,8 @@
    "refDefenseMagic": 188.9,
    "refHealth": 223.9,
    "refDamagePerHit": 97.8,
+   "casterAttack": 160.6,
+   "spellDamage": 69.34,
    "attributes": {
     "strength": 276,
     "endurance": 284,
@@ -2982,6 +3126,8 @@
    "refDefenseMagic": 190.3,
    "refHealth": 225.2,
    "refDamagePerHit": 98.8,
+   "casterAttack": 162.1,
+   "spellDamage": 69.86,
    "attributes": {
     "strength": 279,
     "endurance": 286,
@@ -3023,6 +3169,8 @@
    "refDefenseMagic": 191.8,
    "refHealth": 226.6,
    "refDamagePerHit": 99.7,
+   "casterAttack": 163.5,
+   "spellDamage": 70.38,
    "attributes": {
     "strength": 282,
     "endurance": 288,
@@ -3064,6 +3212,8 @@
    "refDefenseMagic": 193.2,
    "refHealth": 227.9,
    "refDamagePerHit": 100.7,
+   "casterAttack": 165.0,
+   "spellDamage": 70.9,
    "attributes": {
     "strength": 285,
     "endurance": 290,
@@ -3105,6 +3255,8 @@
    "refDefenseMagic": 194.7,
    "refHealth": 229.3,
    "refDamagePerHit": 101.7,
+   "casterAttack": 166.5,
+   "spellDamage": 71.43,
    "attributes": {
     "strength": 288,
     "endurance": 292,
@@ -3146,6 +3298,8 @@
    "refDefenseMagic": 196.2,
    "refHealth": 230.6,
    "refDamagePerHit": 102.7,
+   "casterAttack": 168.0,
+   "spellDamage": 71.96,
    "attributes": {
     "strength": 291,
     "endurance": 294,
@@ -3187,6 +3341,8 @@
    "refDefenseMagic": 197.7,
    "refHealth": 232.0,
    "refDamagePerHit": 103.7,
+   "casterAttack": 169.5,
+   "spellDamage": 72.49,
    "attributes": {
     "strength": 294,
     "endurance": 296,
@@ -3228,6 +3384,8 @@
    "refDefenseMagic": 199.2,
    "refHealth": 233.4,
    "refDamagePerHit": 104.7,
+   "casterAttack": 171.0,
+   "spellDamage": 73.03,
    "attributes": {
     "strength": 297,
     "endurance": 298,
@@ -3269,6 +3427,8 @@
    "refDefenseMagic": 200.7,
    "refHealth": 234.7,
    "refDamagePerHit": 105.7,
+   "casterAttack": 172.5,
+   "spellDamage": 73.57,
    "attributes": {
     "strength": 300,
     "endurance": 300,
@@ -3310,6 +3470,8 @@
    "refDefenseMagic": 201.9,
    "refHealth": 235.9,
    "refDamagePerHit": 107.8,
+   "casterAttack": 173.7,
+   "spellDamage": 74.38,
    "attributes": {
     "strength": 298,
     "endurance": 300,
@@ -3351,6 +3513,8 @@
    "refDefenseMagic": 203.1,
    "refHealth": 237.2,
    "refDamagePerHit": 110.0,
+   "casterAttack": 174.9,
+   "spellDamage": 75.2,
    "attributes": {
     "strength": 296,
     "endurance": 300,
@@ -3392,6 +3556,8 @@
    "refDefenseMagic": 204.3,
    "refHealth": 238.4,
    "refDamagePerHit": 112.2,
+   "casterAttack": 176.1,
+   "spellDamage": 76.02,
    "attributes": {
     "strength": 294,
     "endurance": 300,
@@ -3433,6 +3599,8 @@
    "refDefenseMagic": 205.6,
    "refHealth": 239.6,
    "refDamagePerHit": 114.4,
+   "casterAttack": 177.3,
+   "spellDamage": 76.85,
    "attributes": {
     "strength": 292,
     "endurance": 300,
@@ -3474,6 +3642,8 @@
    "refDefenseMagic": 206.8,
    "refHealth": 240.8,
    "refDamagePerHit": 116.7,
+   "casterAttack": 178.5,
+   "spellDamage": 77.7,
    "attributes": {
     "strength": 290,
     "endurance": 300,
@@ -3515,6 +3685,8 @@
    "refDefenseMagic": 208.0,
    "refHealth": 242.0,
    "refDamagePerHit": 119.0,
+   "casterAttack": 179.8,
+   "spellDamage": 78.55,
    "attributes": {
     "strength": 288,
     "endurance": 300,
@@ -3556,6 +3728,8 @@
    "refDefenseMagic": 209.2,
    "refHealth": 243.3,
    "refDamagePerHit": 121.4,
+   "casterAttack": 181.0,
+   "spellDamage": 79.41,
    "attributes": {
     "strength": 286,
     "endurance": 300,
@@ -3597,6 +3771,8 @@
    "refDefenseMagic": 210.5,
    "refHealth": 244.5,
    "refDamagePerHit": 123.8,
+   "casterAttack": 182.2,
+   "spellDamage": 80.28,
    "attributes": {
     "strength": 284,
     "endurance": 300,
@@ -3638,6 +3814,8 @@
    "refDefenseMagic": 211.7,
    "refHealth": 245.7,
    "refDamagePerHit": 126.3,
+   "casterAttack": 183.5,
+   "spellDamage": 81.16,
    "attributes": {
     "strength": 282,
     "endurance": 300,
@@ -3679,6 +3857,8 @@
    "refDefenseMagic": 213.0,
    "refHealth": 247.0,
    "refDamagePerHit": 128.8,
+   "casterAttack": 184.8,
+   "spellDamage": 82.05,
    "attributes": {
     "strength": 280,
     "endurance": 300,
@@ -3720,6 +3900,8 @@
    "refDefenseMagic": 213.8,
    "refHealth": 247.9,
    "refDamagePerHit": 130.2,
+   "casterAttack": 185.5,
+   "spellDamage": 83.26,
    "attributes": {
     "strength": 282,
     "endurance": 302,
@@ -3761,6 +3943,8 @@
    "refDefenseMagic": 214.6,
    "refHealth": 248.8,
    "refDamagePerHit": 131.6,
+   "casterAttack": 186.3,
+   "spellDamage": 84.49,
    "attributes": {
     "strength": 284,
     "endurance": 305,
@@ -3802,6 +3986,8 @@
    "refDefenseMagic": 215.4,
    "refHealth": 249.7,
    "refDamagePerHit": 133.0,
+   "casterAttack": 187.1,
+   "spellDamage": 85.74,
    "attributes": {
     "strength": 286,
     "endurance": 308,
@@ -3843,6 +4029,8 @@
    "refDefenseMagic": 216.2,
    "refHealth": 250.6,
    "refDamagePerHit": 134.4,
+   "casterAttack": 187.9,
+   "spellDamage": 87.0,
    "attributes": {
     "strength": 288,
     "endurance": 310,
@@ -3884,6 +4072,8 @@
    "refDefenseMagic": 217.0,
    "refHealth": 251.5,
    "refDamagePerHit": 135.9,
+   "casterAttack": 188.7,
+   "spellDamage": 88.29,
    "attributes": {
     "strength": 290,
     "endurance": 312,
@@ -3925,6 +4115,8 @@
    "refDefenseMagic": 217.8,
    "refHealth": 252.4,
    "refDamagePerHit": 137.3,
+   "casterAttack": 189.5,
+   "spellDamage": 89.59,
    "attributes": {
     "strength": 292,
     "endurance": 315,
@@ -3966,6 +4158,8 @@
    "refDefenseMagic": 218.6,
    "refHealth": 253.3,
    "refDamagePerHit": 138.8,
+   "casterAttack": 190.3,
+   "spellDamage": 90.91,
    "attributes": {
     "strength": 294,
     "endurance": 318,
@@ -4007,6 +4201,8 @@
    "refDefenseMagic": 219.4,
    "refHealth": 254.2,
    "refDamagePerHit": 140.3,
+   "casterAttack": 191.1,
+   "spellDamage": 92.26,
    "attributes": {
     "strength": 296,
     "endurance": 320,
@@ -4048,6 +4244,8 @@
    "refDefenseMagic": 220.2,
    "refHealth": 255.1,
    "refDamagePerHit": 141.8,
+   "casterAttack": 191.9,
+   "spellDamage": 93.62,
    "attributes": {
     "strength": 298,
     "endurance": 322,
@@ -4089,6 +4287,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 192.8,
+   "spellDamage": 95.0,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4130,6 +4330,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 193.5,
+   "spellDamage": 96.25,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4171,6 +4373,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 194.2,
+   "spellDamage": 97.49,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4212,6 +4416,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 194.9,
+   "spellDamage": 98.73,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4253,6 +4459,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 195.6,
+   "spellDamage": 99.96,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4294,6 +4502,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 196.2,
+   "spellDamage": 101.19,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4335,6 +4545,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 196.9,
+   "spellDamage": 102.41,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4376,6 +4588,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 197.5,
+   "spellDamage": 103.62,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4417,6 +4631,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 198.2,
+   "spellDamage": 104.83,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4458,6 +4674,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 198.8,
+   "spellDamage": 106.03,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4499,6 +4717,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 199.4,
+   "spellDamage": 107.22,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4540,6 +4760,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 200.0,
+   "spellDamage": 108.41,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4581,6 +4803,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 200.6,
+   "spellDamage": 109.59,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4622,6 +4846,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 201.4,
+   "spellDamage": 110.56,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4663,6 +4889,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 202.3,
+   "spellDamage": 111.43,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4704,6 +4932,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 203.1,
+   "spellDamage": 112.29,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4745,6 +4975,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 204.0,
+   "spellDamage": 113.14,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4786,6 +5018,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 204.8,
+   "spellDamage": 113.99,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4827,6 +5061,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 205.7,
+   "spellDamage": 114.82,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4868,6 +5104,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 206.5,
+   "spellDamage": 115.65,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4909,6 +5147,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 207.3,
+   "spellDamage": 116.48,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4950,6 +5190,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 208.1,
+   "spellDamage": 117.3,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -4991,6 +5233,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 208.8,
+   "spellDamage": 118.11,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -5032,6 +5276,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 209.6,
+   "spellDamage": 118.91,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -5073,6 +5319,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 210.3,
+   "spellDamage": 119.71,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -5114,6 +5362,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 211.1,
+   "spellDamage": 120.5,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -5155,6 +5405,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 211.8,
+   "spellDamage": 121.28,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -5196,6 +5448,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 212.5,
+   "spellDamage": 122.06,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -5237,6 +5491,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 213.2,
+   "spellDamage": 122.78,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -5278,6 +5534,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 214.1,
+   "spellDamage": 123.3,
    "attributes": {
     "strength": 300,
     "endurance": 325,
@@ -5319,6 +5577,8 @@
    "refDefenseMagic": 221.0,
    "refHealth": 256.0,
    "refDamagePerHit": 143.3,
+   "casterAttack": 214.9,
+   "spellDamage": 123.81,
    "attributes": {
     "strength": 300,
     "endurance": 325,

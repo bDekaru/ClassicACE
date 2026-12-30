@@ -216,7 +216,7 @@ namespace ACE.Server.Tests
             PowerupTime = 1,
             Levels = Enumerable.Range(1, CreatureCurve.MaxLevel).Select(l => new CurveLevel
             {
-                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, ArcherAttack = 10 + l, Damage = 17 + l, Cycle = 2, Stamina = 120, Deception = 45 + l,
+                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, ArcherAttack = 10 + l, CasterAttack = 15 + l, SpellDamage = 2 + l, Damage = 17 + l, Cycle = 2, Stamina = 120, Deception = 45 + l,
                 Attributes = new CurveAttributes { Strength = 20, Endurance = 20, Coordination = 20, Focus = 20, Self = 20, Quickness = 20 }
             }).ToList()
         };
@@ -362,6 +362,8 @@ namespace ACE.Server.Tests
             // The roll's odds are exp(slope x skill gap): a point moves them by x1.1 (attack) or /1.1 (defense, for the player's roll)
             Assert.AreEqual(1.1, Math.Exp(0.015 * (scaled.Attack - row.Attack)), 1e-9);
             Assert.AreEqual(1.1, Math.Exp(0.015 * (scaled.ArcherAttack - row.ArcherAttack)), 1e-9);
+            Assert.AreEqual(1.1, Math.Exp(0.03 * (scaled.CasterAttack - row.CasterAttack)), 1e-9);
+            Assert.AreEqual(row.SpellDamage / 1.21, scaled.SpellDamage, 1e-9);
             Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(SkillCheck.CustomDMPlayerAttackFactor * (scaled.MeleeDefense - row.MeleeDefense)), 1e-9);
             Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(SkillCheck.CustomDMPlayerAttackFactor * (scaled.MagicDefense - row.MagicDefense)), 1e-9);
 
@@ -372,6 +374,40 @@ namespace ACE.Server.Tests
             Assert.AreEqual(row.Level, scaled.Level);
             Assert.AreNotSame(row, scaled);
             Assert.AreEqual(row.Health, SoundCurve().At(10).Health, "the curve row stays");
+        }
+
+        [TestMethod]
+        public void SpellBook_CastsEachRoleInItsShareOfTheAttacks()
+        {
+            // the AI rolls the book in order until a spell succeeds
+            static Dictionary<int, double> Cast(Dictionary<int, float> book)
+            {
+                var left = 1.0;
+                return book.ToDictionary(s => s.Key, s =>
+                {
+                    var share = left * (s.Value - 2.0);
+                    left -= share;
+                    return share;
+                });
+            }
+
+            var caster = Cast(CreatureSpellBook.Chances(new()
+            {
+                [1] = (CreatureSpellBook.Role.War, 0.05), [2] = (CreatureSpellBook.Role.War, 0.05), [3] = (CreatureSpellBook.Role.Debuff, 0.02),
+                [4] = (CreatureSpellBook.Role.Drain, 0.02), [5] = (CreatureSpellBook.Role.Drain, 0.01),
+            }, true));
+            Assert.AreEqual(0.55, caster[1] + caster[2], 1e-5);
+            Assert.AreEqual(caster[1], caster[2], 1e-5);
+            Assert.AreEqual(0.10, caster[3], 1e-5);
+            Assert.AreEqual(0.05, caster[4], 1e-5);
+            Assert.IsFalse(caster.ContainsKey(5), "one drain is kept, the one with the highest authored chance");
+
+            var fighter = Cast(CreatureSpellBook.Chances(new() { [1] = (CreatureSpellBook.Role.War, 0.05) }, false));
+            Assert.AreEqual(0.10, fighter[1], 1e-5, "a role takes the share of those the book lacks");
+
+            var support = CreatureSpellBook.Chances(new() { [1] = (CreatureSpellBook.Role.War, 0.05), [2] = (CreatureSpellBook.Role.Heal, 0.02) }, true);
+            Assert.AreEqual(2, support.Keys.First(), "heals and buffs are rolled first");
+            Assert.AreEqual(2.70f, support[1], 1e-5f, "and leave the others their chance");
         }
 
         [TestMethod]

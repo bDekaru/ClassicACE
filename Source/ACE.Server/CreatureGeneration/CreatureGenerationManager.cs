@@ -144,13 +144,14 @@ namespace ACE.Server.CreatureGeneration
 
             try
             {
-                var weenie = Built.GetOrAdd((template, level), key => DatabaseManager.World.GetCachedWeenie(key.Item1) is { } found ? CreatureGenerator.Build(found, curve, key.Item2) : null);
+                var caster = placed.Archetype is "caster" or "support_caster";
+                var weenie = Built.GetOrAdd((template, level), key => DatabaseManager.World.GetCachedWeenie(key.Item1) is { } found ? CreatureGenerator.Build(found, curve, key.Item2, caster) : null);
                 if (weenie == null)
                     return null;
 
                 creature = WorldObjectFactory.CreateNewWorldObject(weenie);
                 if (creature is Creature monster)
-                    CreatureGenerator.Finish(monster, curve, family.Points, family.Stages[rung.Stage].HealthFactor());
+                    CreatureGenerator.Finish(monster, curve, family.Points, family.Stages[rung.Stage].HealthFactor(), caster);
 
                 return creature;
             }

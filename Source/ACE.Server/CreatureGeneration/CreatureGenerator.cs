@@ -11,6 +11,7 @@ using ACE.Common.Logging;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
+using ACE.Server.Entity;
 using ACE.Server.Factories;
 using ACE.Server.Physics.Animation;
 using ACE.Server.WorldObjects;
@@ -20,7 +21,7 @@ namespace ACE.Server.CreatureGeneration
 {
     /// <summary>
     /// Makes a creature stand at a level of the curve (CustomDM). The same two steps run in the server and in the balance sim,
-    /// which measured the curve with them. Casters keep their authored spells so far.
+    /// which measured the curve with them.
     /// </summary>
     public static class CreatureGenerator
     {
@@ -42,6 +43,11 @@ namespace ACE.Server.CreatureGeneration
         private const double FightTime = 9, PauseTime = 17;
 
         /// <summary>
+        /// The fights that a creature's mana lasts for
+        /// </summary>
+        private const double ManaReserve = 1.5;
+
+        /// <summary>
         /// The properties that set what each damage type a player can choose does to a creature
         /// </summary>
         private static readonly (PropertyFloat Resist, PropertyFloat ArmorMod)[] DamageTypeProperties =
@@ -54,9 +60,10 @@ namespace ACE.Server.CreatureGeneration
 
         /// <summary>
         /// A copy of the weenie at a level, for the creature constructor: its level sets the loot tier of what it carries.
+        /// A caster casts most of its attacks, any other creature with spells a few.
         /// The copy is immutable once built (new creatures share its collections) so it can be cached. Null when the curve has no such level, and outside CustomDM.
         /// </summary>
-        public static Weenie Build(Weenie template, CreatureCurve curve, int level)
+        public static Weenie Build(Weenie template, CreatureCurve curve, int level, bool caster = false)
         {
             var row = curve.At(level);
             if (row == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
@@ -75,6 +82,9 @@ namespace ACE.Server.CreatureGeneration
             var ints = new Dictionary<PropertyInt, int>(template.PropertiesInt ?? new Dictionary<PropertyInt, int>()) { [PropertyInt.Level] = level };
             var floats = new Dictionary<PropertyFloat, double>(template.PropertiesFloat ?? new Dictionary<PropertyFloat, double>()) { [PropertyFloat.PowerupTime] = curve.PowerupTime };
 
+            // The authored pause between casts would change how often it casts
+            floats.Remove(PropertyFloat.AiUseMagicDelay);
+
             ScaleToBestDamageType(floats, row.Armor);
 
             return new Weenie
@@ -90,7 +100,7 @@ namespace ACE.Server.CreatureGeneration
                 PropertiesInt64 = template.PropertiesInt64,
                 PropertiesString = template.PropertiesString,
                 PropertiesPosition = template.PropertiesPosition,
-                PropertiesSpellBook = template.PropertiesSpellBook,
+                PropertiesSpellBook = template.PropertiesSpellBook?.Count > 0 ? CreatureSpellBook.Build(template.PropertiesSpellBook, row, caster) : null,
                 PropertiesAnimPart = template.PropertiesAnimPart,
                 PropertiesPalette = template.PropertiesPalette,
                 PropertiesTextureMap = template.PropertiesTextureMap,
@@ -131,10 +141,10 @@ namespace ACE.Server.CreatureGeneration
 
         /// <summary>
         /// Brings a creature made from <see cref="Build"/>'s weenie onto the curve. The skills, vitals and damage have to be set on the
-        /// live creature: they count its attributes and what it wields, which the constructor rolled just now. A creature that casts keeps
-        /// its spell damage. <paramref name="healthFactor"/> is a group creature's health over a solo one's.
+        /// live creature: they count its attributes and what it wields, which the constructor rolled just now.
+        /// <paramref name="healthFactor"/> is a group creature's health over a solo one's.
         /// </summary>
-        public static void Finish(Creature monster, CreatureCurve curve, FamilyPoints points = null, int healthFactor = 1)
+        public static void Finish(Creature monster, CreatureCurve curve, FamilyPoints points = null, int healthFactor = 1, bool caster = false)
         {
             var row = curve.At(monster.Level ?? 0);
             if (row == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
@@ -177,6 +187,15 @@ namespace ACE.Server.CreatureGeneration
 
                 item.SetProperty(PropertyInt.ResistItemAppraisal, UnappraisableResistance);
             }
+
+            // A cast is worth what the curve's creature does in the same time. The rating that brings the spells there counts for swings and shots too,
+            // which are lowered by as much
+            var spells = (monster.Biota.PropertiesSpellBook?.Keys ?? Enumerable.Empty<int>()).Select(id => new Spell(id)).ToList();
+            var warDamage = CreatureSpellBook.MeanWarDamage(spells);
+            var castCycle = spells.Count > 0 ? monster.GetCastTime(spells[^1]) + curve.PowerupTime : 0;
+            var damagingShare = caster && warDamage > 0 ? CreatureSpellBook.DamagingShare(spells) : 1;
+            monster.DamageRating = warDamage > 0 ? Creature.ModToRating((float)(row.SpellDamage * castCycle / row.Cycle / damagingShare / warDamage)) : 0;
+            row.Damage /= Creature.GetPositiveRatingMod(monster.DamageRating.Value);
 
             // A bleed repays the swing's damage over time, so the swings of a creature that bleeds are scaled down to keep its total on the
             // curve (the data has them low for this reason). A breath does not bleed: it is set to the curve's damage itself
@@ -260,10 +279,25 @@ namespace ACE.Server.CreatureGeneration
             Aim(monster, "melee defense", monster.GetCreatureSkill(Skill.MeleeDefense), row.MeleeDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Melee, false));
             Aim(monster, "missile defense", monster.GetCreatureSkill(Skill.MissileDefense), row.MissileDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Missile, false));
             Aim(monster, "magic defense", monster.GetCreatureSkill(Skill.MagicDefense), row.MagicDefense, () => monster.GetEffectiveMagicDefense());
+            foreach (var school in spells.Select(s => s.School).Distinct())
+            {
+                var skill = monster.GetCreatureSkill(school);
+                var wand = monster.GetEquippedWand();
+                if (skill != null)
+                    Aim(monster, $"{school}", skill, row.CasterAttack, () => wand == null ? skill.Current : (uint)Math.Round(skill.Current * WorldObject.GetWeaponOffenseModifier(monster, wand)));
+            }
             Aim(monster, "deception", monster.GetCreatureSkill(Skill.Deception), row.Deception, () => monster.GetCreatureSkill(Skill.Deception).Current);
 
             SetMaxValue(monster, "health", monster.Health, row.Health);
             SetMaxValue(monster, "stamina", monster.Stamina, row.Stamina);
+
+            if (spells.Count > 0)
+            {
+                // Two casts at least, and the attributes alone may give more
+                var attacks = FightTime * PointFactor(points.Health) * healthFactor * ManaReserve / castCycle;
+                var mana = Math.Max(attacks * CreatureSpellBook.ManaPerAttack(monster.Biota.PropertiesSpellBook), 2 * spells.Max(s => s.BaseMana));
+                SetMaxValue(monster, "mana", monster.Mana, Math.Max(mana, monster.Mana.MaxValue - monster.Mana.StartingValue));
+            }
         }
 
         private static void SetDamage(Creature monster, CurveLevel row, CreatureCurve curve, WorldObject item, WorldObject attributeSource, double divisor)
@@ -277,7 +311,7 @@ namespace ACE.Server.CreatureGeneration
 
         /// <summary>
         /// One point is x1.1 on a factor. Hit chances move on their odds, so a skill shifts by the log of the factor over the slope of the
-        /// hit roll (0.015 for a creature hitting a player, <see cref="SkillCheck.CustomDMPlayerAttackFactor"/> for a player hitting a creature or
+        /// hit roll (0.015 for a creature hitting a player and 0.03 for one casting on them, <see cref="SkillCheck.CustomDMPlayerAttackFactor"/> for a player hitting a creature or
         /// casting on it), the same slopes the roll uses (melee, so the attack shift is exact for melee only). A skill stays above 0 at low levels.
         /// Speed is applied to the wind-up time in <see cref="Finish"/>
         /// </summary>
@@ -287,8 +321,10 @@ namespace ACE.Server.CreatureGeneration
             scaled.Health *= PointFactor(points.Health);
             scaled.Armor *= PointFactor(points.Armor);
             scaled.Damage *= PointFactor(points.Damage);
+            scaled.SpellDamage *= PointFactor(points.Damage);
             scaled.Attack = Math.Max(1, scaled.Attack + OddsShift(points.Attack, 0.015));
             scaled.ArcherAttack = Math.Max(1, scaled.ArcherAttack + OddsShift(points.Attack, 0.015));
+            scaled.CasterAttack = Math.Max(1, scaled.CasterAttack + OddsShift(points.Attack, 0.03));
             var defenseShift = OddsShift(points.Defense, SkillCheck.CustomDMPlayerAttackFactor);
             scaled.MeleeDefense = Math.Max(1, scaled.MeleeDefense + defenseShift);
             scaled.MissileDefense = Math.Max(1, scaled.MissileDefense + defenseShift);

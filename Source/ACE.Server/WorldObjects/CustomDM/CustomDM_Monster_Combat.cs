@@ -363,6 +363,10 @@ namespace ACE.Server.WorldObjects
                 {
                     var spellToCast = new Spell(spell.Key);
 
+                    // without the mana for it the attack would be lost
+                    if (!spellToCast.NotFound && AiUsesMana && CalculateManaUsage(this, spellToCast, spellToCast.IsSelfTargeted ? this : AttackTarget) > Mana.Current)
+                        continue;
+
                     // a heal or a buff on an ally only when one is needed, and a projectile only with a line to the target
                     if (!spellToCast.NotFound && (isHeal && !NeedsHeal(spellToCast, healsSelf) || isBuffOther && !NeedsBuffOther(spellToCast) || spellToCast.IsProjectile && AttackTarget != null && !IsDirectVisible(AttackTarget)))
                         continue;

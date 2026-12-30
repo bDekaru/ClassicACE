@@ -258,7 +258,8 @@ namespace ACE.Server.WorldObjects
 
             NextMoveTime = NextAttackTime = PrevAttackTime + postCastTime + postDelay;
 
-            NextSpellCastTime = NextAttackTime + (AiUseMagicDelay ?? 0.0f);
+            // the next attack is chosen before NextAttackTime, so a generated creature, whose spell chances are shares of its attacks, may choose a spell at once
+            NextSpellCastTime = IsProcedural ? PrevAttackTime : NextAttackTime + (AiUseMagicDelay ?? 0.0f);
         }
 
         private bool UseMana()
@@ -488,7 +489,8 @@ namespace ACE.Server.WorldObjects
             // verify this - should it be using base?
             // seems like it could be off, player formula uses current + cap?
 
-            return skill.InitLevel + skill.Ranks;
+            // the initial level of a generated creature is only what its attributes lack
+            return IsProcedural ? skill.Base : skill.InitLevel + skill.Ranks;
         }
 
         public void TryHandleFactionMob(WorldObject target)
