@@ -47,7 +47,7 @@ namespace ACE.Server.Tests
         {
             Family = "test",
             Levels = new[] { 1, 100 },
-            Stages = { ["free"] = new FamilyStage(), ["group"] = new FamilyStage { Group = true, Hp = "weenie" } },
+            Stages = { ["free"] = new FamilyStage(), ["group"] = new FamilyStage { Group = "standard" } },
             Ladder = rungs.ToList()
         };
 
@@ -85,15 +85,12 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
-        public void ShippedFamilies_SeraphsAreAGroupStageKeepingTheirHealth()
+        public void ShippedFamilies_SeraphsAreAStandardGroup()
         {
             var set = CreatureFamilySet.Load(ShippedFolder, null, out _);
 
             Assert.IsTrue(set.TryGetRung(22899, out var family, out var seraph));
-
-            var stage = family.Stages[seraph.Stage];
-            Assert.IsTrue(stage.Group);
-            Assert.AreEqual("weenie", stage.Hp);
+            Assert.AreEqual(6, family.Stages[seraph.Stage].HealthFactor());
         }
 
         [TestMethod]
@@ -130,8 +127,8 @@ namespace ACE.Server.Tests
             Assert.IsTrue(family.Validate().Any(e => e.Contains("points")), "points beyond the cap");
 
             family = Family(Rung(1, "A", 1, 5));
-            family.Stages["group"].Hp = null;
-            Assert.IsTrue(family.Validate().Any(e => e.Contains("group stage")));
+            family.Stages["group"].Group = "huge";
+            Assert.IsTrue(family.Validate().Any(e => e.Contains("group must be")));
 
             family = Family(Rung(1, "A", 1, 5));
             family.Levels = new[] { 1, CreatureFamily.MaxLevel + 1 };
@@ -317,13 +314,39 @@ namespace ACE.Server.Tests
             Assert.AreEqual(0u, weenie.PropertiesAttribute[PropertyAttribute.Strength].LevelFromCP);
             Assert.AreEqual(6, weenie.PropertiesAttribute.Count);
             Assert.AreEqual(curve.PowerupTime, weenie.PropertiesFloat[PropertyFloat.PowerupTime]);
-            Assert.AreEqual(1.0, weenie.PropertiesFloat[PropertyFloat.ResistFire], "damage taken is the same for every type");
+            Assert.AreEqual(1.0, weenie.PropertiesFloat[PropertyFloat.ResistFire], "a weenie without a shape takes the same from every type");
             Assert.AreEqual(1.0, weenie.PropertiesFloat[PropertyFloat.ArmorModVsPierce]);
             Assert.AreSame(bodyParts, weenie.PropertiesBodyPart, "finished creatures replace their body parts, the weenie's stay shared");
 
             Assert.AreEqual(3, template.PropertiesInt[PropertyInt.Level]);
             Assert.AreEqual(400u, template.PropertiesAttribute[PropertyAttribute.Strength].InitLevel);
             Assert.IsNull(template.PropertiesFloat);
+        }
+
+        [TestMethod]
+        public void Build_ScalesTheShapeSoThatTheBestDamageTypeIsPlain()
+        {
+            var template = new Weenie
+            {
+                PropertiesFloat = new Dictionary<PropertyFloat, double> { [PropertyFloat.ResistFire] = 2, [PropertyFloat.ResistCold] = 0.5, [PropertyFloat.ResistAcid] = 0 },
+            };
+
+            var floats = CreatureGenerator.Build(template, SoundCurve(), 10).PropertiesFloat;
+
+            Assert.AreEqual(1.0, floats[PropertyFloat.ResistFire], 1e-6);
+            Assert.AreEqual(0.25, floats[PropertyFloat.ResistCold], 1e-6);
+            Assert.AreEqual(0.5, floats[PropertyFloat.ResistSlash], 1e-6, "a type it does not list");
+            Assert.AreEqual(0, floats[PropertyFloat.ResistAcid], "immunities stay");
+            Assert.AreEqual(2, template.PropertiesFloat[PropertyFloat.ResistFire]);
+
+            // unarmored against slash: that is the best type, and the difference shows in the resistances
+            template.PropertiesFloat = new Dictionary<PropertyFloat, double> { [PropertyFloat.ArmorModVsSlash] = 0 };
+            floats = CreatureGenerator.Build(template, SoundCurve(), 10).PropertiesFloat;
+
+            var slash = ACE.Server.WorldObjects.SkillFormula.CalcArmorMod(0) / ACE.Server.WorldObjects.SkillFormula.CalcArmorMod(16);
+            Assert.AreEqual(1, floats[PropertyFloat.ResistSlash], 1e-6);
+            Assert.AreEqual(1 / slash, floats[PropertyFloat.ResistFire], 1e-6);
+            Assert.AreEqual(1, floats[PropertyFloat.ArmorModVsSlash], "the armor is the same against every type");
         }
 
         [TestMethod]
@@ -339,8 +362,8 @@ namespace ACE.Server.Tests
             // The roll's odds are exp(slope x skill gap): a point moves them by x1.1 (attack) or /1.1 (defense, for the player's roll)
             Assert.AreEqual(1.1, Math.Exp(0.015 * (scaled.Attack - row.Attack)), 1e-9);
             Assert.AreEqual(1.1, Math.Exp(0.015 * (scaled.ArcherAttack - row.ArcherAttack)), 1e-9);
-            Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(0.03 * (scaled.MeleeDefense - row.MeleeDefense)), 1e-9);
-            Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(0.07 * (scaled.MagicDefense - row.MagicDefense)), 1e-9);
+            Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(SkillCheck.CustomDMPlayerAttackFactor * (scaled.MeleeDefense - row.MeleeDefense)), 1e-9);
+            Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(SkillCheck.CustomDMPlayerAttackFactor * (scaled.MagicDefense - row.MagicDefense)), 1e-9);
 
             var low = row.Clone();
             low.Attack = 10;
@@ -362,6 +385,7 @@ namespace ACE.Server.Tests
             Assert.AreEqual(standard * (9 * 1.02 + 17) / 26, CreatureGenerator.KillXp(row, new FamilyPoints { Defense = 1 }), 1, "hit 78.4% of the time instead of 80%");
             Assert.AreEqual(standard, CreatureGenerator.KillXp(row, new FamilyPoints { Damage = 1, Speed = -1 }), "as long a fight");
             Assert.IsTrue(CreatureGenerator.KillXp(row, new FamilyPoints { Armor = 3 }) > standard);
+            Assert.AreEqual(standard * (9 * 6 + 17) / 26, CreatureGenerator.KillXp(row, new FamilyPoints(), 6), 1, "a group creature's fight is as much longer");
         }
 
         [TestMethod]

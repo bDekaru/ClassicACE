@@ -58,6 +58,11 @@ namespace ACE.Server.CreatureGeneration
         private static readonly ConcurrentDictionary<(uint, int), Weenie> Built = new();
 
         /// <summary>
+        /// The landblocks and families already reported as outside the family's levels
+        /// </summary>
+        private static readonly ConcurrentDictionary<(uint, string), byte> ReportedOutOfRange = new();
+
+        /// <summary>
         /// Never throws: a file or family that fails its checks is logged and left out, so its creatures keep today's data.
         /// </summary>
         public static void Load()
@@ -84,6 +89,7 @@ namespace ACE.Server.CreatureGeneration
             }
 
             Built.Clear();
+            ReportedOutOfRange.Clear();
 
             try
             {
@@ -113,8 +119,12 @@ namespace ACE.Server.CreatureGeneration
             if (!Families.TryGetRung(wcid, out var family, out var placed) || location == null || !LandblockLevels.TryGetValue(location.Landblock, out var mapLevel))
                 return null;
 
+            var (min, max) = (family.Levels[0], family.Levels[1]);
+            if ((mapLevel < min || mapLevel > max) && ReportedOutOfRange.TryAdd((location.Landblock, family.Family), 0))
+                log.LogWarning("Creature generation: landblock {Landblock:X4} is level {Level}, outside the {Min}-{Max} of family {Family}", location.Landblock, mapLevel, min, max, family.Family);
+
             var spread = Math.Clamp((int)Math.Round(mapLevel * SpreadShare), 1, MaxSpread);
-            var level = Math.Clamp(mapLevel + ThreadSafeRandom.Next(-spread, spread), 1, CreatureCurve.MaxLevel);
+            var level = Math.Clamp(mapLevel + ThreadSafeRandom.Next(-spread, spread), min, max);
 
             // A variant keeps its own weenie (emotes, loot, look) at the level; the main weenie of a rung can give way to another rung
             var rung = family.ChooseRung(placed, level);
@@ -130,7 +140,7 @@ namespace ACE.Server.CreatureGeneration
 
                 creature = WorldObjectFactory.CreateNewWorldObject(weenie);
                 if (creature is Creature monster)
-                    CreatureGenerator.Finish(monster, curve, family.Points, rung.Archetype);
+                    CreatureGenerator.Finish(monster, curve, family.Points, family.Stages[rung.Stage].HealthFactor());
 
                 return creature;
             }

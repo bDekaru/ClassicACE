@@ -52,8 +52,8 @@ namespace ACE.Server.CreatureGeneration
                 errors.Add($"points must sum to 0 with each within +-{MaxPointsPerFactor}");
 
             foreach (var (name, stage) in Stages)
-                if (stage.Group && stage.Hp != "weenie")
-                    errors.Add($"group stage {name} must keep the weenie's health (hp \"weenie\")");
+                if (stage.Group != null && !FamilyStage.GroupSizes.ContainsKey(stage.Group))
+                    errors.Add($"stage {name}: group must be one of {string.Join(", ", FamilyStage.GroupSizes.Keys)}");
 
             foreach (var rung in Ladder)
             {
@@ -112,14 +112,27 @@ namespace ACE.Server.CreatureGeneration
 
     /// <summary>
     /// A way the family shows up (free, captive, evolved...). Stages overlap in level and are chosen by location.
-    /// A group stage is group content: its health comes from the weenie, never from the level.
+    /// A group stage is group content: its creatures have several times the health of a solo creature of their level.
     /// </summary>
     public class FamilyStage
     {
+        /// <summary>
+        /// What each group size multiplies the health by
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, int> GroupSizes = new Dictionary<string, int> { ["small"] = 3, ["standard"] = 6, ["large"] = 12 };
+
         public List<string> Allies { get; set; } = new();
         public List<string> Foes { get; set; } = new();
-        public bool Group { get; set; }
-        public string Hp { get; set; }
+
+        /// <summary>
+        /// A key of <see cref="GroupSizes"/>, null for a solo stage
+        /// </summary>
+        public string Group { get; set; }
+
+        /// <summary>
+        /// Only valid on a family that passed <see cref="CreatureFamily.Validate"/>
+        /// </summary>
+        public int HealthFactor() => Group == null ? 1 : GroupSizes[Group];
     }
 
     public class LadderRung

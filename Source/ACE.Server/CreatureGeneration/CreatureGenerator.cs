@@ -20,7 +20,7 @@ namespace ACE.Server.CreatureGeneration
 {
     /// <summary>
     /// Makes a creature stand at a level of the curve (CustomDM). The same two steps run in the server and in the balance sim,
-    /// which measured the curve with them. Melee creatures only so far.
+    /// which measured the curve with them. Casters keep their authored spells so far.
     /// </summary>
     public static class CreatureGenerator
     {
@@ -41,12 +41,15 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         private const double FightTime = 9, PauseTime = 17;
 
-        private static readonly PropertyFloat[] PlainShape =
+        /// <summary>
+        /// The properties that set what each damage type a player can choose does to a creature
+        /// </summary>
+        private static readonly (PropertyFloat Resist, PropertyFloat ArmorMod)[] DamageTypeProperties =
         {
-            PropertyFloat.ResistSlash, PropertyFloat.ResistPierce, PropertyFloat.ResistBludgeon,
-            PropertyFloat.ResistFire, PropertyFloat.ResistCold, PropertyFloat.ResistAcid, PropertyFloat.ResistElectric,
-            PropertyFloat.ArmorModVsSlash, PropertyFloat.ArmorModVsPierce, PropertyFloat.ArmorModVsBludgeon,
-            PropertyFloat.ArmorModVsFire, PropertyFloat.ArmorModVsCold, PropertyFloat.ArmorModVsAcid, PropertyFloat.ArmorModVsElectric,
+            (PropertyFloat.ResistSlash, PropertyFloat.ArmorModVsSlash), (PropertyFloat.ResistPierce, PropertyFloat.ArmorModVsPierce),
+            (PropertyFloat.ResistBludgeon, PropertyFloat.ArmorModVsBludgeon), (PropertyFloat.ResistFire, PropertyFloat.ArmorModVsFire),
+            (PropertyFloat.ResistCold, PropertyFloat.ArmorModVsCold), (PropertyFloat.ResistAcid, PropertyFloat.ArmorModVsAcid),
+            (PropertyFloat.ResistElectric, PropertyFloat.ArmorModVsElectric),
         };
 
         /// <summary>
@@ -72,9 +75,7 @@ namespace ACE.Server.CreatureGeneration
             var ints = new Dictionary<PropertyInt, int>(template.PropertiesInt ?? new Dictionary<PropertyInt, int>()) { [PropertyInt.Level] = level };
             var floats = new Dictionary<PropertyFloat, double>(template.PropertiesFloat ?? new Dictionary<PropertyFloat, double>()) { [PropertyFloat.PowerupTime] = curve.PowerupTime };
 
-            // The curve is measured on a creature that takes the same damage from every type
-            foreach (var property in PlainShape)
-                floats[property] = 1.0;
+            ScaleToBestDamageType(floats, row.Armor);
 
             return new Weenie
             {
@@ -107,11 +108,33 @@ namespace ACE.Server.CreatureGeneration
         }
 
         /// <summary>
-        /// Brings a creature made from <see cref="Build"/>'s weenie onto the curve. The skills, vitals and damage have to be set on the
-        /// live creature: they count its attributes and what it wields, which the constructor rolled just now. Melee creatures only: a
-        /// creature that shoots or casts keeps its missile and spell damage.
+        /// Keeps the weenie's strengths and weaknesses, scaled so that its best damage type does what it does to the curve's creature,
+        /// which takes the same from every type: the curve's fights are fought with that one, and any other is the player's penalty.
+        /// Immunities stay. The armor's differences between the types move into the resistances, as spells don't meet body armor:
+        /// the creature keeps its armor, the same against every type.
         /// </summary>
-        public static void Finish(Creature monster, CreatureCurve curve, FamilyPoints points = null, string archetype = "melee")
+        private static void ScaleToBestDamageType(Dictionary<PropertyFloat, double> floats, double armor)
+        {
+            var plain = SkillFormula.CalcArmorMod((float)armor);
+
+            foreach (var (resist, armorMod) in DamageTypeProperties)
+            {
+                floats[resist] = floats.GetValueOrDefault(resist, 1.0) * SkillFormula.CalcArmorMod((float)(armor * floats.GetValueOrDefault(armorMod, 1.0))) / plain;
+                floats[armorMod] = 1.0;
+            }
+
+            var best = DamageTypeProperties.Max(p => floats[p.Resist]);
+            if (best > 0)
+                foreach (var (resist, _) in DamageTypeProperties)
+                    floats[resist] /= best;
+        }
+
+        /// <summary>
+        /// Brings a creature made from <see cref="Build"/>'s weenie onto the curve. The skills, vitals and damage have to be set on the
+        /// live creature: they count its attributes and what it wields, which the constructor rolled just now. A creature that casts keeps
+        /// its spell damage. <paramref name="healthFactor"/> is a group creature's health over a solo one's.
+        /// </summary>
+        public static void Finish(Creature monster, CreatureCurve curve, FamilyPoints points = null, int healthFactor = 1)
         {
             var row = curve.At(monster.Level ?? 0);
             if (row == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
@@ -120,11 +143,12 @@ namespace ACE.Server.CreatureGeneration
             monster.IsProcedural = true;
             points ??= new FamilyPoints();
             monster.UseXpOverride = true;
-            monster.XpOverride = KillXp(row, points);
+            monster.XpOverride = KillXp(row, points, healthFactor);
             row = WithPoints(row, points);
+            row.Health *= healthFactor;
 
-            // An archer is one that wields a launcher: the weenie may roll a melee weapon instead
-            var archer = archetype == "archer" && monster.GetEquippedMissileWeapon() != null;
+            // What it wields decides, not its rung's archetype: a melee creature's weenie may roll a thrown weapon, an archer's a melee one
+            var archer = monster.GetEquippedMissileWeapon() != null;
             var attackTarget = archer ? row.ArcherAttack : row.Attack;
 
             // The wind-up between attacks; the swing's own animation stays, so a point shortens the whole cycle by a little under x1.1
@@ -227,6 +251,12 @@ namespace ACE.Server.CreatureGeneration
                 var shooting = monster.GetCreatureSkill(monster.GetEquippedMissileWeapon().WeaponSkill);
                 Aim(monster, "missile attack", shooting, attackTarget, () => shooting.Current);
             }
+            else if (archer)
+            {
+                // what it fights with when it can no longer shoot
+                var fallback = monster.GetCreatureSkill(monster.GetHighestMeleeSkill());
+                Aim(monster, "melee attack", fallback, row.Attack, () => fallback.Current);
+            }
             Aim(monster, "melee defense", monster.GetCreatureSkill(Skill.MeleeDefense), row.MeleeDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Melee, false));
             Aim(monster, "missile defense", monster.GetCreatureSkill(Skill.MissileDefense), row.MissileDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Missile, false));
             Aim(monster, "magic defense", monster.GetCreatureSkill(Skill.MagicDefense), row.MagicDefense, () => monster.GetEffectiveMagicDefense());
@@ -247,8 +277,9 @@ namespace ACE.Server.CreatureGeneration
 
         /// <summary>
         /// One point is x1.1 on a factor. Hit chances move on their odds, so a skill shifts by the log of the factor over the slope of the
-        /// hit roll (0.015 for a creature hitting a player, 0.03 for a player hitting a creature, 0.07 for magic), the same slopes the roll uses (melee, so the
-        /// attack shift is exact for melee only). A skill stays above 0 at low levels. Speed is applied to the wind-up time in <see cref="Finish"/>
+        /// hit roll (0.015 for a creature hitting a player, <see cref="SkillCheck.CustomDMPlayerAttackFactor"/> for a player hitting a creature or
+        /// casting on it), the same slopes the roll uses (melee, so the attack shift is exact for melee only). A skill stays above 0 at low levels.
+        /// Speed is applied to the wind-up time in <see cref="Finish"/>
         /// </summary>
         internal static CurveLevel WithPoints(CurveLevel row, FamilyPoints points)
         {
@@ -258,9 +289,10 @@ namespace ACE.Server.CreatureGeneration
             scaled.Damage *= PointFactor(points.Damage);
             scaled.Attack = Math.Max(1, scaled.Attack + OddsShift(points.Attack, 0.015));
             scaled.ArcherAttack = Math.Max(1, scaled.ArcherAttack + OddsShift(points.Attack, 0.015));
-            scaled.MeleeDefense = Math.Max(1, scaled.MeleeDefense + OddsShift(points.Defense, 0.03));
-            scaled.MissileDefense = Math.Max(1, scaled.MissileDefense + OddsShift(points.Defense, 0.03));
-            scaled.MagicDefense = Math.Max(1, scaled.MagicDefense + OddsShift(points.Defense, 0.07));
+            var defenseShift = OddsShift(points.Defense, SkillCheck.CustomDMPlayerAttackFactor);
+            scaled.MeleeDefense = Math.Max(1, scaled.MeleeDefense + defenseShift);
+            scaled.MissileDefense = Math.Max(1, scaled.MissileDefense + defenseShift);
+            scaled.MagicDefense = Math.Max(1, scaled.MagicDefense + defenseShift);
 
             return scaled;
         }
@@ -270,12 +302,12 @@ namespace ACE.Server.CreatureGeneration
         /// so a fight twice as long pays less than double. The points that raise the danger are left out: they are paid for with a shorter fight.
         /// Casting and shooting earn no bonus here, unlike in <see cref="Creature.GetCreatureDeathXP"/>
         /// </summary>
-        internal static int KillXp(CurveLevel row, FamilyPoints points)
+        internal static int KillXp(CurveLevel row, FamilyPoints points, int healthFactor = 1)
         {
             // Players hit the plain creature 80% of the time, and a defense point moves the odds of that
             var swings = 0.8 + 0.2 * PointFactor(points.Defense);
             var armor = SkillFormula.CalcArmorMod((float)row.Armor) / SkillFormula.CalcArmorMod((float)(row.Armor * PointFactor(points.Armor)));
-            var fight = FightTime * PointFactor(points.Health) * swings * armor;
+            var fight = FightTime * PointFactor(points.Health) * swings * armor * healthFactor;
 
             return (int)Math.Round(ACE.Server.Entity.Proficiency.GetStandardKillXP(row.Level) * (fight + PauseTime) / (FightTime + PauseTime));
         }

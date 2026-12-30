@@ -43,8 +43,7 @@
    "foes": [
     "Banderling"
    ],
-   "group": true,
-   "hp": "weenie"
+   "group": "standard"
   }
  },
  "ladder": [
