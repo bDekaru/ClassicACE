@@ -4,14 +4,6 @@
   3,
   130
  ],
- "points": {
-  "health": 0,
-  "defense": 0,
-  "armor": 0,
-  "attack": 0,
-  "damage": 0,
-  "speed": 0
- },
  "stages": {
   "captive": {
    "allies": [

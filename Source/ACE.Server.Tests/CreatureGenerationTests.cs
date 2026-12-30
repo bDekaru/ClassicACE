@@ -121,14 +121,6 @@ namespace ACE.Server.Tests
             Assert.IsTrue(Family(Rung(1, "A", 0, 5)).Validate().Any(e => e.Contains("outside")));
 
             var family = Family(Rung(1, "A", 1, 5));
-            family.Points.Health = 1;
-            Assert.IsTrue(family.Validate().Any(e => e.Contains("points")), "points not summing to 0");
-
-            family.Points.Health = 4;
-            family.Points.Attack = -4;
-            Assert.IsTrue(family.Validate().Any(e => e.Contains("points")), "points beyond the cap");
-
-            family = Family(Rung(1, "A", 1, 5));
             family.Stages["group"].Group = "huge";
             Assert.IsTrue(family.Validate().Any(e => e.Contains("group must be")));
 
@@ -352,30 +344,56 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
-        public void WithPoints_ShiftsFactorsAndMovesHitChancesOnTheirOdds()
+        public void ShippedTraits_AreSoundAndFollowTheTable()
         {
-            var row = SoundCurve().At(10);
-            var scaled = CreatureGenerator.WithPoints(row, new FamilyPoints { Health = 2, Armor = -1, Damage = -2, Attack = 1, Defense = 3 });
+            var traits = CreatureTraits.Load(Path.Combine(AppContext.BaseDirectory, "CreatureGeneration", "Data", "creature-types.json"));
 
-            Assert.AreEqual(row.Health * 1.21, scaled.Health, 1e-9);
-            Assert.AreEqual(row.Armor / 1.1, scaled.Armor, 1e-9);
-            Assert.AreEqual(row.Damage / 1.21, scaled.Damage, 1e-9);
+            Assert.AreEqual("warded", traits[CreatureType.Olthoi].Defense);
+            Assert.IsTrue(traits[CreatureType.Golem].Toughness > traits[CreatureType.Zefir].Toughness);
+        }
 
-            // The roll's odds are exp(slope x skill gap): a point moves them by x1.1 (attack) or /1.1 (defense, for the player's roll)
-            Assert.AreEqual(1.1, Math.Exp(0.015 * (scaled.Attack - row.Attack)), 1e-9);
-            Assert.AreEqual(1.1, Math.Exp(0.015 * (scaled.ArcherAttack - row.ArcherAttack)), 1e-9);
-            Assert.AreEqual(1.1, Math.Exp(0.03 * (scaled.CasterAttack - row.CasterAttack)), 1e-9);
-            Assert.AreEqual(row.SpellDamage / 1.21, scaled.SpellDamage, 1e-9);
-            Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(SkillCheck.CustomDMPlayerAttackFactor * (scaled.MeleeDefense - row.MeleeDefense)), 1e-9);
-            Assert.AreEqual(Math.Pow(1.1, 3), Math.Exp(SkillCheck.CustomDMPlayerAttackFactor * (scaled.MagicDefense - row.MagicDefense)), 1e-9);
+        [TestMethod]
+        public void Load_Traits_ThrowsOnABadRow()
+        {
+            var folder = WriteFolder(("tough.json", "{ \"Rat\": { \"toughness\": 3 } }"), ("style.json", "{ \"Rat\": { \"defense\": \"wet\" } }"),
+                ("null.json", "{ \"Rat\": null }"), ("type.json", "{ \"Rats\": { \"tempo\": \"fast\" } }"));
 
-            var low = row.Clone();
-            low.Attack = 10;
-            Assert.AreEqual(1, CreatureGenerator.WithPoints(low, new FamilyPoints { Attack = -3 }).Attack, "a shift never takes a skill to 0");
+            try
+            {
+                foreach (var file in new[] { "tough.json", "style.json", "null.json" })
+                    Assert.ThrowsExactly<InvalidDataException>(() => CreatureTraits.Load(Path.Combine(folder, file)), file);
 
-            Assert.AreEqual(row.Level, scaled.Level);
-            Assert.AreNotSame(row, scaled);
-            Assert.AreEqual(row.Health, SoundCurve().At(10).Health, "the curve row stays");
+                Assert.ThrowsExactly<JsonException>(() => CreatureTraits.Load(Path.Combine(folder, "type.json")));
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [TestMethod]
+        public void Traits_KeepTheHealthLostPerKillAndMoveTheHitChances()
+        {
+            var row = SoundCurve().At(50);
+            var plain = new CreatureTraits().Apply(row);
+            Assert.AreEqual(row.Health, plain.Health, 1e-9);
+            Assert.AreEqual(row.MeleeDefense, plain.MeleeDefense, 1e-9);
+
+            var tough = new CreatureTraits { Toughness = 1.3 }.Apply(row);
+            Assert.AreEqual(row.Health * row.Damage, tough.Health * tough.Damage, 1e-6);
+            Assert.AreEqual(row.Health * row.SpellDamage, tough.Health * tough.SpellDamage, 1e-6);
+
+            // the plain creature is hit 80% of the time
+            double Hit(double defense, double plainDefense) => 1 / (1 + Math.Exp(SkillCheck.CustomDMPlayerAttackFactor * (defense - plainDefense)) * 0.2 / 0.8);
+            var elusive = new CreatureTraits { Defense = "elusive" }.Apply(row);
+            Assert.AreEqual(0.65, Hit(elusive.MeleeDefense, row.MeleeDefense), 1e-9);
+            Assert.AreEqual(0.8, Hit(elusive.MissileDefense, row.MissileDefense), 1e-9);
+            Assert.AreEqual(0.65, Hit(elusive.MagicDefense, row.MagicDefense), 1e-9);
+
+            row.Armor = 10;
+            var armored = new CreatureTraits { Defense = "armored" }.Apply(row);
+            Assert.AreEqual(1, armored.Health / row.Health * SkillFormula.CalcArmorMod(10) / SkillFormula.CalcArmorMod((float)armored.Armor), 0.01, "as long a fight for weapons");
+            Assert.AreEqual(10, row.Armor, "the curve row stays");
         }
 
         [TestMethod]
@@ -413,17 +431,13 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
-        public void KillXp_IsAStandardKillPaidForTheTimeThePointsAdd()
+        public void KillXp_IsAStandardKillPaidForTheLengthOfTheFight()
         {
-            var row = SoundCurve().At(50);
             var standard = ACE.Server.Entity.Proficiency.GetStandardKillXP(50);
 
-            Assert.AreEqual(standard, CreatureGenerator.KillXp(row, new FamilyPoints()));
-            Assert.AreEqual(standard * (9 * 1.1 + 17) / 26, CreatureGenerator.KillXp(row, new FamilyPoints { Health = 1, Attack = -1 }), 1);
-            Assert.AreEqual(standard * (9 * 1.02 + 17) / 26, CreatureGenerator.KillXp(row, new FamilyPoints { Defense = 1 }), 1, "hit 78.4% of the time instead of 80%");
-            Assert.AreEqual(standard, CreatureGenerator.KillXp(row, new FamilyPoints { Damage = 1, Speed = -1 }), "as long a fight");
-            Assert.IsTrue(CreatureGenerator.KillXp(row, new FamilyPoints { Armor = 3 }) > standard);
-            Assert.AreEqual(standard * (9 * 6 + 17) / 26, CreatureGenerator.KillXp(row, new FamilyPoints(), 6), 1, "a group creature's fight is as much longer");
+            Assert.AreEqual(standard, CreatureGenerator.KillXp(50, 1));
+            Assert.AreEqual(standard * (9 * 1.3 + 17) / 26, CreatureGenerator.KillXp(50, 1.3), 1);
+            Assert.AreEqual(standard * (9 * 6 + 17) / 26, CreatureGenerator.KillXp(50, 6), 1);
         }
 
         [TestMethod]
@@ -499,6 +513,21 @@ namespace ACE.Server.Tests
             Assert.AreEqual(3.0, new CreatureGenerator.SwingProfile(shares, 2.0, 1).Cycle(1.0), 1e-9);
             Assert.AreEqual(1.5, new CreatureGenerator.SwingProfile(shares, 2.0, 2).Cycle(1.0), 1e-9, "a swing of two strikes");
             Assert.IsTrue(new CreatureGenerator.SwingProfile(shares, 1.0, 1).Cycle(1.0) < new CreatureGenerator.SwingProfile(shares, 2.0, 1).Cycle(1.0), "a faster swing has the shorter cycle");
+        }
+
+        [TestMethod]
+        public void StrikeRow_KeepsTheDamagePerSecondAtAnyWindUp()
+        {
+            var curve = SoundCurve();
+            var row = curve.At(10);
+            var swings = new CreatureGenerator.SwingProfile(new Dictionary<CombatBodyPart, double>(), 2.0, 1);
+
+            Assert.AreEqual(row.Damage * 2.5 / 2, CreatureGenerator.StrikeRow(row, curve, 0.5, swings).Damage, 1e-9);
+
+            // without a profile: the curve's cycle of 2 seconds, 1 of them wind-up
+            Assert.AreEqual(row.Damage, CreatureGenerator.StrikeRow(row, curve, 1, null).Damage, 1e-9);
+            Assert.AreEqual(row.Damage * 1.5 / 2, CreatureGenerator.StrikeRow(row, curve, 0.5, null).Damage, 1e-9);
+            Assert.AreEqual(row.Damage * 2.75 / 2, CreatureGenerator.StrikeRow(row, curve, 1.75, null).Damage, 1e-9);
         }
 
         [TestMethod]

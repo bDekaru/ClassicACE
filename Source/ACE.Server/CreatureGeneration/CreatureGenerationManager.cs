@@ -43,6 +43,11 @@ namespace ACE.Server.CreatureGeneration
         public static CreatureCurve Curve { get; private set; }
 
         /// <summary>
+        /// How each creature type fights, empty when the file failed to load: every type is plain then
+        /// </summary>
+        public static IReadOnlyDictionary<CreatureType, CreatureTraits> Traits { get; private set; } = new Dictionary<CreatureType, CreatureTraits>();
+
+        /// <summary>
         /// The difficulty level of each landblock (the high 16 bits of a cell id) and the median authored level of its spawns;
         /// a landblock that is not in it keeps its creatures as authored.
         /// </summary>
@@ -89,6 +94,16 @@ namespace ACE.Server.CreatureGeneration
 
             try
             {
+                Traits = CreatureTraits.Load(Path.Combine(DataFolder, "creature-types.json"));
+            }
+            catch (Exception ex)
+            {
+                Traits = new Dictionary<CreatureType, CreatureTraits>();
+                log.LogError(ex, "Creature generation: loading the creature types failed");
+            }
+
+            try
+            {
                 var map = JsonSerializer.Deserialize<LandblockLevelFile>(File.ReadAllText(Path.Combine(DataFolder, "landblock-levels.json")), ConfigManager.SerializerOptions);
                 LandblockLevels = map.Levels.Where(l => uint.TryParse(l.Key, NumberStyles.HexNumber, null, out _) && l.Value is [> 0, > 0])
                     .ToDictionary(l => uint.Parse(l.Key, NumberStyles.HexNumber), l => new LandblockLevel(l.Value[0], l.Value[1]));
@@ -123,7 +138,6 @@ namespace ACE.Server.CreatureGeneration
         /// <param name="generator">What spawns it, null for one placed directly in the landblock, which has its own guid</param>
         public static WorldObject TryCreate(uint wcid, Position location, WorldObject generator, ObjectGuid? guid = null)
         {
-            var curve = Curve;
             var authored = DatabaseManager.World.GetCachedWeenie(wcid);
             var placement = Placement(generator == null ? null : DatabaseManager.World.GetCachedWeenie(generator.WeenieClassId));
             if (GetLevel(authored, location, placement, generator as Creature) is not { } own)
@@ -143,27 +157,36 @@ namespace ACE.Server.CreatureGeneration
             var template = wcid == placed?.Wcid ? rung.Wcid : wcid;
 
             // A support caster fights with the few spells it has until its own profile exists
-            var caster = (placement?.GetProperty(PropertyString.SpawnArchetype) ?? authored.GetProperty(PropertyString.SpawnArchetype) ?? placed?.Archetype) == "caster";
+            var caster = IsCaster(authored, placement);
             var healthFactor = (placement?.GetProperty(PropertyString.SpawnGroup) ?? authored.GetProperty(PropertyString.SpawnGroup)) is { } group
                 ? FamilyStage.GroupSizes.GetValueOrDefault(group, 1) : family?.Stages[rung.Stage].HealthFactor() ?? 1;
 
+            return Create(template, level, caster, healthFactor, guid);
+        }
+
+        /// <summary>
+        /// A creature made from a weenie at a level, with the traits of its type. Null without a curve or the weenie, or when making it fails, which is logged
+        /// </summary>
+        public static WorldObject Create(uint wcid, int level, bool caster, int healthFactor, ObjectGuid? guid = null)
+        {
+            var curve = Curve;
             WorldObject creature = null;
 
             try
             {
-                var weenie = Built.GetOrAdd((template, level, caster), key => DatabaseManager.World.GetCachedWeenie(key.Item1) is { } found ? CreatureGenerator.Build(found, curve, key.Item2, key.Item3) : null);
+                var weenie = curve == null ? null : Built.GetOrAdd((wcid, level, caster), key => DatabaseManager.World.GetCachedWeenie(key.Item1) is { } found ? CreatureGenerator.Build(found, curve, key.Item2, key.Item3) : null);
                 if (weenie == null)
                     return null;
 
                 creature = guid == null ? WorldObjectFactory.CreateNewWorldObject(weenie) : WorldObjectFactory.CreateWorldObject(weenie, guid.Value);
                 if (creature is Creature monster)
-                    CreatureGenerator.Finish(monster, curve, family?.Points, healthFactor, caster);
+                    CreatureGenerator.Finish(monster, curve, Traits.GetValueOrDefault(monster.CreatureType ?? CreatureType.Invalid), healthFactor, caster);
 
                 return creature;
             }
             catch (Exception ex)
             {
-                log.LogError(ex, "Creature generation: making {Wcid} at level {Level} failed, the creature keeps its authored stats", template, level);
+                log.LogError(ex, "Creature generation: making {Wcid} at level {Level} failed", wcid, level);
                 creature?.Destroy();
                 return null;
             }
@@ -210,7 +233,13 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         private static Weenie Placement(Weenie generator) => generator?.WeenieType is WeenieType.Creature or WeenieType.Cow ? null : generator;
 
-        private static bool IsHostile(Weenie weenie) => weenie.WeenieType is WeenieType.Creature or WeenieType.Cow
+        /// <summary>
+        /// Whether a weenie's creature casts most of its attacks: what its placement says, then the weenie, then its rung
+        /// </summary>
+        internal static bool IsCaster(Weenie weenie, Weenie placement = null) => (placement?.GetProperty(PropertyString.SpawnArchetype) ?? weenie.GetProperty(PropertyString.SpawnArchetype)
+            ?? (Families.TryGetRung(weenie.WeenieClassId, out _, out var rung) ? rung.Archetype : null)) == "caster";
+
+        internal static bool IsHostile(Weenie weenie) => weenie.WeenieType is WeenieType.Creature or WeenieType.Cow
             && (PlayerKillerStatus?)weenie.GetProperty(PropertyInt.PlayerKillerStatus) is not (PlayerKillerStatus.RubberGlue or PlayerKillerStatus.Protected)
             && weenie.GetProperty(PropertyBool.NpcLooksLikeObject) != true;
 

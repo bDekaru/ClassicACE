@@ -142,26 +142,28 @@ namespace ACE.Server.CreatureGeneration
         /// <summary>
         /// Brings a creature made from <see cref="Build"/>'s weenie onto the curve. The skills, vitals and damage have to be set on the
         /// live creature: they count its attributes and what it wields, which the constructor rolled just now.
-        /// <paramref name="healthFactor"/> is a group creature's health over a solo one's.
+        /// <paramref name="traits"/> are its type's, null for a plain creature; <paramref name="healthFactor"/> is a group creature's health over a solo one's.
         /// </summary>
-        public static void Finish(Creature monster, CreatureCurve curve, FamilyPoints points = null, int healthFactor = 1, bool caster = false)
+        public static void Finish(Creature monster, CreatureCurve curve, CreatureTraits traits = null, int healthFactor = 1, bool caster = false)
         {
             var row = curve.At(monster.Level ?? 0);
             if (row == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
                 return;
 
             monster.IsProcedural = true;
-            points ??= new FamilyPoints();
+            traits ??= new CreatureTraits();
+            var fightLength = traits.Toughness * healthFactor;
             if (!monster.UseXpOverride)
             {
                 monster.UseXpOverride = true;
-                monster.XpOverride = KillXp(row, points, healthFactor);
+                monster.XpOverride = KillXp(row.Level, fightLength);
             }
-            row = WithPoints(row, points);
+            row = traits.Apply(row);
             row.Health *= healthFactor;
 
-            // The wind-up between attacks; the swing's own animation stays, so a point shortens the whole cycle by a little under x1.1
-            monster.PowerupTime = curve.PowerupTime / PointFactor(points.Speed);
+            // The wind-up between attacks, which the damage of its strikes, shots and spells follows below
+            var windUp = curve.PowerupTime * CreatureTraits.Tempos[traits.Tempo];
+            monster.PowerupTime = windUp;
 
             // What a creature wields from a create list set (Wield and Treasure) is what its corpse drops. The drop becomes a fresh copy in its
             // inventory, so that the item it fights with can be changed to the curve and the player still loots the original
@@ -195,7 +197,7 @@ namespace ACE.Server.CreatureGeneration
             // which are lowered by as much
             var spells = (monster.Biota.PropertiesSpellBook?.Keys ?? Enumerable.Empty<int>()).Select(id => new Spell(id)).ToList();
             var warDamage = CreatureSpellBook.MeanWarDamage(spells);
-            var castCycle = spells.Count > 0 ? monster.GetCastTime(spells[^1]) + curve.PowerupTime : 0;
+            var castCycle = spells.Count > 0 ? monster.GetCastTime(spells[^1]) + windUp : 0;
             var damagingShare = caster && warDamage > 0 ? CreatureSpellBook.DamagingShare(spells) : 1;
             monster.DamageRating = warDamage > 0 ? Creature.ModToRating((float)(row.SpellDamage * castCycle / row.Cycle / damagingShare / warDamage)) : 0;
             row.Damage /= Creature.GetPositiveRatingMod(monster.DamageRating.Value);
@@ -206,7 +208,7 @@ namespace ACE.Server.CreatureGeneration
             var bleedChance = Creature.InnateBleedChance(monster, weapon);
 
             var swings = SwingsOf(monster, weapon);
-            var strikeRow = StrikeRow(row, curve, swings);
+            var strikeRow = StrikeRow(row, curve, windUp, swings);
 
             // The weenie's body parts are shared by every creature made from it. Its attacking parts keep their strength relative to each other,
             // the special attacks (breaths) included: one factor brings the damage of an average strike to the curve's, counted after what the damage types do to the reference players
@@ -273,7 +275,7 @@ namespace ACE.Server.CreatureGeneration
             if (spells.Count > 0)
             {
                 // Two casts at least, and the attributes alone may give more
-                var attacks = FightTime * PointFactor(points.Health) * healthFactor * ManaReserve / castCycle;
+                var attacks = FightTime * fightLength * ManaReserve / castCycle;
                 var mana = Math.Max(attacks * CreatureSpellBook.ManaPerAttack(monster.Biota.PropertiesSpellBook), 2 * spells.Max(s => s.BaseMana));
                 SetMaxValue(monster, "mana", monster.Mana, Math.Max(mana, monster.Mana.MaxValue - monster.Mana.StartingValue));
             }
@@ -283,12 +285,12 @@ namespace ACE.Server.CreatureGeneration
 
         /// <summary>
         /// The curve's damage is for a strike every Cycle seconds: a creature that strikes more slowly hits harder by as much, one that strikes
-        /// more often softer, so its damage per second is the curve's. Family speed points are left out, as they are what raises it
+        /// more often softer, so its damage per second is the curve's. Without a profile only its wind-up tells its pace
         /// </summary>
-        private static CurveLevel StrikeRow(CurveLevel row, CreatureCurve curve, SwingProfile swings)
+        internal static CurveLevel StrikeRow(CurveLevel row, CreatureCurve curve, double windUp, SwingProfile swings)
         {
             var strikeRow = row.Clone();
-            strikeRow.Damage = row.Damage * (swings != null ? swings.Cycle(curve.PowerupTime) / row.Cycle : 1);
+            strikeRow.Damage = row.Damage * (swings?.Cycle(windUp) ?? row.Cycle - curve.PowerupTime + windUp) / row.Cycle;
 
             return strikeRow;
         }
@@ -306,7 +308,7 @@ namespace ACE.Server.CreatureGeneration
             var weapon = monster.GetEquippedMeleeWeapon();
             if (weapon != null)
             {
-                var strikeRow = StrikeRow(row, curve, SwingsOf(monster, weapon));
+                var strikeRow = StrikeRow(row, curve, monster.PowerupTime.Value, SwingsOf(monster, weapon));
                 foreach (var hand in new[] { weapon, monster.GetDualWieldWeapon() }.Where(w => w != null))
                     SetDamage(monster, strikeRow, curve, hand, hand, 1 + Creature.InnateBleedChance(monster, hand));
             }
@@ -323,7 +325,7 @@ namespace ACE.Server.CreatureGeneration
 
             // Set after the skill: at low levels the attributes alone can give more than its target
             var shotRow = row.Clone();
-            shotRow.Damage = row.Damage * ShotCycle(monster, curve) / row.Cycle * ShotHitFactor(row, monster.GetEffectiveAttackSkill());
+            shotRow.Damage = row.Damage * ShotCycle(monster) / row.Cycle * ShotHitFactor(row, monster.GetEffectiveAttackSkill());
             SetDamage(monster, shotRow, curve, ammo, launcher, 1);
         }
 
@@ -383,47 +385,11 @@ namespace ACE.Server.CreatureGeneration
         }
 
         /// <summary>
-        /// One point is x1.1 on a factor. Hit chances move on their odds, so a skill shifts by the log of the factor over the slope of the
-        /// hit roll (0.015 for a creature hitting a player and 0.03 for one casting on them, <see cref="SkillCheck.CustomDMPlayerAttackFactor"/> for a player hitting a creature or
-        /// casting on it), the same slopes the roll uses (melee, so the attack shift is exact for melee only). A skill stays above 0 at low levels.
-        /// Speed is applied to the wind-up time in <see cref="Finish"/>
+        /// A standard kill of the level, paid for the fight's length over the plain creature's. The pause between fights stays the same, so a fight
+        /// twice as long pays less than double. Casting and shooting earn no bonus here, unlike in <see cref="Creature.GetCreatureDeathXP"/>
         /// </summary>
-        internal static CurveLevel WithPoints(CurveLevel row, FamilyPoints points)
-        {
-            var scaled = row.Clone();
-            scaled.Health *= PointFactor(points.Health);
-            scaled.Armor *= PointFactor(points.Armor);
-            scaled.Damage *= PointFactor(points.Damage);
-            scaled.SpellDamage *= PointFactor(points.Damage);
-            scaled.Attack = Math.Max(1, scaled.Attack + OddsShift(points.Attack, 0.015));
-            scaled.ArcherAttack = Math.Max(1, scaled.ArcherAttack + OddsShift(points.Attack, 0.015));
-            scaled.CasterAttack = Math.Max(1, scaled.CasterAttack + OddsShift(points.Attack, 0.03));
-            var defenseShift = OddsShift(points.Defense, SkillCheck.CustomDMPlayerAttackFactor);
-            scaled.MeleeDefense = Math.Max(1, scaled.MeleeDefense + defenseShift);
-            scaled.MissileDefense = Math.Max(1, scaled.MissileDefense + defenseShift);
-            scaled.MagicDefense = Math.Max(1, scaled.MagicDefense + defenseShift);
-
-            return scaled;
-        }
-
-        /// <summary>
-        /// A standard kill of the level, paid for the time that the family's points add to the fight. The pause between fights stays the same,
-        /// so a fight twice as long pays less than double. The points that raise the danger are left out: they are paid for with a shorter fight.
-        /// Casting and shooting earn no bonus here, unlike in <see cref="Creature.GetCreatureDeathXP"/>
-        /// </summary>
-        internal static int KillXp(CurveLevel row, FamilyPoints points, int healthFactor = 1)
-        {
-            // Players hit the plain creature 80% of the time, and a defense point moves the odds of that
-            var swings = 0.8 + 0.2 * PointFactor(points.Defense);
-            var armor = SkillFormula.CalcArmorMod((float)row.Armor) / SkillFormula.CalcArmorMod((float)(row.Armor * PointFactor(points.Armor)));
-            var fight = FightTime * PointFactor(points.Health) * swings * armor * healthFactor;
-
-            return (int)Math.Round(ACE.Server.Entity.Proficiency.GetStandardKillXP(row.Level) * (fight + PauseTime) / (FightTime + PauseTime));
-        }
-
-        private static double PointFactor(int points) => Math.Pow(FamilyPoints.Step, points);
-
-        private static double OddsShift(int points, double slope) => points * Math.Log(FamilyPoints.Step) / slope;
+        internal static int KillXp(int level, double fightLength) =>
+            (int)Math.Round(ACE.Server.Entity.Proficiency.GetStandardKillXP(level) * (FightTime * fightLength + PauseTime) / (FightTime + PauseTime));
 
         private static PropertiesAttribute Attribute(uint value) => new() { InitLevel = value };
 
@@ -555,14 +521,14 @@ namespace ACE.Server.CreatureGeneration
         /// <summary>
         /// The seconds a shot takes, powerup time included: aiming, then reloading and returning to rest, as the missile attack does
         /// </summary>
-        private static double ShotCycle(Creature monster, CreatureCurve curve)
+        private static double ShotCycle(Creature monster)
         {
             var stance = monster.GetCombatStance();
             var aim = MotionTable.GetAnimationLength(monster.MotionTableId, stance, MotionCommand.AimLevel);
             var reload = MotionTable.GetAnimationLength(monster.MotionTableId, stance, MotionCommand.Reload, monster.GetAnimSpeed());
             var link = MotionTable.GetAnimationLength(monster.MotionTableId, stance, reload > 0 ? MotionCommand.Reload : MotionCommand.AimLevel, MotionCommand.Ready);
 
-            return aim + reload + link + curve.PowerupTime;
+            return aim + reload + link + monster.PowerupTime.Value;
         }
 
         /// <summary>

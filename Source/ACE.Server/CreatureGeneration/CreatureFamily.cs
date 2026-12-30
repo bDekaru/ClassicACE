@@ -15,13 +15,10 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         public const int MaxLevel = 130;
 
-        public const int MaxPointsPerFactor = 3;
-
         public static readonly string[] Archetypes = { "melee", "archer", "caster", "support_caster" };
 
         public string Family { get; set; }
         public int[] Levels { get; set; }
-        public FamilyPoints Points { get; set; } = new();
         public Dictionary<string, FamilyStage> Stages { get; set; } = new();
         public List<LadderRung> Ladder { get; set; } = new();
 
@@ -46,10 +43,6 @@ namespace ACE.Server.CreatureGeneration
 
             if (Levels == null || Levels.Length != 2 || Levels[0] < 1 || Levels[0] > Levels[1] || Levels[1] > MaxLevel)
                 errors.Add($"levels must be [min, max] within 1-{MaxLevel}");
-
-            var factors = Points.All;
-            if (factors.Sum() != 0 || factors.Any(p => Math.Abs(p) > MaxPointsPerFactor))
-                errors.Add($"points must sum to 0 with each within +-{MaxPointsPerFactor}");
 
             foreach (var (name, stage) in Stages)
                 if (stage.Group != null && !FamilyStage.GroupSizes.ContainsKey(stage.Group))
@@ -88,26 +81,6 @@ namespace ACE.Server.CreatureGeneration
 
             return errors;
         }
-    }
-
-    /// <summary>
-    /// Difficulty shifts between kill time (health, defense, armor) and danger (attack, damage, speed) in steps of x1.1.
-    /// </summary>
-    public class FamilyPoints
-    {
-        /// <summary>
-        /// What one point multiplies a factor by
-        /// </summary>
-        public const double Step = 1.1;
-
-        public int Health { get; set; }
-        public int Defense { get; set; }
-        public int Armor { get; set; }
-        public int Attack { get; set; }
-        public int Damage { get; set; }
-        public int Speed { get; set; }
-
-        public int[] All => new[] { Health, Defense, Armor, Attack, Damage, Speed };
     }
 
     /// <summary>
