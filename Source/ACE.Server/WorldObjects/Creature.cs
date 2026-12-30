@@ -182,7 +182,9 @@ namespace ACE.Server.WorldObjects
 
                 GenerateWieldedTreasure();
 
-                EquipInventoryItems();
+                // melee and missile weapons have separate slots: a second weapon stays in the inventory
+                var unarmed = GetEquippedMainHand() == null;
+                EquipInventoryItems(false, unarmed, unarmed, unarmed);
 
                 GenerateInventoryTreasure();
 
