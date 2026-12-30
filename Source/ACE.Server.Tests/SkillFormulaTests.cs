@@ -42,6 +42,29 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
+        public void UnarmedAttributeFactorDependsOnRuleset()
+        {
+            var prev = ConfigManager.Config;
+            try
+            {
+                var config = new MasterConfiguration();
+                config.Server.WorldRuleset = Ruleset.CustomDM;
+                ConfigManager.Initialize(config);
+
+                Assert.AreEqual(2.3f, SkillFormula.GetAttributeMod(255, Skill.UnarmedCombat), 0.0001f);
+                Assert.AreEqual(3.2f, SkillFormula.GetAttributeMod(255, Skill.Sword), 0.0001f);
+
+                config.Server.WorldRuleset = Ruleset.Infiltration;
+                Assert.AreEqual(1.8f, SkillFormula.GetAttributeMod(255, Skill.UnarmedCombat), 0.0001f);
+            }
+            finally
+            {
+                if (prev != null)
+                    ConfigManager.Initialize(prev);
+            }
+        }
+
+        [TestMethod]
         public void CalcArmorFlatDRScalesQuadratically()
         {
             Assert.AreEqual(0.0f, SkillFormula.CalcArmorFlatDR(0.0f));

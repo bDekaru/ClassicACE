@@ -3,16 +3,16 @@ Elemental Crossbow Mutation #1:
 Tier chances: 1, 1, 1, 1, 1, 1
 
     - Chance 15%:
-        DamageMod = 2.47
+        DamageMod = 2.1
 
     - Chance 35%:
-        DamageMod = 2.5
+        DamageMod = 2.13
 
     - Chance 35%:
-        DamageMod = 2.53
+        DamageMod = 2.15
 
     - Chance 15%:
-        DamageMod = 2.55
+        DamageMod = 2.17
 
 Elemental Crossbow Mutation #2:
 
