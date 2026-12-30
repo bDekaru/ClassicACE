@@ -1560,7 +1560,11 @@ namespace ACE.Server.Factories
                     roll.WeaponType = weaponType;
                 else
                     roll.WeaponType = TreasureRoll.GetWeaponTypeFromWeapon(item);
-                MutateMissileWeapon(item, profile, isMagical, roll);
+                // throwing weapons are listed with the atlatls but use the melee scripts, as in CreateAndMutateWcid
+                if (item.IsThrownWeapon)
+                    MutateMeleeWeapon(item, profile, isMagical, roll);
+                else
+                    MutateMissileWeapon(item, profile, isMagical, roll);
             }
             else if (CasterWcids.Contains(roll.Wcid))
             {
