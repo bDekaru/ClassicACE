@@ -531,6 +531,15 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
+        public void MoveSkillAt_KeepsTheWeeniesPaceAndGrowsWithTheLevel()
+        {
+            Assert.AreEqual(130, CreatureGenerator.MoveSkillAt(130, 30, 30), 1e-9);
+            Assert.AreEqual(260, CreatureGenerator.MoveSkillAt(130, 5, 40), 1e-9, "8 times the level");
+            Assert.AreEqual(300, CreatureGenerator.MoveSkillAt(300, 126, 90), 1e-9, "level 126 is 90 on the curve");
+            Assert.AreEqual(2, CreatureGenerator.MoveSkillAt(300, 20, 60) / CreatureGenerator.MoveSkillAt(150, 20, 60), 1e-9, "a fast kind stays as much faster");
+        }
+
+        [TestMethod]
         public void MeanStrikeDamage_FollowsHowOftenEachPartStrikes()
         {
             var row = SoundCurve().At(10);

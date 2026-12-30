@@ -92,12 +92,12 @@ namespace ACE.Server.Command.Handlers
 
             var traits = CreatureGenerationManager.Traits.GetValueOrDefault(creature.CreatureType ?? CreatureType.Invalid) ?? new CreatureTraits();
             CommandHandlerHelper.WriteOutputInfo(session, $"{creature.Name} ({weenie.WeenieClassId}), level {creature.Level}{(caster ? " caster" : "")}: health {creature.Health.MaxValue}, attack {creature.GetEffectiveAttackSkill()}, " +
-                $"defense {creature.GetEffectiveDefenseSkill(CombatType.Melee, false)} melee, {creature.GetEffectiveDefenseSkill(CombatType.Missile, false)} missile, {creature.GetEffectiveMagicDefense()} magic; {creature.XpOverride} XP. " +
+                $"defense {creature.GetEffectiveDefenseSkill(CombatType.Melee, false)} melee, {creature.GetEffectiveDefenseSkill(CombatType.Missile, false)} missile, {creature.GetEffectiveMagicDefense()} magic; runs {creature.MoveSpeed:0.0} m/s; {creature.XpOverride} XP. " +
                 $"Traits of {creature.CreatureType}: toughness {traits.Toughness}, {traits.Defense}, {traits.Tempo}.");
         }
 
         /// <summary>
-        /// The hostile weenie of a type whose authored level is the nearest once brought to the scale of 1-100, any of them when several are as near
+        /// The hostile weenie of a type whose authored level is the nearest on the curve's scale, any of them when several are as near
         /// </summary>
         private static Weenie FindWeenie(CreatureType type, int level, string archetype)
         {
@@ -107,10 +107,7 @@ namespace ACE.Server.Command.Handlers
                           where t.Type == (ushort)PropertyInt.CreatureType && t.Value == (int)type && l.Type == (ushort)PropertyInt.Level
                           select new { t.ObjectId, Level = l.Value }).ToList();
 
-            // authored levels go to 240: up to 50 they stay, 126 becomes 90 and 240 becomes 120
-            static double Scale(int authored) => authored <= 50 ? authored : authored <= 126 ? 50 + (authored - 50) * 40 / 76.0 : 90 + (authored - 126) * 30 / 114.0;
-
-            foreach (var near in levels.GroupBy(l => Math.Abs(Scale(l.Level) - level)).OrderBy(g => g.Key))
+            foreach (var near in levels.GroupBy(l => Math.Abs(CreatureCurve.FromAuthored(l.Level) - level)).OrderBy(g => g.Key))
             {
                 var fitting = near.Select(l => DatabaseManager.World.GetCachedWeenie(l.ObjectId)).Where(w => w != null && CreatureGenerationManager.IsHostile(w)
                     && w.GetProperty(PropertyBool.LevelGenerationExcluded) != true && (archetype == null || CreatureGenerationManager.IsCaster(w) == (archetype == "caster"))).ToList();

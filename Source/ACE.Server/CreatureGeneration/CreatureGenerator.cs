@@ -8,6 +8,8 @@ using Microsoft.Extensions.Logging;
 
 using ACE.Common;
 using ACE.Common.Logging;
+using ACE.Database;
+using ACE.DatLoader;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
@@ -164,6 +166,10 @@ namespace ACE.Server.CreatureGeneration
             // The wind-up between attacks, which the damage of its strikes, shots and spells follows below
             var windUp = curve.PowerupTime * CreatureTraits.Tempos[traits.Tempo];
             monster.PowerupTime = windUp;
+
+            SetMoveSkill(monster, Skill.Run);
+            SetMoveSkill(monster, Skill.Jump);
+            monster.UpdateMovementSpeed();
 
             // What a creature wields from a create list set (Wield and Treasure) is what its corpse drops. The drop becomes a fresh copy in its
             // inventory, so that the item it fights with can be changed to the curve and the player still loots the original
@@ -390,6 +396,32 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         internal static int KillXp(int level, double fightLength) =>
             (int)Math.Round(ACE.Server.Entity.Proficiency.GetStandardKillXP(level) * (FightTime * fightLength + PauseTime) / (FightTime + PauseTime));
+
+        /// <summary>
+        /// Takes the Run or Jump skill that the curve's attributes give a creature to its weenie's own, brought to the level. The curve
+        /// has neither: each kind keeps its way of moving
+        /// </summary>
+        private static void SetMoveSkill(Creature monster, Skill name)
+        {
+            var authored = DatabaseManager.World.GetCachedWeenie(monster.WeenieClassId);
+            if (authored?.GetProperty(PropertyInt.Level) is not { } authoredLevel || authored.PropertiesAttribute == null)
+                return;
+
+            uint Authored(uint attribute) => authored.PropertiesAttribute.TryGetValue((PropertyAttribute)attribute, out var value) ? value.InitLevel + value.LevelFromCP : 0;
+
+            var skill = monster.GetCreatureSkill(name);
+            var formula = DatManager.PortalDat.SkillTable.SkillBaseHash[(uint)name].Formula;
+            var authoredSkill = (int)skill.Base;
+            if (skill.IsUsable)
+                authoredSkill += (int)AttributeFormula.GetFormula(formula, Authored(formula.Attr1), Authored(formula.Attr2)) - (int)AttributeFormula.GetFormula(monster, formula, false);
+
+            skill.Offset = (int)Math.Round(MoveSkillAt(authoredSkill, authoredLevel, monster.Level ?? 0)) - (int)skill.Base;
+        }
+
+        /// <summary>
+        /// A weenie's Run or Jump skill at another level: across the authored creatures Run grows with the cube root of the level
+        /// </summary>
+        internal static double MoveSkillAt(int authoredSkill, int authoredLevel, int level) => authoredSkill * Math.Cbrt(level / CreatureCurve.FromAuthored(authoredLevel));
 
         private static PropertiesAttribute Attribute(uint value) => new() { InitLevel = value };
 

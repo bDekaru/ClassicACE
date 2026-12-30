@@ -144,6 +144,11 @@ namespace ACE.Server.WorldObjects.Entity
             }
         }
 
+        /// <summary>
+        /// Added to the base level. Unlike the initial level it can take a creature's skill below what its attributes give. Not saved
+        /// </summary>
+        public int Offset { get; set; }
+
         public uint Base
         {
             get
@@ -154,6 +159,9 @@ namespace ACE.Server.WorldObjects.Entity
                     total = AttributeFormula.GetFormula(creature, Skill, false);
 
                 total += InitLevel + Ranks;
+
+                if (Offset != 0)
+                    total = (uint)Math.Max(0, (int)total + Offset);
 
                 if (creature is Player player)
                     total += GetAugBonus_Base(player);
@@ -174,6 +182,9 @@ namespace ACE.Server.WorldObjects.Entity
                     total = AttributeFormula.GetFormula(creature, Skill);
 
                 total += InitLevel + Ranks;
+
+                if (Offset != 0)
+                    total = (uint)Math.Max(0, (int)total + Offset);
 
                 var player = creature as Player;
 

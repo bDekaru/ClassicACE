@@ -29,6 +29,11 @@ namespace ACE.Server.CreatureGeneration
         public CurveLevel At(int level) => level >= 1 && level <= Levels.Count ? Levels[level - 1] : null;
 
         /// <summary>
+        /// Where an authored level lies on the curve's scale: authored levels go to 240, so up to 50 they stay, 126 becomes 90 and 240 becomes 120
+        /// </summary>
+        public static double FromAuthored(int level) => level <= 50 ? Math.Max(1, level) : level <= 126 ? 50 + (level - 50) * 40 / 76.0 : 90 + (level - 126) * 30 / 114.0;
+
+        /// <summary>
         /// Throws a <see cref="JsonException"/> when the file is not valid JSON, an <see cref="InvalidDataException"/> when it fails <see cref="Validate"/>.
         /// </summary>
         public static CreatureCurve Load(string path)
