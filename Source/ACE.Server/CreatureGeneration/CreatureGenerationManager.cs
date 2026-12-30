@@ -14,9 +14,11 @@ using ACE.Common;
 using ACE.Common.Logging;
 using ACE.Database;
 using ACE.Entity;
+using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
 using ACE.Server.Factories;
+using ACE.Server.Managers;
 using ACE.Server.WorldObjects;
 
 namespace ACE.Server.CreatureGeneration
@@ -61,9 +63,9 @@ namespace ACE.Server.CreatureGeneration
         private const int MaxSpread = 5;
 
         /// <summary>
-        /// The weenies made at a level, by the rung's weenie and the level. They are immutable, so creatures share them.
+        /// The weenies made at a level, by the weenie, the level and whether it is a caster. They are immutable, so creatures share them.
         /// </summary>
-        private static readonly ConcurrentDictionary<(uint, int), Weenie> Built = new();
+        private static readonly ConcurrentDictionary<(uint, int, bool), Weenie> Built = new();
 
         /// <summary>
         /// The landblocks and families already reported as outside the family's levels
@@ -116,42 +118,46 @@ namespace ACE.Server.CreatureGeneration
         }
 
         /// <summary>
-        /// A creature of the weenie's family at the level of the landblock it spawns in, or null when the weenie keeps its authored stats
-        /// (outside CustomDM, in no family, in a landblock without a level, or at a level the curve does not reach).
+        /// A creature at the level of where it spawns, or null when the weenie keeps its authored stats (see <see cref="GetLevel"/>)
         /// </summary>
-        public static WorldObject TryCreate(uint wcid, Position location)
+        /// <param name="generator">What spawns it, null for one placed directly in the landblock, which has its own guid</param>
+        public static WorldObject TryCreate(uint wcid, Position location, WorldObject generator, ObjectGuid? guid = null)
         {
             var curve = Curve;
-            if (curve == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
+            var authored = DatabaseManager.World.GetCachedWeenie(wcid);
+            var placement = Placement(generator == null ? null : DatabaseManager.World.GetCachedWeenie(generator.WeenieClassId));
+            if (GetLevel(authored, location, placement, generator as Creature) is not { } own)
                 return null;
 
-            if (!Families.TryGetRung(wcid, out var family, out var placed) || location == null || !LandblockLevels.TryGetValue(location.Landblock, out var map))
-                return null;
+            Families.TryGetRung(wcid, out var family, out var placed);
 
-            var (min, max) = (family.Levels[0], family.Levels[1]);
-            if ((map.Level < min || map.Level > max) && ReportedOutOfRange.TryAdd((location.Landblock, family.Family), 0))
-                log.LogWarning("Creature generation: landblock {Landblock:X4} is level {Level}, outside the {Min}-{Max} of family {Family}", location.Landblock, map.Level, min, max, family.Family);
-
-            var own = RelativeLevel(map, DatabaseManager.World.GetCachedWeenie(wcid)?.GetProperty(PropertyInt.Level));
-            var spread = Math.Clamp((int)Math.Round(own * SpreadShare), 1, MaxSpread);
-            var level = Math.Clamp(own + ThreadSafeRandom.Next(-spread, spread), min, max);
+            var level = own;
+            if (placement?.GetProperty(PropertyInt.SpawnLevelFixed) == null && authored.GetProperty(PropertyInt.SpawnLevelFixed) == null)
+            {
+                var spread = Math.Clamp((int)Math.Round(own * SpreadShare), 1, MaxSpread);
+                level = Math.Clamp(own + ThreadSafeRandom.Next(-spread, spread), family?.Levels[0] ?? 1, family?.Levels[1] ?? CreatureFamily.MaxLevel);
+            }
 
             // A variant keeps its own weenie (emotes, loot, look) at the level; the main weenie of a rung can give way to another rung
-            var rung = family.ChooseRung(placed, level);
-            var template = wcid == placed.Wcid ? rung.Wcid : wcid;
+            var rung = family?.ChooseRung(placed, level);
+            var template = wcid == placed?.Wcid ? rung.Wcid : wcid;
+
+            // A support caster fights with the few spells it has until its own profile exists
+            var caster = (placement?.GetProperty(PropertyString.SpawnArchetype) ?? authored.GetProperty(PropertyString.SpawnArchetype) ?? placed?.Archetype) == "caster";
+            var healthFactor = (placement?.GetProperty(PropertyString.SpawnGroup) ?? authored.GetProperty(PropertyString.SpawnGroup)) is { } group
+                ? FamilyStage.GroupSizes.GetValueOrDefault(group, 1) : family?.Stages[rung.Stage].HealthFactor() ?? 1;
 
             WorldObject creature = null;
 
             try
             {
-                var caster = placed.Archetype is "caster" or "support_caster";
-                var weenie = Built.GetOrAdd((template, level), key => DatabaseManager.World.GetCachedWeenie(key.Item1) is { } found ? CreatureGenerator.Build(found, curve, key.Item2, caster) : null);
+                var weenie = Built.GetOrAdd((template, level, caster), key => DatabaseManager.World.GetCachedWeenie(key.Item1) is { } found ? CreatureGenerator.Build(found, curve, key.Item2, key.Item3) : null);
                 if (weenie == null)
                     return null;
 
-                creature = WorldObjectFactory.CreateNewWorldObject(weenie);
+                creature = guid == null ? WorldObjectFactory.CreateNewWorldObject(weenie) : WorldObjectFactory.CreateWorldObject(weenie, guid.Value);
                 if (creature is Creature monster)
-                    CreatureGenerator.Finish(monster, curve, family.Points, family.Stages[rung.Stage].HealthFactor(), caster);
+                    CreatureGenerator.Finish(monster, curve, family?.Points, healthFactor, caster);
 
                 return creature;
             }
@@ -162,6 +168,51 @@ namespace ACE.Server.CreatureGeneration
                 return null;
             }
         }
+
+        /// <summary>
+        /// The level that a weenie's creature gets at a location, before the random spread. Null when it keeps its authored stats: outside CustomDM,
+        /// excluded, in no family while the default for those is off, or in a landblock without a level.
+        /// </summary>
+        /// <param name="generator">The weenie of what spawns it: one placement can have its own level properties</param>
+        /// <param name="summoner">The creature that spawns it: what a generated one summons takes its level</param>
+        public static int? GetLevel(Weenie weenie, Position location, Weenie generator = null, Creature summoner = null)
+        {
+            if (Curve == null || weenie == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
+                return null;
+
+            if (!Families.TryGetRung(weenie.WeenieClassId, out var family, out _) && !(PropertyManager.GetBool("creature_generation_default").Item && IsHostile(weenie)))
+                return null;
+
+            var placement = Placement(generator);
+            if ((placement?.GetProperty(PropertyBool.LevelGenerationExcluded) ?? weenie.GetProperty(PropertyBool.LevelGenerationExcluded)) == true)
+                return null;
+
+            if ((placement?.GetProperty(PropertyInt.SpawnLevelFixed) ?? weenie.GetProperty(PropertyInt.SpawnLevelFixed)) is { } fixedLevel)
+                return Math.Clamp(fixedLevel, 1, CreatureFamily.MaxLevel);
+
+            var (min, max) = family == null ? (1, CreatureFamily.MaxLevel) : (family.Levels[0], family.Levels[1]);
+
+            if (summoner?.IsProcedural == true)
+                return Math.Clamp(summoner.Level ?? 1, min, max);
+
+            if (location == null || !LandblockLevels.TryGetValue(location.Landblock, out var map))
+                return null;
+
+            if ((map.Level < min || map.Level > max) && ReportedOutOfRange.TryAdd((location.Landblock, family.Family), 0))
+                log.LogWarning("Creature generation: landblock {Landblock:X4} is level {Level}, outside the {Min}-{Max} of family {Family}", location.Landblock, map.Level, min, max, family.Family);
+
+            var offset = placement?.GetProperty(PropertyInt.SpawnLevelOffsetPercent) ?? weenie.GetProperty(PropertyInt.SpawnLevelOffsetPercent) ?? 0;
+            return Math.Clamp((int)Math.Round(RelativeLevel(map, weenie.GetProperty(PropertyInt.Level)) * (1 + offset / 100.0)), min, max);
+        }
+
+        /// <summary>
+        /// The generator when its properties are about what it spawns: a creature's are about itself
+        /// </summary>
+        private static Weenie Placement(Weenie generator) => generator?.WeenieType is WeenieType.Creature or WeenieType.Cow ? null : generator;
+
+        private static bool IsHostile(Weenie weenie) => weenie.WeenieType is WeenieType.Creature or WeenieType.Cow
+            && (PlayerKillerStatus?)weenie.GetProperty(PropertyInt.PlayerKillerStatus) is not (PlayerKillerStatus.RubberGlue or PlayerKillerStatus.Protected)
+            && weenie.GetProperty(PropertyBool.NpcLooksLikeObject) != true;
 
         /// <summary>
         /// The landblock's level for a creature of an authored level: officers stay above the rest, within limits

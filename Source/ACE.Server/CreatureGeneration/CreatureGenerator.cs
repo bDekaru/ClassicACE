@@ -152,21 +152,21 @@ namespace ACE.Server.CreatureGeneration
 
             monster.IsProcedural = true;
             points ??= new FamilyPoints();
-            monster.UseXpOverride = true;
-            monster.XpOverride = KillXp(row, points, healthFactor);
+            if (!monster.UseXpOverride)
+            {
+                monster.UseXpOverride = true;
+                monster.XpOverride = KillXp(row, points, healthFactor);
+            }
             row = WithPoints(row, points);
             row.Health *= healthFactor;
-
-            // What it wields decides, not its rung's archetype: a melee creature's weenie may roll a thrown weapon, an archer's a melee one
-            var archer = monster.GetEquippedMissileWeapon() != null;
-            var attackTarget = archer ? row.ArcherAttack : row.Attack;
 
             // The wind-up between attacks; the swing's own animation stays, so a point shortens the whole cycle by a little under x1.1
             monster.PowerupTime = curve.PowerupTime / PointFactor(points.Speed);
 
             // What a creature wields from a create list set (Wield and Treasure) is what its corpse drops. The drop becomes a fresh copy in its
-            // inventory, so that the wielded item can be changed to the curve and the player still loots the original
-            foreach (var item in monster.EquippedObjects.Values.Where(i => (i.DestinationType & DestinationType.Treasure) != 0).ToList())
+            // inventory, so that the item it fights with can be changed to the curve and the player still loots the original
+            foreach (var item in monster.EquippedObjects.Values.Concat(monster.Inventory.Values.Where(i => IsWeapon(i) && (i.DestinationType & DestinationType.Wield) != 0))
+                .Where(i => (i.DestinationType & DestinationType.Treasure) != 0).ToList())
             {
                 var loot = WorldObjectFactory.CreateNewWorldObject(item.WeenieClassId);
                 if (loot != null)
@@ -179,8 +179,11 @@ namespace ACE.Server.CreatureGeneration
                 item.DestinationType = DestinationType.Wield;
             }
 
+            // It can switch to these in a fight
+            var spares = monster.Inventory.Values.Where(i => IsWeapon(i) && (i.DestinationType & DestinationType.Treasure) == 0).ToList();
+
             // Armor is all in the body parts: worn armor only looks like it, and weapons and shields can't be appraised for their damage
-            foreach (var item in monster.EquippedObjects.Values)
+            foreach (var item in monster.EquippedObjects.Values.Concat(spares))
             {
                 if (item is Clothing && !item.IsShield)
                     item.SetProperty(PropertyInt.ArmorLevel, 0);
@@ -201,13 +204,9 @@ namespace ACE.Server.CreatureGeneration
             // curve (the data has them low for this reason). A breath does not bleed: it is set to the curve's damage itself
             var weapon = monster.GetEquippedMeleeWeapon();
             var bleedChance = Creature.InnateBleedChance(monster, weapon);
-            var bleedFactor = 1 + bleedChance;
 
-            // The curve's damage is for a strike every Cycle seconds: a creature that strikes more slowly hits harder by as much, one that strikes
-            // more often softer, so its damage per second is the curve's. Family speed points are left out, as they are what raises it
             var swings = SwingsOf(monster, weapon);
-            var strikeRow = row.Clone();
-            strikeRow.Damage = row.Damage * (swings != null ? swings.Cycle(curve.PowerupTime) / row.Cycle : 1);
+            var strikeRow = StrikeRow(row, curve, swings);
 
             // The weenie's body parts are shared by every creature made from it. Its attacking parts keep their strength relative to each other,
             // the special attacks (breaths) included: one factor brings the damage of an average strike to the curve's, counted after what the damage types do to the reference players
@@ -236,7 +235,7 @@ namespace ACE.Server.CreatureGeneration
 
                 if (part.DVal > 0)
                 {
-                    var onCurve = p.Key == CombatBodyPart.Breath && bleedChance > 0 ? strikeRow.Damage / partMod / row.FactorOf(part.DType) : part.DVal * damageScale / bleedFactor;
+                    var onCurve = p.Key == CombatBodyPart.Breath && bleedChance > 0 ? strikeRow.Damage / partMod / row.FactorOf(part.DType) : part.DVal * damageScale / (1 + bleedChance);
                     part.DVal = (int)Math.Max(1, Math.Round(onCurve));
                     part.DVar = (float)curve.Variance;
                 }
@@ -244,38 +243,18 @@ namespace ACE.Server.CreatureGeneration
                 return part;
             });
 
-            // An armed creature hits with its weapon's damage, not its body part's (a bleed only follows these melee strikes). An archer's
-            // shots take their damage from its ammo, and its melee weapon is the one it falls back to
-            if (weapon != null)
-                SetDamage(monster, strikeRow, curve, weapon, weapon, bleedFactor);
-
-            if (archer)
-            {
-                var ammo = monster.GetMissileAmmo();
-                if (ammo != null)
-                {
-                    var shotRow = row.Clone();
-                    shotRow.Damage = row.Damage * ShotCycle(monster, curve) / row.Cycle;
-                    SetDamage(monster, shotRow, curve, ammo, monster.GetEquippedMissileWeapon(), 1);
-                }
-                else
-                    ReportOffCurve(monster, "ammo", 0, 1);
-            }
-
-            // Skills last: they count the attributes. A creature without Deception gets it untrained, which the aim below sets
-            // An archer with a melee weapon keeps its melee skill on the melee target and aims the launcher's skill at the missile one
-            Aim(monster, "attack", monster.GetCreatureSkill(monster.GetCurrentAttackSkill()), weapon != null ? row.Attack : attackTarget, () => monster.GetEffectiveAttackSkill());
-            if (archer && weapon != null)
-            {
-                var shooting = monster.GetCreatureSkill(monster.GetEquippedMissileWeapon().WeaponSkill);
-                Aim(monster, "missile attack", shooting, attackTarget, () => shooting.Current);
-            }
-            else if (archer)
+            // Skills after the damage rating: they count the attributes. A creature without Deception gets it untrained, which the aim below sets.
+            // What it wields comes last, as a spare that shares its skill can have another attack modifier
+            if (monster.GetEquippedMissileWeapon() != null)
             {
                 // what it fights with when it can no longer shoot
                 var fallback = monster.GetCreatureSkill(monster.GetHighestMeleeSkill());
                 Aim(monster, "melee attack", fallback, row.Attack, () => fallback.Current);
             }
+
+            ArmSpares(monster, row, curve, spares);
+            Arm(monster, row, curve);
+
             Aim(monster, "melee defense", monster.GetCreatureSkill(Skill.MeleeDefense), row.MeleeDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Melee, false));
             Aim(monster, "missile defense", monster.GetCreatureSkill(Skill.MissileDefense), row.MissileDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Missile, false));
             Aim(monster, "magic defense", monster.GetCreatureSkill(Skill.MagicDefense), row.MagicDefense, () => monster.GetEffectiveMagicDefense());
@@ -297,6 +276,100 @@ namespace ACE.Server.CreatureGeneration
                 var attacks = FightTime * PointFactor(points.Health) * healthFactor * ManaReserve / castCycle;
                 var mana = Math.Max(attacks * CreatureSpellBook.ManaPerAttack(monster.Biota.PropertiesSpellBook), 2 * spells.Max(s => s.BaseMana));
                 SetMaxValue(monster, "mana", monster.Mana, Math.Max(mana, monster.Mana.MaxValue - monster.Mana.StartingValue));
+            }
+        }
+
+        private static bool IsWeapon(WorldObject item) => item.WeenieType is WeenieType.MeleeWeapon or WeenieType.MissileLauncher or WeenieType.Missile or WeenieType.Ammunition;
+
+        /// <summary>
+        /// The curve's damage is for a strike every Cycle seconds: a creature that strikes more slowly hits harder by as much, one that strikes
+        /// more often softer, so its damage per second is the curve's. Family speed points are left out, as they are what raises it
+        /// </summary>
+        private static CurveLevel StrikeRow(CurveLevel row, CreatureCurve curve, SwingProfile swings)
+        {
+            var strikeRow = row.Clone();
+            strikeRow.Damage = row.Damage * (swings != null ? swings.Cycle(curve.PowerupTime) / row.Cycle : 1);
+
+            return strikeRow;
+        }
+
+        /// <summary>
+        /// Brings the weapon the creature wields, and its skill with it, onto the curve. What it wields decides, not its rung's archetype:
+        /// a melee creature's weenie may roll a thrown weapon, an archer's a melee one
+        /// </summary>
+        private static void Arm(Creature monster, CurveLevel row, CreatureCurve curve)
+        {
+            var launcher = monster.GetEquippedMissileWeapon();
+            Aim(monster, "attack", monster.GetCreatureSkill(monster.GetCurrentAttackSkill()), launcher != null ? row.ArcherAttack : row.Attack, () => monster.GetEffectiveAttackSkill());
+
+            // An armed creature hits with its weapon's damage, not its body part's (a bleed only follows these melee strikes)
+            var weapon = monster.GetEquippedMeleeWeapon();
+            if (weapon != null)
+            {
+                var strikeRow = StrikeRow(row, curve, SwingsOf(monster, weapon));
+                foreach (var hand in new[] { weapon, monster.GetDualWieldWeapon() }.Where(w => w != null))
+                    SetDamage(monster, strikeRow, curve, hand, hand, 1 + Creature.InnateBleedChance(monster, hand));
+            }
+
+            if (launcher == null)
+                return;
+
+            var ammo = monster.GetMissileAmmo();
+            if (ammo == null)
+            {
+                ReportOffCurve(monster, "ammo", 0, 1);
+                return;
+            }
+
+            // Set after the skill: at low levels the attributes alone can give more than its target
+            var shotRow = row.Clone();
+            shotRow.Damage = row.Damage * ShotCycle(monster, curve) / row.Cycle * ShotHitFactor(row, monster.GetEffectiveAttackSkill());
+            SetDamage(monster, shotRow, curve, ammo, launcher, 1);
+        }
+
+        /// <summary>
+        /// Arms the creature with each weapon it can switch to, and with each ammunition for its launchers. The weapons only take the place of the
+        /// wielded ones in the list while they are set: equipping them would cast their spells
+        /// </summary>
+        private static void ArmSpares(Creature monster, CurveLevel row, CreatureCurve curve, List<WorldObject> spares)
+        {
+            var held = monster.EquippedObjects.Values.Where(i => i.CurrentWieldedLocation is EquipMask.MeleeWeapon or EquipMask.TwoHanded or EquipMask.MissileWeapon
+                or EquipMask.MissileAmmo or EquipMask.Held or EquipMask.Shield).ToList();
+            var ammunition = spares.Where(i => i.WeenieType == WeenieType.Ammunition).ToList();
+
+            foreach (var weapon in spares.Where(i => i.WeenieType != WeenieType.Ammunition).Concat(held.Where(i => i.IsAmmoLauncher)))
+            {
+                foreach (var ammo in weapon.IsAmmoLauncher ? ammunition.Where(a => a.AmmoType == weapon.AmmoType).ToList() : new List<WorldObject> { null })
+                {
+                    var set = new[] { weapon, ammo }.Where(i => i != null).Select(i => (Item: i, i.CurrentWieldedLocation, i.ParentLocation)).ToList();
+
+                    foreach (var item in held)
+                        monster.EquippedObjects.Remove(item.Guid);
+
+                    try
+                    {
+                        foreach (var (item, _, _) in set)
+                        {
+                            item.CurrentWieldedLocation = item.ValidLocations;
+                            if (item.WeenieType == WeenieType.MeleeWeapon)
+                                item.ParentLocation = ParentLocation.RightHand;
+                            monster.EquippedObjects[item.Guid] = item;
+                        }
+
+                        Arm(monster, row, curve);
+                    }
+                    finally
+                    {
+                        foreach (var (item, wielded, parent) in set)
+                        {
+                            monster.EquippedObjects.Remove(item.Guid);
+                            (item.CurrentWieldedLocation, item.ParentLocation) = (wielded, parent);
+                        }
+
+                        foreach (var item in held)
+                            monster.EquippedObjects[item.Guid] = item;
+                    }
+                }
             }
         }
 
@@ -429,6 +502,9 @@ namespace ACE.Server.CreatureGeneration
                 if (monster.CombatTable == null)
                     monster.GetCombatTable();
 
+                if (monster.CombatTable == null)
+                    return null;
+
                 monster.CurrentMotionState = new ACE.Server.Entity.Motion(monster.GetCombatStance());
 
                 // a weapon's multi-strike swings are faster, as in DoSwingMotion
@@ -469,6 +545,12 @@ namespace ACE.Server.CreatureGeneration
             var total = counts.Values.Sum();
             return new SwingProfile(counts.ToDictionary(c => c.Key, c => c.Value / total), animation / swings, strikes / swings);
         }
+
+        /// <summary>
+        /// How much less a shot does when the skill is above its target, so that more hits do no more damage in all
+        /// </summary>
+        internal static double ShotHitFactor(CurveLevel row, uint skill) => skill <= row.ArcherAttack ? 1
+            : SkillCheck.GetSkillChance((int)Math.Round(row.ArcherAttack), (int)row.RefDefenseMissile, 0.015f) / SkillCheck.GetSkillChance((int)skill, (int)row.RefDefenseMissile, 0.015f);
 
         /// <summary>
         /// The seconds a shot takes, powerup time included: aiming, then reloading and returning to rest, as the missile attack does

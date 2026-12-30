@@ -80,6 +80,11 @@ namespace ACE.Server.CreatureGeneration
         public double ArcherAttack { get; set; }
 
         /// <summary>
+        /// The missile defense of the reference players that <see cref="ArcherAttack"/> was measured against
+        /// </summary>
+        public double RefDefenseMissile { get; set; }
+
+        /// <summary>
         /// The magic skill whose spells get past the reference players' magic defense about 25% of the time, or what the attributes give when that is more
         /// </summary>
         public double CasterAttack { get; set; }
@@ -132,7 +137,7 @@ namespace ACE.Server.CreatureGeneration
         /// </summary>
         public CurveLevel Clone() => (CurveLevel)MemberwiseClone();
 
-        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && ArcherAttack > 0 && CasterAttack > 0 && SpellDamage > 0 && Damage > 0 && Cycle > 0 && Stamina > 0 && Deception > 0
+        public bool IsSound => Health > 0 && Attack > 0 && MeleeDefense > 0 && MissileDefense > 0 && MagicDefense > 0 && Armor > 0 && ArcherAttack > 0 && RefDefenseMissile > 0 && CasterAttack > 0 && SpellDamage > 0 && Damage > 0 && Cycle > 0 && Stamina > 0 && Deception > 0
             && Attributes != null && Attributes.Strength > 0 && Attributes.Endurance > 0 && Attributes.Coordination > 0 && Attributes.Focus > 0 && Attributes.Self > 0 && Attributes.Quickness > 0
             && TypeFactors != null && TypeFactors.Values.All(f => f > 0 && double.IsFinite(f));
     }

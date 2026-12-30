@@ -1466,7 +1466,7 @@ namespace ACE.Server.WorldObjects
                         var npcLooksLikeObject = weenie.GetProperty(PropertyBool.NpcLooksLikeObject) ?? false;
                         if (playerKillerStatus != PlayerKillerStatus.RubberGlue && playerKillerStatus != PlayerKillerStatus.Protected && !npcLooksLikeObject)
                         {
-                            var level = weenie.GetProperty(PropertyInt.Level) ?? 1;
+                            var level = CreatureGeneration.CreatureGenerationManager.GetLevel(weenie, Location) ?? weenie.GetProperty(PropertyInt.Level) ?? 1;
                             var tier = Creature.CalculateExtendedTier(level);
                             if (tier > (maxTier ?? 0))
                                 maxTier = tier;
@@ -1515,7 +1515,7 @@ namespace ACE.Server.WorldObjects
 
                         if (generatedWeenie.WeenieType == WeenieType.Creature)
                         {
-                            var level = generatedWeenie.GetProperty(PropertyInt.Level) ?? 1;
+                            var level = CreatureGeneration.CreatureGenerationManager.GetLevel(generatedWeenie, Location, weenie) ?? generatedWeenie.GetProperty(PropertyInt.Level) ?? 1;
                             var tier = Creature.CalculateExtendedTier(level);
                             if (tier > (maxTier ?? 0))
                                 maxTier = tier;
@@ -1545,7 +1545,7 @@ namespace ACE.Server.WorldObjects
             if (CurrentLandblock == null || Location == null)
                 return 0;
 
-            static int? GetAttackableCreatureLevel(Weenie weenie)
+            int? GetAttackableCreatureLevel(Weenie weenie, Weenie generator = null)
             {
                 if (weenie == null || weenie.WeenieType != WeenieType.Creature)
                     return null;
@@ -1555,10 +1555,10 @@ namespace ACE.Server.WorldObjects
                 if (playerKillerStatus == PlayerKillerStatus.RubberGlue || playerKillerStatus == PlayerKillerStatus.Protected || npcLooksLikeObject)
                     return null;
 
-                return weenie.GetProperty(PropertyInt.Level) ?? 1;
+                return CreatureGeneration.CreatureGenerationManager.GetLevel(weenie, Location, generator) ?? weenie.GetProperty(PropertyInt.Level) ?? 1;
             }
 
-            static int? GetWeenieMaxCreatureLevel(Weenie weenie)
+            int? GetWeenieMaxCreatureLevel(Weenie weenie)
             {
                 if (weenie == null)
                     return null;
@@ -1573,7 +1573,7 @@ namespace ACE.Server.WorldObjects
                 int? genMax = null;
                 foreach (var generatorEntry in weenie.PropertiesGenerator)
                 {
-                    var genLevel = GetAttackableCreatureLevel(DatabaseManager.World.GetCachedWeenie(generatorEntry.WeenieClassId));
+                    var genLevel = GetAttackableCreatureLevel(DatabaseManager.World.GetCachedWeenie(generatorEntry.WeenieClassId), weenie);
                     if (genLevel.HasValue && genLevel.Value > (genMax ?? 0))
                         genMax = genLevel.Value;
                 }

@@ -7,10 +7,12 @@ using System.Text.Json;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 using ACE.Common;
+using ACE.Entity;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
 using ACE.Entity.Models;
 using ACE.Server.CreatureGeneration;
+using ACE.Server.Managers;
 using ACE.Server.WorldObjects;
 
 namespace ACE.Server.Tests
@@ -216,7 +218,7 @@ namespace ACE.Server.Tests
             PowerupTime = 1,
             Levels = Enumerable.Range(1, CreatureCurve.MaxLevel).Select(l => new CurveLevel
             {
-                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, ArcherAttack = 10 + l, CasterAttack = 15 + l, SpellDamage = 2 + l, Damage = 17 + l, Cycle = 2, Stamina = 120, Deception = 45 + l,
+                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, ArcherAttack = 10 + l, RefDefenseMissile = 90 + l, CasterAttack = 15 + l, SpellDamage = 2 + l, Damage = 17 + l, Cycle = 2, Stamina = 120, Deception = 45 + l,
                 Attributes = new CurveAttributes { Strength = 20, Endurance = 20, Coordination = 20, Focus = 20, Self = 20, Quickness = 20 }
             }).ToList()
         };
@@ -422,6 +424,52 @@ namespace ACE.Server.Tests
             Assert.AreEqual(standard, CreatureGenerator.KillXp(row, new FamilyPoints { Damage = 1, Speed = -1 }), "as long a fight");
             Assert.IsTrue(CreatureGenerator.KillXp(row, new FamilyPoints { Armor = 3 }) > standard);
             Assert.AreEqual(standard * (9 * 6 + 17) / 26, CreatureGenerator.KillXp(row, new FamilyPoints(), 6), 1, "a group creature's fight is as much longer");
+        }
+
+        [TestMethod]
+        public void ShotHitFactor_KeepsTheDamageOfAllShotsWhenMoreOfThemHit()
+        {
+            var row = new CurveLevel { ArcherAttack = 19, RefDefenseMissile = 106 };
+
+            Assert.AreEqual(1, CreatureGenerator.ShotHitFactor(row, 19));
+            Assert.AreEqual(1, CreatureGenerator.ShotHitFactor(row, 10), "a lower skill earns nothing");
+            Assert.AreEqual(0.2133 / 0.2829, CreatureGenerator.ShotHitFactor(row, 44), 1e-3);
+        }
+
+        [TestMethod]
+        public void GetLevel_FollowsTheMapAndTheWeeniesOwnProperties()
+        {
+            CreatureGenerationManager.Load();
+            PropertyManager.ModifyBool("creature_generation_default", true);
+
+            try
+            {
+                var (landblock, map) = CreatureGenerationManager.LandblockLevels.First(l => l.Value.Level is > 20 and < 80);
+                var location = new Position((landblock << 16) | 1, 96, 96, 0, 0, 0, 0, 1);
+
+                Weenie Creature(params (PropertyInt, int)[] ints) => new()
+                {
+                    WeenieClassId = 999999, WeenieType = WeenieType.Creature,
+                    PropertiesInt = ints.Append((PropertyInt.Level, map.AuthoredMedian)).ToDictionary(p => p.Item1, p => p.Item2)
+                };
+
+                Assert.AreEqual(map.Level, CreatureGenerationManager.GetLevel(Creature(), location));
+                Assert.AreEqual((int)Math.Round(map.Level * 1.2), CreatureGenerationManager.GetLevel(Creature((PropertyInt.SpawnLevelOffsetPercent, 20)), location));
+                Assert.AreEqual(7, CreatureGenerationManager.GetLevel(Creature((PropertyInt.SpawnLevelFixed, 7)), location));
+                Assert.AreEqual(CreatureFamily.MaxLevel, CreatureGenerationManager.GetLevel(Creature((PropertyInt.SpawnLevelFixed, 500)), location));
+                Assert.IsNull(CreatureGenerationManager.GetLevel(Creature((PropertyInt.PlayerKillerStatus, (int)PlayerKillerStatus.RubberGlue)), location), "an NPC");
+
+                var excluded = Creature();
+                excluded.PropertiesBool = new Dictionary<PropertyBool, bool> { [PropertyBool.LevelGenerationExcluded] = true };
+                Assert.IsNull(CreatureGenerationManager.GetLevel(excluded, location));
+
+                PropertyManager.ModifyBool("creature_generation_default", false);
+                Assert.IsNull(CreatureGenerationManager.GetLevel(Creature(), location), "in no family while the default is off");
+            }
+            finally
+            {
+                PropertyManager.ModifyBool("creature_generation_default", false);
+            }
         }
 
         [TestMethod]

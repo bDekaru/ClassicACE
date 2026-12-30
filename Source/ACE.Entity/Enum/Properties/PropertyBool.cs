@@ -206,5 +206,6 @@ namespace ACE.Entity.Enum.Properties
         BlockSpellExtraction              = 9029,
         AiCastsBeneficialSpellsOnPlayers  = 9030,
         AlignWithWind                     = 9031,
+        LevelGenerationExcluded           = 9032,
     }
 }
