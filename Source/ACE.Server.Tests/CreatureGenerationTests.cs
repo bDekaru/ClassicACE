@@ -210,7 +210,7 @@ namespace ACE.Server.Tests
             PowerupTime = 1,
             Levels = Enumerable.Range(1, CreatureCurve.MaxLevel).Select(l => new CurveLevel
             {
-                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, ArcherAttack = 10 + l, RefDefenseMissile = 90 + l, CasterAttack = 15 + l, SpellDamage = 2 + l, Damage = 17 + l, Cycle = 2, Stamina = 120, Deception = 45 + l,
+                Level = l, Health = 100 + l, Attack = 20 + l, MeleeDefense = 70 + l, MissileDefense = 60 + l, MagicDefense = 30 + l, Armor = 16, ArcherAttack = 10 + l, CasterAttack = 15 + l, SpellDamage = 2 + l, Damage = 17 + l, Cycle = 2, Stamina = 120, Deception = 45 + l,
                 Attributes = new CurveAttributes { Strength = 20, Endurance = 20, Coordination = 20, Focus = 20, Self = 20, Quickness = 20 }
             }).ToList()
         };
@@ -523,16 +523,6 @@ namespace ACE.Server.Tests
             Assert.AreEqual(standard, CreatureGenerator.KillXp(50, 1));
             Assert.AreEqual(standard * (9 * 1.3 + 17) / 26, CreatureGenerator.KillXp(50, 1.3), 1);
             Assert.AreEqual(standard * (9 * 6 + 17) / 26, CreatureGenerator.KillXp(50, 6), 1);
-        }
-
-        [TestMethod]
-        public void ShotHitFactor_KeepsTheDamageOfAllShotsWhenMoreOfThemHit()
-        {
-            var row = new CurveLevel { ArcherAttack = 19, RefDefenseMissile = 106 };
-
-            Assert.AreEqual(1, CreatureGenerator.ShotHitFactor(row, 19));
-            Assert.AreEqual(1, CreatureGenerator.ShotHitFactor(row, 10), "a lower skill earns nothing");
-            Assert.AreEqual(0.2133 / 0.2829, CreatureGenerator.ShotHitFactor(row, 44), 1e-3);
         }
 
         [TestMethod]

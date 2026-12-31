@@ -329,9 +329,8 @@ namespace ACE.Server.CreatureGeneration
                 return;
             }
 
-            // Set after the skill: at low levels the attributes alone can give more than its target
             var shotRow = row.Clone();
-            shotRow.Damage = row.Damage * ShotCycle(monster) / row.Cycle * ShotHitFactor(row, monster.GetEffectiveAttackSkill());
+            shotRow.Damage = row.Damage * ShotCycle(monster) / row.Cycle;
             SetDamage(monster, shotRow, curve, ammo, launcher, 1);
         }
 
@@ -557,12 +556,6 @@ namespace ACE.Server.CreatureGeneration
         }
 
         /// <summary>
-        /// How much less a shot does when the skill is above its target, so that more hits do no more damage in all
-        /// </summary>
-        internal static double ShotHitFactor(CurveLevel row, uint skill) => skill <= row.ArcherAttack ? 1
-            : SkillCheck.GetSkillChance((int)Math.Round(row.ArcherAttack), (int)row.RefDefenseMissile, 0.015f) / SkillCheck.GetSkillChance((int)skill, (int)row.RefDefenseMissile, 0.015f);
-
-        /// <summary>
         /// The seconds a shot takes, powerup time included: aiming, then reloading and returning to rest, as the missile attack does
         /// </summary>
         private static double ShotCycle(Creature monster)
@@ -590,8 +583,8 @@ namespace ACE.Server.CreatureGeneration
         }
 
         /// <summary>
-        /// Moves the skill's initial level until the server's own calculation, which counts weapon and imbue modifiers, gives the target.
-        /// A modifier above 1 scales the step, so it takes a few passes. A skill that the attributes alone lift above the target stays there.
+        /// Moves the skill's offset until the server's own calculation, which counts weapon and imbue modifiers, gives the target.
+        /// A modifier above 1 scales the step, so it takes a few passes.
         /// </summary>
         private static void Aim(Creature monster, string name, CreatureSkill skill, double target, Func<uint> effective)
         {
@@ -601,7 +594,7 @@ namespace ACE.Server.CreatureGeneration
                 if (difference == 0)
                     return;
 
-                skill.InitLevel = (uint)Math.Max(0, skill.InitLevel + difference);
+                skill.Offset += (int)difference;
             }
 
             if (effective() != (long)Math.Round(target))

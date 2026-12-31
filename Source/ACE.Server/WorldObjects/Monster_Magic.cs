@@ -489,7 +489,7 @@ namespace ACE.Server.WorldObjects
             // verify this - should it be using base?
             // seems like it could be off, player formula uses current + cap?
 
-            // the initial level of a generated creature is only what its attributes lack
+            // a generated creature's skill is set by its offset, which only the base level counts
             return IsProcedural ? skill.Base : skill.InitLevel + skill.Ranks;
         }
 
