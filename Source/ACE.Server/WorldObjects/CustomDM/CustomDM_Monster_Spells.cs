@@ -75,12 +75,13 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
-        /// The seconds that the animations of a cast take in this creature's combat stance, as MagicAttack plays them
+        /// The seconds that the animations of a cast take in this creature's combat stance, as MagicAttack plays them.
+        /// They include lowering and raising what it holds, which takes long with a launcher; <paramref name="bareHanded"/> gives those of a cast without it
         /// </summary>
-        internal float GetCastTime(Spell spell)
+        internal float GetCastTime(Spell spell, bool bareHanded = false)
         {
             var resting = CurrentMotionState;
-            CurrentMotionState = new Motion(GetCombatStance());
+            CurrentMotionState = new Motion(bareHanded ? MotionStance.HandCombat : GetCombatStance());
 
             try
             {
@@ -96,7 +97,11 @@ namespace ACE.Server.WorldObjects
                 if (preCast == 0)
                     preCast = MotionTable.GetAnimationLength(MotionTableId, CurrentMotionState.Stance, MotionCommand.CastSpell, PreCastSpeed);
 
-                return preCast + GetPostCastTime(spell);
+                var postCast = GetPostCastTime(spell);
+                if (bareHanded && IsRanged)
+                    postCast *= PostCastSpeed_Ranged / PostCastSpeed;
+
+                return preCast + postCast;
             }
             finally
             {

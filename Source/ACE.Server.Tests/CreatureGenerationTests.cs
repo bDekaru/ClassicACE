@@ -516,6 +516,31 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
+        public void SpellBook_LimitCastShare_KeepsTheProportionsAndTheSupportSpells()
+        {
+            var book = CreatureSpellBook.Chances(new()
+            {
+                [1] = (CreatureSpellBook.Role.War, 0.05), [2] = (CreatureSpellBook.Role.War, 0.05), [3] = (CreatureSpellBook.Role.Debuff, 0.02),
+                [4] = (CreatureSpellBook.Role.Heal, 0.02),
+            }, true);
+            var support = new HashSet<int> { 4 };
+
+            var limited = CreatureSpellBook.LimitCastShare(book, support, 0.30);
+
+            Assert.AreEqual(0.70, CreatureSpellBook.CastShare(book, support), 1e-4);
+            Assert.AreEqual(0.30, CreatureSpellBook.CastShare(limited, support), 1e-4);
+            Assert.AreEqual(book[4], limited[4]);
+            CollectionAssert.AreEqual(book.Keys.ToList(), limited.Keys.ToList());
+
+            // the first war spell after the debuff: its share of all attacks falls as the total does
+            var (debuff, war) = (limited[3] - 2.0, limited[1] - 2.0);
+            Assert.AreEqual((1 - (book[3] - 2.0)) * (book[1] - 2.0) * 0.30 / 0.70, (1 - debuff) * war, 1e-4);
+
+            // one that casts less already stays as it is
+            Assert.AreEqual(book[1], CreatureSpellBook.LimitCastShare(book, support, 0.90)[1], 1e-5);
+        }
+
+        [TestMethod]
         public void KillXp_IsAStandardKillPaidForTheLengthOfTheFight()
         {
             var standard = ACE.Server.Entity.Proficiency.GetStandardKillXP(50);

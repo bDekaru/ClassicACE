@@ -34,6 +34,12 @@ namespace ACE.Server.CreatureGeneration
         private static readonly Dictionary<Role, double> FighterShares = new() { [Role.Debuff] = 0.03, [Role.Drain] = 0.03, [Role.War] = 0.04 };
 
         /// <summary>
+        /// The share of its attacks that a caster with a launcher casts, over all roles. It shoots the rest: the launcher has to be lowered for
+        /// every cast, so more casts would leave it with fewer and harder hits
+        /// </summary>
+        internal const double LauncherCastShare = 0.30;
+
+        /// <summary>
         /// The chance of each heal and buff. The AI casts them only when they are needed (a heal then has its own minimum chance), so they are
         /// rolled before the others and take little from them
         /// </summary>
@@ -79,6 +85,44 @@ namespace ACE.Server.CreatureGeneration
         }
 
         private static bool TakesHealth(Spell spell) => spell.MetaSpellType == SpellType.Transfer ? spell.Source == PropertyAttribute2nd.Health : spell.VitalDamageType == DamageType.Health;
+
+        /// <summary>
+        /// The spells of a book that are cast only when they are needed, the heals and buffs
+        /// </summary>
+        internal static HashSet<int> SupportSpells(IEnumerable<Spell> book) =>
+            book.Where(s => RoleOf(s) is Role.Heal or Role.SelfBuff or Role.OtherBuff).Select(s => (int)s.Id).ToHashSet();
+
+        /// <summary>
+        /// The share of a creature's attacks that it casts, without the support spells
+        /// </summary>
+        internal static double CastShare(IDictionary<int, float> book, ICollection<int> support) =>
+            1 - book.Where(s => !support.Contains(s.Key)).Aggregate(1.0, (left, s) => left * (1 - (s.Value - 2.0)));
+
+        /// <summary>
+        /// A copy of the book that casts at most this share of the attacks, with the same proportions between the spells. The support spells keep their chances
+        /// </summary>
+        internal static Dictionary<int, float> LimitCastShare(IDictionary<int, float> book, ICollection<int> support, double share)
+        {
+            var scale = Math.Min(1, share / CastShare(book, support));
+            var limited = new Dictionary<int, float>();
+            var (left, newLeft) = (1.0, 1.0);
+
+            foreach (var (id, value) in book)
+            {
+                if (support.Contains(id))
+                {
+                    limited[id] = value;
+                    continue;
+                }
+
+                var spellShare = left * (value - 2.0);
+                limited[id] = (float)(2.0 + spellShare * scale / newLeft);
+                left -= spellShare;
+                newLeft -= spellShare * scale;
+            }
+
+            return limited;
+        }
 
         /// <summary>
         /// The mana that a creature spends for each of its attacks, on average. It needs heals in about half of a fight

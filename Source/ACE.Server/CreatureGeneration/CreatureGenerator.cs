@@ -204,9 +204,31 @@ namespace ACE.Server.CreatureGeneration
             var spells = (monster.Biota.PropertiesSpellBook?.Keys ?? Enumerable.Empty<int>()).Select(id => new Spell(id)).ToList();
             var warDamage = CreatureSpellBook.MeanWarDamage(spells);
             var castCycle = spells.Count > 0 ? monster.GetCastTime(spells[^1]) + windUp : 0;
+            var attackCycle = castCycle;
+            var shotRow = row.Clone();
+
+            // Lowering and raising a launcher for a cast is lost time. A cast is worth what it is without it, so that it does not hit several times as hard,
+            // and the time is made up for by the shots and the casts together
+            if (spells.Count > 0 && monster.GetEquippedMissileWeapon() != null)
+            {
+                var support = CreatureSpellBook.SupportSpells(spells);
+                if (caster)
+                    monster.Biota.PropertiesSpellBook = CreatureSpellBook.LimitCastShare(monster.Biota.PropertiesSpellBook, support, CreatureSpellBook.LauncherCastShare);
+
+                var castShare = CreatureSpellBook.CastShare(monster.Biota.PropertiesSpellBook, support);
+                var bareCast = monster.GetCastTime(spells[^1], true);
+                var worth = bareCast > 0 ? Math.Min(castCycle, bareCast + windUp) : castCycle;
+                var shotCycle = ShotCycle(monster);
+                attackCycle = castShare * castCycle + (1 - castShare) * shotCycle;
+                var makeUp = attackCycle / (castShare * worth + (1 - castShare) * shotCycle);
+                castCycle = worth * makeUp;
+                shotRow.Damage *= makeUp;
+            }
+
             var damagingShare = caster && warDamage > 0 ? CreatureSpellBook.DamagingShare(spells) : 1;
             monster.DamageRating = warDamage > 0 ? Creature.ModToRating((float)(row.SpellDamage * castCycle / row.Cycle / damagingShare / warDamage)) : 0;
             row.Damage /= Creature.GetPositiveRatingMod(monster.DamageRating.Value);
+            shotRow.Damage /= Creature.GetPositiveRatingMod(monster.DamageRating.Value);
 
             // A bleed repays the swing's damage over time, so the swings of a creature that bleeds are scaled down to keep its total on the
             // curve (the data has them low for this reason). A breath does not bleed: it is set to the curve's damage itself
@@ -260,8 +282,8 @@ namespace ACE.Server.CreatureGeneration
                 Aim(monster, "melee attack", fallback, row.Attack, () => fallback.Current);
             }
 
-            ArmSpares(monster, row, curve, spares);
-            Arm(monster, row, curve);
+            ArmSpares(monster, row, shotRow, curve, spares);
+            Arm(monster, row, shotRow, curve);
 
             Aim(monster, "melee defense", monster.GetCreatureSkill(Skill.MeleeDefense), row.MeleeDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Melee, false));
             Aim(monster, "missile defense", monster.GetCreatureSkill(Skill.MissileDefense), row.MissileDefense, () => monster.GetEffectiveDefenseSkill(CombatType.Missile, false));
@@ -281,7 +303,7 @@ namespace ACE.Server.CreatureGeneration
             if (spells.Count > 0)
             {
                 // Two casts at least, and the attributes alone may give more
-                var attacks = FightTime * fightLength * ManaReserve / castCycle;
+                var attacks = FightTime * fightLength * ManaReserve / attackCycle;
                 var mana = Math.Max(attacks * CreatureSpellBook.ManaPerAttack(monster.Biota.PropertiesSpellBook), 2 * spells.Max(s => s.BaseMana));
                 SetMaxValue(monster, "mana", monster.Mana, Math.Max(mana, monster.Mana.MaxValue - monster.Mana.StartingValue));
             }
@@ -303,9 +325,9 @@ namespace ACE.Server.CreatureGeneration
 
         /// <summary>
         /// Brings the weapon the creature wields, and its skill with it, onto the curve. What it wields decides, not its rung's archetype:
-        /// a melee creature's weenie may roll a thrown weapon, an archer's a melee one
+        /// a melee creature's weenie may roll a thrown weapon, an archer's a melee one. Its shots follow <paramref name="shotRow"/>
         /// </summary>
-        private static void Arm(Creature monster, CurveLevel row, CreatureCurve curve)
+        private static void Arm(Creature monster, CurveLevel row, CurveLevel shotRow, CreatureCurve curve)
         {
             var launcher = monster.GetEquippedMissileWeapon();
             Aim(monster, "attack", monster.GetCreatureSkill(monster.GetCurrentAttackSkill()), launcher != null ? row.ArcherAttack : row.Attack, () => monster.GetEffectiveAttackSkill());
@@ -329,16 +351,16 @@ namespace ACE.Server.CreatureGeneration
                 return;
             }
 
-            var shotRow = row.Clone();
-            shotRow.Damage = row.Damage * ShotCycle(monster) / row.Cycle;
-            SetDamage(monster, shotRow, curve, ammo, launcher, 1);
+            var pacedRow = shotRow.Clone();
+            pacedRow.Damage = shotRow.Damage * ShotCycle(monster) / row.Cycle;
+            SetDamage(monster, pacedRow, curve, ammo, launcher, 1);
         }
 
         /// <summary>
         /// Arms the creature with each weapon it can switch to, and with each ammunition for its launchers. The weapons only take the place of the
         /// wielded ones in the list while they are set: equipping them would cast their spells
         /// </summary>
-        private static void ArmSpares(Creature monster, CurveLevel row, CreatureCurve curve, List<WorldObject> spares)
+        private static void ArmSpares(Creature monster, CurveLevel row, CurveLevel shotRow, CreatureCurve curve, List<WorldObject> spares)
         {
             var held = monster.EquippedObjects.Values.Where(i => i.CurrentWieldedLocation is EquipMask.MeleeWeapon or EquipMask.TwoHanded or EquipMask.MissileWeapon
                 or EquipMask.MissileAmmo or EquipMask.Held or EquipMask.Shield).ToList();
@@ -363,7 +385,7 @@ namespace ACE.Server.CreatureGeneration
                             monster.EquippedObjects[item.Guid] = item;
                         }
 
-                        Arm(monster, row, curve);
+                        Arm(monster, row, shotRow, curve);
                     }
                     finally
                     {
