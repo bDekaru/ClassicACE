@@ -46,13 +46,26 @@ namespace ACE.Server.CreatureGeneration
         private static readonly int[] WarLevels = { 1, 13, 22, 30, 40, 55, 75 };
 
         /// <summary>
-        /// Vulnerabilities raise what the player takes from every other attack: only support casters are to have them
+        /// Vulnerabilities raise what the player takes from every other attack: only support casters are to have them. Armor spells would make a
+        /// creature on the curve, which has little armor, several times as tough against weapons and no tougher against war spells
         /// </summary>
         private static readonly HashSet<SpellCategory> LeftOut = new()
         {
             SpellCategory.AcidVulnerability, SpellCategory.BludgeonVulnerability, SpellCategory.ColdVulnerability, SpellCategory.ElectricVulnerability,
             SpellCategory.FireVulnerability, SpellCategory.PierceVulnerability, SpellCategory.SlashVulnerability, SpellCategory.ArmorLowering,
+            SpellCategory.ArmorRaising,
         };
+
+        private static readonly HashSet<SpellCategory> Protections = new()
+        {
+            SpellCategory.AcidProtection, SpellCategory.BludgeonProtection, SpellCategory.ColdProtection, SpellCategory.ElectricProtection,
+            SpellCategory.FireProtection, SpellCategory.PierceProtection, SpellCategory.SlashProtection,
+        };
+
+        /// <summary>
+        /// Protections take a share of the damage, so they don't have to grow with the creature: at this level a fifth of one type
+        /// </summary>
+        private const int MaxProtectionLevel = 2;
 
         /// <summary>
         /// The share of a caster's casts that do damage: these make up for the debuffs, so that it is as dangerous as one with war spells only
@@ -95,11 +108,13 @@ namespace ACE.Server.CreatureGeneration
 
             foreach (var (id, chance) in authored)
             {
-                if (RoleOf(new Spell(id)) is not { } role)
+                var spell = new Spell(id);
+                if (RoleOf(spell) is not { } role)
                     continue;
 
                 // authored books have their debuffs, buffs and heals a level below their war spells
-                var leveled = AtLevel((SpellId)id, role is Role.War or Role.Drain ? warLevel : Math.Max(1, warLevel - 1));
+                var level = role is Role.War or Role.Drain ? warLevel : Math.Max(1, warLevel - 1);
+                var leveled = AtLevel((SpellId)id, Protections.Contains(spell.Category) ? Math.Min(level, MaxProtectionLevel) : level);
                 if (leveled == null)
                     continue;
 
