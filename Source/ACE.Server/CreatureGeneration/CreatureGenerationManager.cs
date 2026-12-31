@@ -73,9 +73,9 @@ namespace ACE.Server.CreatureGeneration
         private const int MaxSpread = 5;
 
         /// <summary>
-        /// The weenies made at a level, by the weenie, the level and whether it is a caster. They are immutable, so creatures share them.
+        /// The weenies made at a level, by the weenie, the level and how much it casts. They are immutable, so creatures share them.
         /// </summary>
-        private static readonly ConcurrentDictionary<(uint, int, bool), Weenie> Built = new();
+        private static readonly ConcurrentDictionary<(uint, int, CasterKind), Weenie> Built = new();
 
         /// <summary>
         /// The landblocks and families already reported as outside the family's levels
@@ -172,8 +172,7 @@ namespace ACE.Server.CreatureGeneration
             var rung = family?.ChooseRung(placed, level);
             var template = wcid == placed?.Wcid ? rung.Wcid : wcid;
 
-            // A support caster fights with the few spells it has until its own profile exists
-            var caster = IsCaster(authored, placement);
+            var caster = CasterKindOf(authored, placement);
             var healthFactor = (placement?.GetProperty(PropertyString.SpawnGroup) ?? authored.GetProperty(PropertyString.SpawnGroup)) is { } group
                 ? FamilyStage.GroupSizes.GetValueOrDefault(group, 1) : family?.Stages[rung.Stage].HealthFactor() ?? 1;
 
@@ -183,7 +182,7 @@ namespace ACE.Server.CreatureGeneration
         /// <summary>
         /// A creature made from a weenie at a level, with the traits it has at a location. Null without a curve or the weenie, or when making it fails, which is logged
         /// </summary>
-        public static WorldObject Create(uint wcid, int level, bool caster, int healthFactor, Position location, ObjectGuid? guid = null)
+        public static WorldObject Create(uint wcid, int level, CasterKind caster, int healthFactor, Position location, ObjectGuid? guid = null)
         {
             var curve = Curve;
             WorldObject creature = null;
@@ -266,10 +265,15 @@ namespace ACE.Server.CreatureGeneration
         private static Weenie Placement(Weenie generator) => generator?.WeenieType is WeenieType.Creature or WeenieType.Cow ? null : generator;
 
         /// <summary>
-        /// Whether a weenie's creature casts most of its attacks: what its placement says, then the weenie, then its rung
+        /// How much a weenie's creature casts: what its placement says, then the weenie, then its rung
         /// </summary>
-        internal static bool IsCaster(Weenie weenie, Weenie placement = null) => (placement?.GetProperty(PropertyString.SpawnArchetype) ?? weenie.GetProperty(PropertyString.SpawnArchetype)
-            ?? (Families.TryGetRung(weenie.WeenieClassId, out _, out var rung) ? rung.Archetype : null)) == "caster";
+        internal static CasterKind CasterKindOf(Weenie weenie, Weenie placement = null) => CasterKindOf(placement?.GetProperty(PropertyString.SpawnArchetype) ?? weenie.GetProperty(PropertyString.SpawnArchetype)
+            ?? (Families.TryGetRung(weenie.WeenieClassId, out _, out var rung) ? rung.Archetype : null));
+
+        /// <summary>
+        /// The kind that an archetype of <see cref="CreatureFamily.Archetypes"/> stands for
+        /// </summary>
+        internal static CasterKind CasterKindOf(string archetype) => archetype switch { "caster" => CasterKind.War, "support_caster" => CasterKind.Support, _ => CasterKind.None };
 
         internal static bool IsHostile(Weenie weenie) => weenie.WeenieType is WeenieType.Creature or WeenieType.Cow
             && (PlayerKillerStatus?)weenie.GetProperty(PropertyInt.PlayerKillerStatus) is not (PlayerKillerStatus.RubberGlue or PlayerKillerStatus.Protected)

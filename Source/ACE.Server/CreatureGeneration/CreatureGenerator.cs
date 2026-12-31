@@ -62,10 +62,10 @@ namespace ACE.Server.CreatureGeneration
 
         /// <summary>
         /// A copy of the weenie at a level, for the creature constructor: its level sets the loot tier of what it carries.
-        /// A caster casts most of its attacks, any other creature with spells a few.
+        /// A creature that is no caster casts a few of its attacks if it has spells.
         /// The copy is immutable once built (new creatures share its collections) so it can be cached. Null when the curve has no such level, and outside CustomDM.
         /// </summary>
-        public static Weenie Build(Weenie template, CreatureCurve curve, int level, bool caster = false)
+        public static Weenie Build(Weenie template, CreatureCurve curve, int level, CasterKind caster = CasterKind.None)
         {
             var row = curve.At(level);
             if (row == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
@@ -146,7 +146,7 @@ namespace ACE.Server.CreatureGeneration
         /// live creature: they count its attributes and what it wields, which the constructor rolled just now.
         /// <paramref name="traits"/> are its type's, null for a plain creature; <paramref name="healthFactor"/> is a group creature's health over a solo one's.
         /// </summary>
-        public static void Finish(Creature monster, CreatureCurve curve, CreatureTraits traits = null, int healthFactor = 1, bool caster = false)
+        public static void Finish(Creature monster, CreatureCurve curve, CreatureTraits traits = null, int healthFactor = 1, CasterKind caster = CasterKind.None)
         {
             var row = curve.At(monster.Level ?? 0);
             if (row == null || ConfigManager.Config.Server.WorldRuleset != Ruleset.CustomDM)
@@ -212,7 +212,7 @@ namespace ACE.Server.CreatureGeneration
             if (spells.Count > 0 && monster.GetEquippedMissileWeapon() != null)
             {
                 var support = CreatureSpellBook.SupportSpells(spells);
-                if (caster)
+                if (caster != CasterKind.None)
                     monster.Biota.PropertiesSpellBook = CreatureSpellBook.LimitCastShare(monster.Biota.PropertiesSpellBook, support, CreatureSpellBook.LauncherCastShare);
 
                 var castShare = CreatureSpellBook.CastShare(monster.Biota.PropertiesSpellBook, support);
@@ -225,7 +225,8 @@ namespace ACE.Server.CreatureGeneration
                 shotRow.Damage *= makeUp;
             }
 
-            var damagingShare = caster && warDamage > 0 ? CreatureSpellBook.DamagingShare(spells) : 1;
+            // A support caster's other spells are worth the war spells they replace, so nothing makes up for them
+            var damagingShare = caster == CasterKind.War && warDamage > 0 ? CreatureSpellBook.DamagingShare(spells) : 1;
             monster.DamageRating = warDamage > 0 ? Creature.ModToRating((float)(row.SpellDamage * castCycle / row.Cycle / damagingShare / warDamage)) : 0;
             row.Damage /= Creature.GetPositiveRatingMod(monster.DamageRating.Value);
             shotRow.Damage /= Creature.GetPositiveRatingMod(monster.DamageRating.Value);

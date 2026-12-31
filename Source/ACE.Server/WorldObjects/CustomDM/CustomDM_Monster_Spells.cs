@@ -24,6 +24,13 @@ namespace ACE.Server.WorldObjects
         internal const float HealNeededChance = 0.25f;
 
         /// <summary>
+        /// The seconds before other creatures heal an ally again, however many of them could.
+        /// </summary>
+        private const double HealOtherInterval = 6;
+
+        private double NextHealByAllyTime;
+
+        /// <summary>
         /// The ally a heal or buff spell about to be cast is for; null for a spell on the creature itself or on its attack target.
         /// </summary>
         private Creature SpellAllyTarget;
@@ -154,9 +161,13 @@ namespace ACE.Server.WorldObjects
             if (Health.Percent < HealSelfBelow && HealSpells.ContainsValue(true))
                 return false;
 
-            SpellAllyTarget = FindAlly(GetSpellMaxRange(spell), (ally, _) => ally.Health.Percent < HealOtherBelow ? ally.Health.Percent : (double?)null);
+            SpellAllyTarget = FindAlly(GetSpellMaxRange(spell), (ally, _) => ally.Health.Percent < HealOtherBelow && Timers.RunningTime >= ally.NextHealByAllyTime ? ally.Health.Percent : (double?)null);
 
-            return SpellAllyTarget != null;
+            if (SpellAllyTarget == null)
+                return false;
+
+            SpellAllyTarget.NextHealByAllyTime = Timers.RunningTime + HealOtherInterval;
+            return true;
         }
 
         /// <summary>

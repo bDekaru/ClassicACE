@@ -22,9 +22,9 @@ namespace ACE.Server.Command.Handlers
     {
         [CommandHandler("gencreature", AccessLevel.Developer, CommandHandlerFlag.RequiresWorld, 2,
             "CustomDM: Makes a creature at a level and spawns it in front of you.",
-            "<creature type, wcid or class name> <level> [melee|caster] [small|standard|large]\n" +
+            "<creature type, wcid or class name> <level> [melee|caster|support_caster] [small|standard|large]\n" +
             "A creature type (Drudge, Olthoi...) takes the weenie of that type whose own level fits best.\n" +
-            "melee, caster: how it fights (default: as its weenie does where it spawns)\n" +
+            "melee, caster, support_caster: how it fights (default: as its weenie does where it spawns)\n" +
             "small, standard, large: makes it a group creature, with 3, 6 or 12 times the health")]
         public static void HandleGenCreature(Session session, params string[] parameters)
         {
@@ -43,13 +43,13 @@ namespace ACE.Server.Command.Handlers
             string archetype = null, group = null;
             foreach (var option in parameters.Skip(2).Select(p => p.ToLowerInvariant()))
             {
-                if (option is "melee" or "caster")
+                if (option is "melee" or "caster" or "support_caster")
                     archetype = option;
                 else if (FamilyStage.GroupSizes.ContainsKey(option))
                     group = option;
                 else
                 {
-                    CommandHandlerHelper.WriteOutputInfo(session, $"Unknown option {option}: melee, caster, {string.Join(", ", FamilyStage.GroupSizes.Keys)}.");
+                    CommandHandlerHelper.WriteOutputInfo(session, $"Unknown option {option}: melee, caster, support_caster, {string.Join(", ", FamilyStage.GroupSizes.Keys)}.");
                     return;
                 }
             }
@@ -71,7 +71,7 @@ namespace ACE.Server.Command.Handlers
                     return;
             }
 
-            var caster = archetype == null ? CreatureGenerationManager.IsCaster(weenie) : archetype == "caster";
+            var caster = archetype == null ? CreatureGenerationManager.CasterKindOf(weenie) : CreatureGenerationManager.CasterKindOf(archetype);
             var healthFactor = group == null ? 1 : FamilyStage.GroupSizes[group];
             var creature = weenie.WeenieType is WeenieType.Creature or WeenieType.Cow
                 ? CreatureGenerationManager.Create(weenie.WeenieClassId, level, caster, healthFactor, session.Player.Location) as Creature : null;
@@ -92,7 +92,7 @@ namespace ACE.Server.Command.Handlers
             }
 
             var traits = CreatureGenerationManager.GetTraits(creature, session.Player.Location, healthFactor);
-            CommandHandlerHelper.WriteOutputInfo(session, $"{creature.Name} ({weenie.WeenieClassId}), level {creature.Level}{(caster ? " caster" : "")}: health {creature.Health.MaxValue}, attack {creature.GetEffectiveAttackSkill()}, " +
+            CommandHandlerHelper.WriteOutputInfo(session, $"{creature.Name} ({weenie.WeenieClassId}), level {creature.Level}{caster switch { CasterKind.War => " caster", CasterKind.Support => " support caster", _ => "" }}: health {creature.Health.MaxValue}, attack {creature.GetEffectiveAttackSkill()}, " +
                 $"defense {creature.GetEffectiveDefenseSkill(CombatType.Melee, false)} melee, {creature.GetEffectiveDefenseSkill(CombatType.Missile, false)} missile, {creature.GetEffectiveMagicDefense()} magic; runs {creature.MoveSpeed:0.0} m/s; {creature.XpOverride} XP. " +
                 $"Traits of {creature.Faction?.ToString() ?? creature.CreatureType.ToString()}: toughness {traits.Toughness}, {traits.Defense}, {traits.Tempo}, speed x{traits.Speed}.");
         }
@@ -111,7 +111,7 @@ namespace ACE.Server.Command.Handlers
             foreach (var near in levels.GroupBy(l => Math.Abs(CreatureCurve.FromAuthored(l.Level) - level)).OrderBy(g => g.Key))
             {
                 var fitting = near.Select(l => DatabaseManager.World.GetCachedWeenie(l.ObjectId)).Where(w => w != null && CreatureGenerationManager.IsHostile(w)
-                    && w.GetProperty(PropertyBool.LevelGenerationExcluded) != true && (archetype == null || CreatureGenerationManager.IsCaster(w) == (archetype == "caster"))).ToList();
+                    && w.GetProperty(PropertyBool.LevelGenerationExcluded) != true && (archetype == null || CreatureGenerationManager.CasterKindOf(w) == CreatureGenerationManager.CasterKindOf(archetype))).ToList();
                 if (fitting.Count > 0)
                     return fitting[ThreadSafeRandom.Next(0, fitting.Count - 1)];
             }

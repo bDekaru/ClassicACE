@@ -500,36 +500,53 @@ namespace ACE.Server.Tests
             {
                 [1] = (CreatureSpellBook.Role.War, 0.05), [2] = (CreatureSpellBook.Role.War, 0.05), [3] = (CreatureSpellBook.Role.Debuff, 0.02),
                 [4] = (CreatureSpellBook.Role.Drain, 0.02), [5] = (CreatureSpellBook.Role.Drain, 0.01),
-            }, true));
+            }, CasterKind.War));
             Assert.AreEqual(0.55, caster[1] + caster[2], 1e-5);
             Assert.AreEqual(caster[1], caster[2], 1e-5);
             Assert.AreEqual(0.10, caster[3], 1e-5);
             Assert.AreEqual(0.05, caster[4], 1e-5);
             Assert.IsFalse(caster.ContainsKey(5), "one drain is kept, the one with the highest authored chance");
 
-            var fighter = Cast(CreatureSpellBook.Chances(new() { [1] = (CreatureSpellBook.Role.War, 0.05) }, false));
+            var fighter = Cast(CreatureSpellBook.Chances(new() { [1] = (CreatureSpellBook.Role.War, 0.05) }, CasterKind.None));
             Assert.AreEqual(0.10, fighter[1], 1e-5, "a role takes the share of those the book lacks");
 
-            var support = CreatureSpellBook.Chances(new() { [1] = (CreatureSpellBook.Role.War, 0.05), [2] = (CreatureSpellBook.Role.Heal, 0.02) }, true);
+            var support = CreatureSpellBook.Chances(new() { [1] = (CreatureSpellBook.Role.War, 0.05), [2] = (CreatureSpellBook.Role.Heal, 0.02) }, CasterKind.War);
             Assert.AreEqual(2, support.Keys.First(), "heals and buffs are rolled first");
             Assert.AreEqual(2.70f, support[1], 1e-5f, "and leave the others their chance");
         }
 
         [TestMethod]
-        public void SpellBook_LimitCastShare_KeepsTheProportionsAndTheSupportSpells()
+        public void SpellBook_SupportCaster_HelpsItsAlliesFirst()
+        {
+            var book = CreatureSpellBook.Chances(new()
+            {
+                [1] = (CreatureSpellBook.Role.War, 0.05), [2] = (CreatureSpellBook.Role.HealOther, 0.02), [3] = (CreatureSpellBook.Role.OtherBuff, 0.02),
+                [4] = (CreatureSpellBook.Role.OtherBuff, 0.02), [5] = (CreatureSpellBook.Role.Heal, 0.02),
+            }, CasterKind.Support);
+            CollectionAssert.AreEqual(new[] { 5, 2, 3, 4, 1 }, book.Keys.ToList());
+            Assert.AreEqual(2.50f, book[2], 1e-5f);
+            Assert.AreEqual(2.125f, book[3], 1e-5f, "the buffs share their chance");
+            Assert.AreEqual(2.70f, book[1], 1e-5f, "with nobody to help it casts as many war spells as a caster");
+
+            book = CreatureSpellBook.Chances(new() { [1] = (CreatureSpellBook.Role.HealOther, 0.02), [2] = (CreatureSpellBook.Role.Drain, 0.02) }, CasterKind.Support);
+            Assert.AreEqual(2.05f, book[2], 1e-5f, "without war spells it fights with its weapon");
+        }
+
+        [TestMethod]
+        public void SpellBook_LimitCastShare_KeepsTheProportions()
         {
             var book = CreatureSpellBook.Chances(new()
             {
                 [1] = (CreatureSpellBook.Role.War, 0.05), [2] = (CreatureSpellBook.Role.War, 0.05), [3] = (CreatureSpellBook.Role.Debuff, 0.02),
                 [4] = (CreatureSpellBook.Role.Heal, 0.02),
-            }, true);
+            }, CasterKind.War);
             var support = new HashSet<int> { 4 };
 
             var limited = CreatureSpellBook.LimitCastShare(book, support, 0.30);
 
             Assert.AreEqual(0.70, CreatureSpellBook.CastShare(book, support), 1e-4);
             Assert.AreEqual(0.30, CreatureSpellBook.CastShare(limited, support), 1e-4);
-            Assert.AreEqual(book[4], limited[4]);
+            Assert.AreEqual((book[4] - 2.0) * 0.30 / 0.70, limited[4] - 2.0, 1e-5, "the support spells are cast less by the same factor");
             CollectionAssert.AreEqual(book.Keys.ToList(), limited.Keys.ToList());
 
             // the first war spell after the debuff: its share of all attacks falls as the total does
