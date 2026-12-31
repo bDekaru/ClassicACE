@@ -4,7 +4,6 @@ using System.Linq;
 
 using ACE.Entity.Enum;
 using ACE.Server.Entity;
-using ACE.Server.Physics.Animation;
 
 namespace ACE.Server.WorldObjects
 {
@@ -21,7 +20,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// The chance for a heal spell of the book to roll while a heal is needed, where the book gives it less.
         /// </summary>
-        internal const float HealNeededChance = 0.25f;
+        private const float HealNeededChance = 0.25f;
 
         /// <summary>
         /// The seconds before other creatures heal an ally again, however many of them could.
@@ -78,41 +77,6 @@ namespace ACE.Server.WorldObjects
                     ClassifySupportSpells();
 
                 return SelfBuffSpellCache;
-            }
-        }
-
-        /// <summary>
-        /// The seconds that the animations of a cast take in this creature's combat stance, as MagicAttack plays them.
-        /// They include lowering and raising what it holds, which takes long with a launcher; <paramref name="bareHanded"/> gives those of a cast without it
-        /// </summary>
-        internal float GetCastTime(Spell spell, bool bareHanded = false)
-        {
-            var resting = CurrentMotionState;
-            CurrentMotionState = new Motion(bareHanded ? MotionStance.HandCombat : GetCombatStance());
-
-            try
-            {
-                var preCast = 0.0f;
-                if (AiUseHumanMagicAnimations)
-                {
-                    spell.Formula.GetMonsterFormula();
-                    preCast = MotionTable.GetAnimationLength(MotionTableId, CurrentMotionState.Stance, spell.Formula.CastGesture, PreCastSpeed);
-                    if (preCast > 0)
-                        preCast += spell.Formula.WindupGestures.Sum(gesture => MotionTable.GetAnimationLength(MotionTableId, CurrentMotionState.Stance, gesture, PreCastSpeed));
-                }
-
-                if (preCast == 0)
-                    preCast = MotionTable.GetAnimationLength(MotionTableId, CurrentMotionState.Stance, MotionCommand.CastSpell, PreCastSpeed);
-
-                var postCast = GetPostCastTime(spell);
-                if (bareHanded && IsRanged)
-                    postCast *= PostCastSpeed_Ranged / PostCastSpeed;
-
-                return preCast + postCast;
-            }
-            finally
-            {
-                CurrentMotionState = resting;
             }
         }
 
@@ -233,7 +197,7 @@ namespace ACE.Server.WorldObjects
         /// <summary>
         /// The living creatures of this one's kind that it sees, in its own landblock group
         /// </summary>
-        private IEnumerable<Creature> GetVisibleAllies() => GetVisibleMonsters().Where(ally => (SameFaction(ally) || IsAllyOf(ally)) && !PotentialFoe(ally));
+        private IEnumerable<Creature> GetVisibleAllies() => GetVisibleMonsters().Where(ally => IsFriendlyKind(ally) && !PotentialFoe(ally));
 
         /// <summary>
         /// The other living monsters this one sees, in its own landblock group
@@ -251,6 +215,11 @@ namespace ACE.Server.WorldObjects
 
                 yield return other;
             }
+        }
+
+        private bool IsFriendlyKind(Creature other)
+        {
+            return SameFaction(other) || CreatureType != null && CreatureType == other.CreatureType || FriendType != null && FriendType == other.CreatureType;
         }
     }
 }

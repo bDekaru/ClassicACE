@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging;
 using ACE.Common;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
-using ACE.Server.CreatureGeneration;
 using ACE.Server.Entity;
 using ACE.Server.Network.GameMessages.Messages;
 using ACE.Server.Pathfinding;
@@ -78,38 +77,6 @@ namespace ACE.Server.WorldObjects
                 TryRouteToTargetOutOfReach();
         }
 
-        private CreatureFaction faction;
-        private bool hasFoundFaction;
-
-        /// <summary>
-        /// The creature's faction, by where its home is when it is first asked for; null when it is in none
-        /// </summary>
-        internal CreatureFaction Faction
-        {
-            get
-            {
-                if (!hasFoundFaction)
-                {
-                    faction = CreatureGenerationManager.FindFaction(this, Home ?? Location);
-                    hasFoundFaction = true;
-                }
-
-                return faction;
-            }
-        }
-
-        /// <summary>
-        /// True if this creature helps the other one: as their factions say, and its FriendType unless they are foes; without a faction, also its own type
-        /// </summary>
-        private bool IsAllyOf(Creature other)
-        {
-            var hasFactions = Faction != null && other.Faction != null;
-            if (hasFactions && Faction.Opposes.Contains(other.Faction))
-                return false;
-
-            return (hasFactions ? Faction.Helps.Contains(other.Faction) : CreatureType != null && CreatureType == other.CreatureType) || FriendType != null && FriendType == other.CreatureType;
-        }
-
         private const double HelpCallInterval = 20;
         private double NextHelpCallTime;
 
@@ -153,7 +120,7 @@ namespace ACE.Server.WorldObjects
                 if (!ally.Attackable && ally.TargetingTactic == TargetingTactic.None || (ally.Tolerance & AlertExclude) != 0)
                     continue;
 
-                if (!IsAllyOf(ally))
+                if ((CreatureType == null || CreatureType != ally.CreatureType) && (FriendType == null || FriendType != ally.CreatureType))
                     continue;
 
                 if (PhysicsObj.get_distance_sq_to_object(ally.PhysicsObj, true) > ally.AuralAwarenessRangeSq)

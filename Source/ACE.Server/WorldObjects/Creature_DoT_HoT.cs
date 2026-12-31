@@ -356,7 +356,7 @@ namespace ACE.Server.WorldObjects
         /// The chance that a swing bleeds its target: always for a dagger or multistrike sword, otherwise the larger of the attacker's own
         /// and the weapon's innate chance
         /// </summary>
-        public static double InnateBleedChance(WorldObject source, WorldObject weapon)
+        private static double InnateBleedChance(WorldObject source, WorldObject weapon)
         {
             if (weapon != null && (weapon.WeaponSkill == Skill.Dagger || (weapon.WeaponSkill == Skill.Sword && weapon.W_AttackType.IsMultiStrike())))
                 return 1;

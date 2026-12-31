@@ -684,8 +684,6 @@ namespace ACE.Entity.Enum.Properties
         VendorSalvageWorkmanship                 = 10029,
         VendorSalvageBasePrice                   = 10030,
         ArmorCategory                            = 10031,
-        SpawnLevelFixed                          = 10032,
-        SpawnLevelOffsetPercent                  = 10033,
     }
 
     public static class PropertyIntExtensions

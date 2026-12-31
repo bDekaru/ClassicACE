@@ -113,8 +113,5 @@ namespace ACE.Entity.Enum.Properties
 
         DamageOverTimeLog               = 9021,
         HealOverTimeLog                 = 9022,
-
-        SpawnGroup                      = 9023,
-        SpawnArchetype                  = 9024,
     }
 }

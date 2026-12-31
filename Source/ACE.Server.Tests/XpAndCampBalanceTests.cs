@@ -372,5 +372,12 @@ namespace ACE.Server.Tests
             Assert.IsTrue(levelingChats.Count >= 2, "Kill that advances a player from 99 to 100 should emit both level-up and XP earned chat");
             Assert.AreEqual(100, levelingPlayer.Level);
         }
+
+        [TestMethod]
+        public void ExtendedTier_FollowsTheLevel100Scale()
+        {
+            foreach (var (level, tier) in new (int, double)[] { (1, 1), (8, 1), (15, 2), (30, 3), (40, 3.25), (50, 4), (70, 5), (90, 6), (275, 6) })
+                Assert.AreEqual(tier, Creature.CalculateExtendedTier(level), 1e-6, $"level {level}");
+        }
     }
 }

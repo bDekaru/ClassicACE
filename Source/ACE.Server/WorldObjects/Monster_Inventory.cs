@@ -177,10 +177,6 @@ namespace ACE.Server.WorldObjects
             HasMeleeWeapon = false;
             foreach (var item in Inventory.Values)
             {
-                // what a generated creature drops keeps its authored damage, so it does not fight with it
-                if (IsProcedural && (item.DestinationType & DestinationType.Treasure) != 0)
-                    continue;
-
                 switch (item.WeenieType)
                 {
                     case WeenieType.MeleeWeapon:

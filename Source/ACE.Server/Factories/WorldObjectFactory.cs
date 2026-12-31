@@ -469,10 +469,9 @@ namespace ACE.Server.Factories
 
                 if (biota == null)
                 {
-                    var location = new Position(instance.ObjCellId, instance.OriginX, instance.OriginY, instance.OriginZ, instance.AnglesX, instance.AnglesY, instance.AnglesZ, instance.AnglesW);
-                    worldObject = CreatureGeneration.CreatureGenerationManager.TryCreate(weenie.WeenieClassId, location, null, guid) ?? CreateWorldObject(weenie, guid);
+                    worldObject = CreateWorldObject(weenie, guid);
 
-                    worldObject.Location = location;
+                    worldObject.Location = new Position(instance.ObjCellId, instance.OriginX, instance.OriginY, instance.OriginZ, instance.AnglesX, instance.AnglesY, instance.AnglesZ, instance.AnglesW);
                 }
                 else
                 {

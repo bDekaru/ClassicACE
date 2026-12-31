@@ -763,7 +763,7 @@ namespace ACE.Server.WorldObjects
                     targetCreature.ApplyHoT(tryBoost / 4, tryBoost * 2, spell.VitalDamageType, this, CombatType.Magic, spell.NameWithMetaspellAdjectives);
                 else
                 {
-                    var damageRating = GetVitalSpellDamageRating(creature);
+                    var damageRating = creature?.GetDamageRating() ?? 0;
                     var damageRatingMod = Creature.AdditiveCombine(Creature.GetPositiveRatingMod(damageRating));
 
                     tryBoost = (int)(tryBoost * damageRatingMod);
@@ -782,7 +782,7 @@ namespace ACE.Server.WorldObjects
                 else if (player == null && IsLifeHarm(spell))
                     tryBoost /= 2; // Monsters do reduced harm damage, as with projectiles.
 
-                var damageRating = GetVitalSpellDamageRating(creature);
+                var damageRating = creature?.GetDamageRating() ?? 0;
                 var damageRatingMod = Creature.AdditiveCombine(Creature.GetPositiveRatingMod(damageRating));
 
                 var absorbMod = SpellProjectile.GetAbsorbMod(this, targetCreature);
@@ -1138,11 +1138,6 @@ namespace ACE.Server.WorldObjects
         }
 
         /// <summary>
-        /// The damage rating that counts for harms and drains. A generated creature's is what its war spells lack, and these need none
-        /// </summary>
-        private static int GetVitalSpellDamageRating(Creature caster) => caster == null || caster.IsProcedural ? 0 : caster.GetDamageRating();
-
-        /// <summary>
         /// Handles casting SpellType.Transfer spells
         /// usually for Life Magic, ie. Stamina to Mana, Drain
         /// </summary>
@@ -1186,7 +1181,7 @@ namespace ACE.Server.WorldObjects
 
             if (isDrain && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
             {
-                var damageRating = GetVitalSpellDamageRating(creature);
+                var damageRating = creature?.GetDamageRating() ?? 0;
                 var damageRatingMod = Creature.AdditiveCombine(Creature.GetPositiveRatingMod(damageRating));
 
                 var absorbMod = SpellProjectile.GetAbsorbMod(this, targetCreature);

@@ -7,7 +7,6 @@ using Microsoft.Extensions.Logging;
 
 using ACE.Common;
 using ACE.Entity.Enum;
-using ACE.Server.CreatureGeneration;
 using ACE.Server.Entity;
 using ACE.Server.Entity.Actions;
 using ACE.Server.Physics;
@@ -363,8 +362,6 @@ namespace ACE.Server.WorldObjects
                 if (rng < probability)
                 {
                     var spellToCast = new Spell(spell.Key);
-                    if (IsProcedural && !spellToCast.NotFound)
-                        CreatureSpellBook.LimitDuration(spellToCast);
 
                     // without the mana for it the attack would be lost
                     if (!spellToCast.NotFound && AiUsesMana && CalculateManaUsage(this, spellToCast, spellToCast.IsSelfTargeted ? this : AttackTarget) > Mana.Current)
