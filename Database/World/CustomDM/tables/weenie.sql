@@ -22556,7 +22556,5 @@ INSERT INTO `weenie` (`class_Id`, `class_Name`, `type`, `last_Modified`) VALUES
 (71182,'ace71182-compositeatlatlwithhandlelow',3,'2021-02-02 01:14:16'),
 (71183,'ace71183-compositeatlatlwithfinehandlemedium',3,'2021-02-02 01:14:06'),
 (71184,'ace71184-compositeatlatlwithsuperbhandlehigh',3,'2021-02-02 01:13:54'),
-(71185,'ace71185-freedtuskerslave',10,'2026-12-30 19:57:20'),
-(71186,'ace71186-freedtuskerguard',10,'2026-12-30 19:57:20'),
 (690000,'gauntletsleathernewbiequest',2,'2005-02-09 10:00:00'),
 (690001,'gauntletsleatherrarenewbiequest',2,'2005-02-09 10:00:00');
