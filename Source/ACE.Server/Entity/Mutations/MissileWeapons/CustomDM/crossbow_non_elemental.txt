@@ -3,31 +3,31 @@ Crossbow Mutation #1:
 Tier chances: 1, 0, 0, 0, 0, 0
 
     - Chance 33%:
-        DamageMod = 1.53
+        DamageMod = 1.38
 
     - Chance 20%:
-        DamageMod = 1.62
+        DamageMod = 1.46
 
     - Chance 13%:
-        DamageMod = 1.7
+        DamageMod = 1.53
 
     - Chance 7%:
-        DamageMod = 1.79
+        DamageMod = 1.61
 
     - Chance 4.5%:
-        DamageMod = 1.87
+        DamageMod = 1.68
 
     - Chance 2.5%:
-        DamageMod = 1.96
+        DamageMod = 1.76
 
     - Chance 15%:
-        DamageMod = 1.87
+        DamageMod = 1.68
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 120
 
     - Chance 5%:
-        DamageMod = 1.96
+        DamageMod = 1.76
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 120
@@ -37,37 +37,37 @@ Crossbow Mutation #2:
 Tier chances: 0, 1, 0, 0, 0, 0
 
     - Chance 56%:
-        DamageMod = 1.87
+        DamageMod = 1.68
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 120
 
     - Chance 18%:
-        DamageMod = 1.96
+        DamageMod = 1.76
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 120
 
     - Chance 13%:
-        DamageMod = 1.98
+        DamageMod = 1.78
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance 7.6%:
-        DamageMod = 2
+        DamageMod = 1.8
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance 3.3%:
-        DamageMod = 2.01
+        DamageMod = 1.81
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance 2.1%:
-        DamageMod = 2.04
+        DamageMod = 1.84
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
@@ -77,37 +77,37 @@ Crossbow Mutation #3:
 Tier chances: 0, 0, 1, 0, 0, 0
 
     - Chance 10%:
-        DamageMod = 1.98
+        DamageMod = 1.78
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance 20%:
-        DamageMod = 2
+        DamageMod = 1.8
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance 15%:
-        DamageMod = 2.01
+        DamageMod = 1.81
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance 5%:
-        DamageMod = 2.04
+        DamageMod = 1.84
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance 38%:
-        DamageMod = 2.07
+        DamageMod = 1.86
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance 12%:
-        DamageMod = 2.08
+        DamageMod = 1.87
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
@@ -117,37 +117,37 @@ Crossbow Mutation #4:
 Tier chances: 0, 0, 0, 1, 0, 0
 
     - Chance 38%:
-        DamageMod = 2.07
+        DamageMod = 1.86
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance 12%:
-        DamageMod = 2.08
+        DamageMod = 1.87
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance 10%:
-        DamageMod = 2.1
+        DamageMod = 1.89
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance 20%:
-        DamageMod = 2.13
+        DamageMod = 1.92
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance 15%:
-        DamageMod = 2.15
+        DamageMod = 1.94
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance 5%:
-        DamageMod = 2.17
+        DamageMod = 1.95
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
@@ -157,25 +157,25 @@ Crossbow Mutation #5:
 Tier chances: 0, 0, 0, 0, 1, 1
 
     - Chance 15%:
-        DamageMod = 2.1
+        DamageMod = 1.89
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance 35%:
-        DamageMod = 2.13
+        DamageMod = 1.92
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance 35%:
-        DamageMod = 2.15
+        DamageMod = 1.94
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance 15%:
-        DamageMod = 2.17
+        DamageMod = 1.95
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310

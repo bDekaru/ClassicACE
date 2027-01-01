@@ -3,16 +3,16 @@ Elemental Atlatl Mutation #1:
 Tier chances: 1, 1, 1, 1, 1, 1
 
     - Chance 15%:
-        DamageMod = 2.43
+        DamageMod = 2.19
 
     - Chance 35%:
-        DamageMod = 2.45
+        DamageMod = 2.21
 
     - Chance 35%:
-        DamageMod = 2.47
+        DamageMod = 2.22
 
     - Chance 15%:
-        DamageMod = 2.5
+        DamageMod = 2.25
 
 Elemental Atlatl Mutation #2:
 
