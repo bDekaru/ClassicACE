@@ -21,8 +21,5 @@ namespace ACE.Server.WorldObjects
         public bool UsesCustomDMAI { get; private set; } = ACE.Common.ConfigManager.Config.Server.WorldRuleset == ACE.Common.Ruleset.CustomDM;
 
         public bool CanOpenDoors => (AiOptions & (int)AiOption.CanOpenDoors) != 0;
-
-        public bool UsedRangedAttacks = false;
-        public bool UsedSpells = false;
     }
 }

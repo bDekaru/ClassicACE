@@ -725,7 +725,7 @@ namespace ACE.Server.WorldObjects
             if (shield.IsEnchantable)
                 shieldBlockMod += wielder.EnchantmentManager.GetBlockMod();
 
-            var factor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? 0.015f : 0.03f;
+            var factor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? SkillCheck.CustomDMSkillFactor : 0.03f;
             var blockChance = 1.0f - SkillCheck.GetSkillChance(effectiveAttackSkill, effectiveBlockSkill, factor);
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && wielder is Player)
                 blockChance *= SkillFormula.CustomDMPlayerSkillBlockMax;
@@ -1033,6 +1033,9 @@ namespace ACE.Server.WorldObjects
 
             effectiveLevel *= ignoreShieldMod;
             effectiveLevel *= shieldArmorLevelMod;
+
+            if (player == null && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+                effectiveLevel *= SkillFormula.CustomDMCreatureArmorScale;
 
             if (isPvP)
                 effectiveLevel *= (float)PropertyManager.GetInterpolatedDouble(Level ?? 1, "pvp_dmg_mod_low_shield_level", "pvp_dmg_mod_high_shield_level", "pvp_dmg_mod_low_level", "pvp_dmg_mod_high_level");

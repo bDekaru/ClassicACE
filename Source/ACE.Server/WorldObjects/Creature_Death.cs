@@ -202,7 +202,7 @@ namespace ACE.Server.WorldObjects
 
                 double totalXP;
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && !UseXpOverride)
-                    totalXP = GetCreatureDeathXP(Level ?? 0, (int)Health.MaxValue, UsedSpells, UsedRangedAttacks) * damagePercent;
+                    totalXP = GetCreatureDeathXP(Level ?? 0, (int)Health.MaxValue) * damagePercent;
                 else
                     totalXP = (XpOverride ?? 0) * damagePercent;
 
@@ -290,7 +290,7 @@ namespace ACE.Server.WorldObjects
             }
         }
 
-        public static int GetCreatureDeathXP(int level, int hitpoints = 0, bool usedSpells = false, bool usedRangedAttacks = false, int formulaVersion = 0)
+        public static int GetCreatureDeathXP(int level, int hitpoints = 0, int formulaVersion = 0)
         {
             double baseXp = Math.Min((1.75 * Math.Pow(level, 2)) + (20 * level), 30000);
 
@@ -318,12 +318,6 @@ namespace ACE.Server.WorldObjects
             double hitpointsXp = hitpoints / 10.0 * baseXp / 35;
 
             double xp = baseXp + hitpointsXp;
-
-            double casterXp = usedSpells ? xp * 0.15f : 0f;
-
-            double rangedXp = usedRangedAttacks ? xp * 0.15f : 0f;
-
-            xp += casterXp + rangedXp;
 
             return (int)Math.Round(xp);
         }

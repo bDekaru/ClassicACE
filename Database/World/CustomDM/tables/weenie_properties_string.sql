@@ -40096,7 +40096,7 @@ INSERT INTO `weenie_properties_string` (`id`, `object_Id`, `type`, `value`) VALU
 (67052,28322,1,'Fenmalain Crystal Shield'),
 (67053,28322,15,'A shield imbued with the power of the Fenmalain Crystal.'),
 (67060,50111,1,'Combat Technique: Power Shot'),
-(67061,50111,16,'Trade accuracy for power.\n\nConverts the Accuracy Bar into a Power Bar for up to 40% extra missile damage, at the cost of 5% lower shot accuracy.\n\nThis technique only works in missile combat.'),
+(67061,50111,16,'Trade accuracy for power.\n\nConverts the Accuracy Bar into a Power Bar for up to 50% extra missile damage, at the cost of 20% lower shot accuracy.\n\nThis technique only works in missile combat.'),
 (67062,22325,1,'Deception Gem of Forgetfulness'),
 (67063,22325,14,'Use this gem to lower a specialized skill to trained, or a trained skill to untrained. This gem will return two skill credits when used to unspecialize or untrain the Deception skill.'),
 (67064,22325,33,'SkillForgetfulnessGemPickedUp'),

@@ -48,8 +48,7 @@ namespace ACE.Server.WorldObjects
             var ignoreMagicArmor = (weapon?.IgnoreMagicArmor ?? false) || (attacker?.IgnoreMagicArmor ?? false);
             var ignoreMagicResist = (weapon?.IgnoreMagicResist ?? false) || (attacker?.IgnoreMagicResist ?? false);
 
-            // Temporary CustomDM scaler: maps legacy creature base ALs to the C=40 curve until the creature balance pass.
-            var baseArmor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM ? Biota.Value.BaseArmor * 0.6f : Biota.Value.BaseArmor;
+            var baseArmor = Biota.Value.BaseArmor;
             var resistVsType = (float)Creature.GetArmorVsType(damageType);
 
             // get base AL / RL
@@ -68,6 +67,12 @@ namespace ACE.Server.WorldObjects
             {
                 effectiveAL += GetArmorMod(armorLayer, damageType, ignoreMagicArmor, out var layerFlatAL);
                 flatAL += layerFlatAL;
+            }
+
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            {
+                effectiveAL *= SkillFormula.CustomDMCreatureArmorScale;
+                flatAL *= SkillFormula.CustomDMCreatureArmorScale;
             }
 
             // armor rending reduces base armor + all physical armor too?

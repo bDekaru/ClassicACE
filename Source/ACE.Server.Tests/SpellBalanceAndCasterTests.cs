@@ -312,10 +312,8 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
-        public void CasterMutation_CustomDMLadderScalesTheBaseTypeShape()
+        public void CasterMutation_CustomDMKeepsTheBaseTypeShape()
         {
-            var ladder = new Dictionary<int, double> { [0] = 1.0, [120] = 1.05, [175] = 1.15, [245] = 1.3, [310] = 1.5, [345] = 1.75, [375] = 2.0 };
-
             // the scripts parse numbers in the current culture, which the server sets to en-US at startup
             var prevCulture = Thread.CurrentThread.CurrentCulture;
             Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");
@@ -339,10 +337,8 @@ namespace ACE.Server.Tests
 
                     mutation.TryMutate(staff, tier);
 
-                    var wield = staff.WieldDifficulty ?? 0;
-                    Assert.IsTrue(ladder.ContainsKey(wield), $"Tier {tier} rolled wield {wield}, which has no ladder step");
-                    Assert.AreEqual(1.15 * ladder[wield], staff.ElementalDamageMod.Value, 0.0001, $"Damage at tier {tier}, wield {wield}");
-                    Assert.AreEqual(1.15 * ladder[wield], staff.SpellManaCostMod.Value, 0.0001, $"Mana at tier {tier}, wield {wield}");
+                    Assert.AreEqual(1.15, staff.ElementalDamageMod.Value, 0.0001, $"Damage at tier {tier}");
+                    Assert.AreEqual(1.15, staff.SpellManaCostMod.Value, 0.0001, $"Mana at tier {tier}");
                 }
             }
         }

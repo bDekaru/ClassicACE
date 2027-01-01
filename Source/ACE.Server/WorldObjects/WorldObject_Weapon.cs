@@ -556,7 +556,7 @@ namespace ACE.Server.WorldObjects
         public static float GetCasterElementalDamageModifier(WorldObject weapon, Creature wielder, Creature target, DamageType damageType, bool multipliedSpell = false)
         {
             // CustomDM: a player's caster multiplies the spells that pay its mana multiplier (IsCasterMultipliedSpell), of every element.
-            // A melee weapon with the property (unarmed loot) multiplies the same spells
+            // A melee weapon with the property multiplies the same spells; no current loot or weenie gives one
             var multipliesSpells = multipliedSpell && wielder is Player && Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM;
             if (wielder == null || !(weapon is Caster || weapon is MeleeWeapon && multipliesSpells && weapon.ElementalDamageMod != null) || ((weapon.W_DamageType & damageType) == 0 && !multipliesSpells))
                 return 1.0f;

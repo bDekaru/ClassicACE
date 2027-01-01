@@ -4,8 +4,8 @@ namespace ACE.Server.WorldObjects
 {
     public static class SkillCheck
     {
-        // CustomDM: a player's attacks and spells against creatures, gentler so hunting above one's level doesn't collapse into misses
-        public const float CustomDMPlayerAttackFactor = 0.02f;
+        // CustomDM: evasion, shield blocks and a player's spells against creatures; gentler than stock so a skill gap doesn't decide everything
+        public const float CustomDMSkillFactor = 0.02f;
 
         public static double GetSkillChance(int skill, int difficulty, float factor = 0.03f)
         {

@@ -476,7 +476,7 @@ namespace ACE.Server.WorldObjects
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                 {
                     if (weapon != null && weapon.IsRanged && GetEquippedTechnique() == TacticAndTechniqueType.PowerShot)
-                        return 1.0f + (AccuracyLevel * 0.4f);
+                        return 1.0f + (AccuracyLevel * 0.5f);
                 }
                 return 1.0f;
             }
@@ -488,11 +488,8 @@ namespace ACE.Server.WorldObjects
             {
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                 {
-                    // Above half bar the modifier only rises to 1.2, to avoid a full bar hitting targets far above the player's level
-                    var mod = AccuracyLevel > 0.5f ? 1.1f + (AccuracyLevel - 0.5f) * 0.2f : AccuracyLevel + 0.6f;
                     if (GetEquippedTechnique() == TacticAndTechniqueType.PowerShot)
-                        mod *= 0.95f;
-                    return mod;
+                        return (AccuracyLevel + 0.6f) * 0.80f;
                 }
                 return AccuracyLevel + 0.6f;
             }

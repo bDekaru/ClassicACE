@@ -20,6 +20,8 @@ namespace ACE.Server.WorldObjects
 
         public const float ArmorMod = 200.0f / 3.0f;
         public const float CustomDMArmorMod = 40.0f;
+        // lets creature armor, authored for ArmorMod, absorb the same on CustomDMArmorMod
+        public const float CustomDMCreatureArmorScale = CustomDMArmorMod / ArmorMod;
         public const float CustomDMFlatDRDivisor = 135.0f;
         public const float CustomDMFlatDRMinFloor = 0.20f;
         public const float CustomDMBaseEvadeCap = 0.75f;

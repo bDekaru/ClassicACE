@@ -237,7 +237,7 @@ namespace ACE.Server.WorldObjects
             if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && spell.IsSpellweaverWeave)
                 resistChanceMod *= Player.SpellweaverWeaveResistMod;
 
-            var factor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && player != null && targetPlayer == null ? SkillCheck.CustomDMPlayerAttackFactor : 0.03f;
+            var factor = Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM && player != null && targetPlayer == null ? SkillCheck.CustomDMSkillFactor : 0.03f;
 
             //Console.WriteLine($"{target.Name}.ResistSpell({Name}, {spell.Name}): magicSkill: {magicSkill}, difficulty: {difficulty}");
             bool resisted = MagicDefenseCheck(magicSkill, difficulty, out float resistChance, targetPlayer != null ? 0.90f : 0.95f, resistChanceMod, factor);
