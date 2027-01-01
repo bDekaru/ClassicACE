@@ -5820,29 +5820,11 @@ namespace ACE.Server.Command.Handlers.Processors
 
             var landblockInstances = DatabaseManager.World.GetCachedInstancesByLandblock((ushort)explorationSite.Landblock);
             var name = LandblockInstanceWriter.GetNameFromPortalDestination((ushort)explorationSite.Landblock, out var nameSourceWcid);
-            var minLevel = int.MaxValue;
-            var maxLevel = 0;
             var creatureFamilyList = new SortedDictionary<ACE.Entity.Enum.CreatureType, int>();
-            var creatureLevelCountList = new SortedDictionary<int, int>();
             var containerCount = 0;
             var totalCreatureCount = 0;
             var directions = GetEntranceDirections(nameSourceWcid);
-            var entranceLevelMin = 0;
-            var entranceLevelMax = 0;
-            var entranceQuestRestriction = "";
             var contentDescription = "";
-
-            if (nameSourceWcid != 0)
-            {
-                var entranceWeenie = DatabaseManager.World.GetWeenie(nameSourceWcid);
-
-                if (entranceWeenie != null)
-                {
-                    entranceLevelMin = entranceWeenie.GetProperty(PropertyInt.MinLevel) ?? 0;
-                    entranceLevelMax = entranceWeenie.GetProperty(PropertyInt.MaxLevel) ?? 0;
-                    entranceQuestRestriction = entranceWeenie.GetProperty(PropertyString.QuestRestriction) ?? "";
-                }
-            }
 
             if (landblockInstances != null)
             {
@@ -5881,34 +5863,15 @@ namespace ACE.Server.Command.Handlers.Processors
                                         creatureFamilyList.Add((ACE.Entity.Enum.CreatureType)creatureType, 1);
                                 }
 
-                                var level = entryWeenie.GetProperty(PropertyInt.Level) ?? 0;
-                                if (level != 0)
-                                {
-                                    if (level < minLevel)
-                                        minLevel = level;
-                                    if (level > maxLevel)
-                                        maxLevel = level;
-
+                                if ((entryWeenie.GetProperty(PropertyInt.Level) ?? 0) != 0)
                                     totalCreatureCount++;
-
-                                    if (creatureLevelCountList.TryGetValue(level, out var creatureLevelCount))
-                                        creatureLevelCountList[level] = creatureLevelCount + 1;
-                                    else
-                                        creatureLevelCountList.Add(level, 1);
-                                }
                             }
                         }
                     }
                 }
 
-                if (minLevel != int.MaxValue)
+                if (totalCreatureCount != 0)
                 {
-                    var weightedAverageLevel = 0;
-                    foreach (var entry in creatureLevelCountList)
-                        weightedAverageLevel += entry.Key * entry.Value;
-
-                    weightedAverageLevel /= totalCreatureCount;
-
                     var lastEntry = "";
                     foreach (var creatureType in creatureFamilyList)
                     {
@@ -5927,9 +5890,6 @@ namespace ACE.Server.Command.Handlers.Processors
 
                     contentDescription = contentDescription.Replace(lastEntry, lastEntry.Replace(",", " and"));
 
-                    explorationSite.Level = weightedAverageLevel;
-                    explorationSite.MinLevel = entranceLevelMin;
-                    explorationSite.MaxLevel = entranceLevelMax;
                     explorationSite.CreatureCount = totalCreatureCount;
                     explorationSite.ContentDescription = contentDescription;
 

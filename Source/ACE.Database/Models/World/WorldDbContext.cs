@@ -247,11 +247,11 @@ public partial class WorldDbContext : DbContext
 
             entity.Property(e => e.MinLevel)
                 .HasColumnName("min_Level")
-                .HasComment("Min level to be able to enter this exploration site");
+                .HasComment("Lowest character level this exploration site is offered to, 0 for no limit");
 
             entity.Property(e => e.MaxLevel)
                 .HasColumnName("max_Level")
-                .HasComment("Max level to be able to enter this exploration site");
+                .HasComment("Highest character level this exploration site is offered to, 0 for no limit");
 
             entity.Property(e => e.CreatureCount)
                 .HasColumnName("creature_Count")

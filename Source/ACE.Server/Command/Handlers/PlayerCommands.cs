@@ -689,11 +689,7 @@ namespace ACE.Server.Command.Handlers
             }
 
             var level = session.Player?.Level ?? 1;
-            var minLevel = Math.Max(level - (int)Math.Ceiling(level * 0.1f), 1);
-            var maxLevel = level + (int)Math.Ceiling(level * 0.2f);
-            if (level >= 100)
-                maxLevel = int.MaxValue;
-            var explorationList = DatabaseManager.World.GetExplorationSitesByLevelRange(minLevel, maxLevel, level);
+            var explorationList = DatabaseManager.World.GetExplorationSitesByLevel(level);
 
             var validRecommendations = BuildRecommendationList(session.Player);
 
@@ -707,7 +703,8 @@ namespace ACE.Server.Command.Handlers
                     session.Network.EnqueueSend(new GameMessageSystemChat(recommendation.RecommendationText, ChatMessageType.WorldBroadcast));
                 }
 
-                foreach (var entry in explorationList)
+                explorationList.Shuffle();
+                foreach (var entry in explorationList.Take(10))
                 {
                     string amountAdjetive;
                     if (entry.CreatureCount < 10)
@@ -766,11 +763,7 @@ namespace ACE.Server.Command.Handlers
             var validRecommendations = BuildRecommendationList(session.Player);
 
             var level = session.Player?.Level ?? 1;
-            var minLevel = Math.Max(level - (int)Math.Ceiling(level * 0.1f), 1);
-            var maxLevel = level + (int)Math.Ceiling(level * 0.2f);
-            if (level >= 100)
-                maxLevel = int.MaxValue;
-            var explorationList = DatabaseManager.World.GetExplorationSitesByLevelRange(minLevel, maxLevel, level);
+            var explorationList = DatabaseManager.World.GetExplorationSitesByLevel(level);
 
             if (validRecommendations.Count != 0)
             {

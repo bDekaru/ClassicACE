@@ -15435,7 +15435,7 @@ INSERT INTO `landblock_description` (`id`, `landblock`, `name`, `is_Dungeon`, `h
 (15404,23878,'Vengeance Caverns',b'1',b'1','at 1.8N, 93.5E','a bit to the west of Oolutanga\'s Refuge','Aphus Lassel','',7,'2023-07-16 19:26:42'),
 (15405,23879,'Temple of Enlightenment',b'1',b'1','','','Dereth','',7,'2023-07-16 19:26:42'),
 (15406,23880,'Temple of Forgetfulness',b'1',b'1','','','Dereth','',7,'2023-07-16 19:26:42'),
-(15407,23881,'Olthoi Arcade',b'1',b'1','','','Dereth','',7,'2023-07-16 19:26:42'),
+(15407,23881,'Olthoi Arcade',b'1',b'1','inside Olthoi Arcade Central at 38.9N, 81.2W','a bit to the southeast of Redspire','Marae Lassel','The Karab Delta',7,'2027-01-01 15:43:30'),
 (15408,23882,'Olthoi Chasm',b'1',b'1','at 0.6N, 44.6E','west of Lytelthorpe','Middle Osteth','The Plains of Gaerwel',1,'2023-07-16 19:26:42'),
 (15409,23883,'Shallow Olthoi Chasm',b'1',b'1','inside Olthoi Chasm at 0.6N, 44.6E','west of Lytelthorpe','Middle Osteth','The Plains of Gaerwel',1,'2023-07-16 19:26:42'),
 (15410,23884,'Deep Olthoi Chasm',b'1',b'1','inside Shallow Olthoi Chasm inside Olthoi Chasm at 0.6N, 44.6E','west of Lytelthorpe','Middle Osteth','The Plains of Gaerwel',1,'2023-07-16 19:26:42'),
