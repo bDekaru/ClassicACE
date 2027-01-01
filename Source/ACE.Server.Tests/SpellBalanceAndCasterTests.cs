@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Reflection;
@@ -312,15 +313,20 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
-        public void CasterMutation_CustomDMKeepsTheBaseTypeShape()
+        public void CasterMutation_CustomDMLadderScalesTheBaseTypeShape()
         {
+            var ladder = new Dictionary<int, double> { [0] = 1.0, [120] = 1.0, [175] = 1.1, [245] = 1.15, [310] = 1.2, [345] = 1.25, [375] = 1.3 };
+            var rolledVariations = new HashSet<double>();
+
             // the scripts parse numbers in the current culture, which the server sets to en-US at startup
             var prevCulture = Thread.CurrentThread.CurrentCulture;
             Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("en-US");
             MutationFilter mutation;
+            MutationFilter variation;
             try
             {
                 mutation = MutationCache.GetMutation("Casters.CustomDM.caster.txt");
+                variation = MutationCache.GetMutation("Casters.CustomDM.spell_damage.txt");
             }
             finally
             {
@@ -337,10 +343,19 @@ namespace ACE.Server.Tests
 
                     mutation.TryMutate(staff, tier);
 
-                    Assert.AreEqual(1.15, staff.ElementalDamageMod.Value, 0.0001, $"Damage at tier {tier}");
-                    Assert.AreEqual(1.15, staff.SpellManaCostMod.Value, 0.0001, $"Mana at tier {tier}");
+                    var wield = staff.WieldDifficulty ?? 0;
+                    Assert.IsTrue(ladder.ContainsKey(wield), $"Tier {tier} rolled wield {wield}, which has no ladder step");
+                    Assert.AreEqual(1.15 * ladder[wield], staff.ElementalDamageMod.Value, 0.0001, $"Damage at tier {tier}, wield {wield}");
+                    Assert.AreEqual(1.15 * ladder[wield], staff.SpellManaCostMod.Value, 0.0001, $"Mana at tier {tier}, wield {wield}");
+
+                    variation.TryMutate(staff, tier);
+
+                    rolledVariations.Add(Math.Round(staff.ElementalDamageMod.Value / (1.15 * ladder[wield]), 4));
+                    Assert.AreEqual(1.15 * ladder[wield], staff.SpellManaCostMod.Value, 0.0001, $"Varied mana at tier {tier}, wield {wield}");
                 }
             }
+
+            Assert.IsTrue(rolledVariations.SetEquals(new[] { 0.96, 0.98, 1.0, 1.02, 1.04 }), $"Rolled {string.Join(", ", rolledVariations)}");
         }
 
         [TestMethod]

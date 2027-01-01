@@ -64,6 +64,7 @@
     <None Remove="Entity\Mutations\Casters\CustomDM\caster.txt" />
     <None Remove="Entity\Mutations\Casters\CustomDM\caster_elemental.txt" />
     <None Remove="Entity\Mutations\Casters\CustomDM\caster_non_elemental.txt" />
+    <None Remove="Entity\Mutations\Casters\CustomDM\spell_damage.txt" />
     <None Remove="Entity\Mutations\Casters\CustomDM\weapon_defense.txt" />
     <None Remove="Entity\Mutations\MeleeWeapons\Damage_WieldDifficulty_DamageVariance\heavy_axe.txt" />
     <None Remove="Entity\Mutations\MeleeWeapons\Damage_WieldDifficulty_DamageVariance\heavy_dagger.txt" />
@@ -267,6 +268,7 @@
     <EmbeddedResource Include="Entity\Mutations\Casters\CustomDM\caster.txt" />
     <EmbeddedResource Include="Entity\Mutations\Casters\CustomDM\caster_elemental.txt" />
     <EmbeddedResource Include="Entity\Mutations\Casters\CustomDM\caster_non_elemental.txt" />
+    <EmbeddedResource Include="Entity\Mutations\Casters\CustomDM\spell_damage.txt" />
     <EmbeddedResource Include="Entity\Mutations\Casters\CustomDM\weapon_defense.txt" />
     <EmbeddedResource Include="Entity\Mutations\MeleeWeapons\Damage_WieldDifficulty_DamageVariance\heavy_axe.txt" />
     <EmbeddedResource Include="Entity\Mutations\MeleeWeapons\Damage_WieldDifficulty_DamageVariance\heavy_dagger.txt" />

@@ -53,6 +53,13 @@ namespace ACE.Server.Factories
             mutationFilter = MutationCache.GetMutation(GetRulesetScript("Casters", "weapon_defense"));
             mutationFilter.TryMutate(wo, profile.Tier, profile.LootQualityMod);
 
+            if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
+            {
+                // vary the spell damage within the wield step that the caster script rolled
+                mutationFilter = MutationCache.GetMutation(GetRulesetScript("Casters", "spell_damage"));
+                mutationFilter.TryMutate(wo, profile.Tier, profile.LootQualityMod);
+            }
+
             var allowSpecialProperties = true;
             if (profile is TreasureDeathExtended extendedProfile)
                 allowSpecialProperties = extendedProfile.AllowSpecialProperties;

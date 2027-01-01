@@ -62,12 +62,16 @@ Tier chances: 0, 1, 0, 0, 0, 0
         WeaponOffense = 1.05
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 175
+        ElementalDamageMod *= 1.1
+        SpellManaCostMod *= 1.1
 
     - Chance 10%:
         ManaConversionMod = 0.05
         WeaponOffense = 1.06
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 175
+        ElementalDamageMod *= 1.1
+        SpellManaCostMod *= 1.1
 
 Caster Mutation #3:
 
@@ -78,42 +82,56 @@ Tier chances: 0, 0, 1, 0, 0, 0
         WeaponOffense = 1.04
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 175
+        ElementalDamageMod *= 1.1
+        SpellManaCostMod *= 1.1
 
     - Chance 15%:
         ManaConversionMod = 0.03
         WeaponOffense = 1.04
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 175
+        ElementalDamageMod *= 1.1
+        SpellManaCostMod *= 1.1
 
     - Chance 15%:
         ManaConversionMod = 0.04
         WeaponOffense = 1.05
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 175
+        ElementalDamageMod *= 1.1
+        SpellManaCostMod *= 1.1
 
     - Chance 10%:
         ManaConversionMod = 0.05
         WeaponOffense = 1.06
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 175
+        ElementalDamageMod *= 1.1
+        SpellManaCostMod *= 1.1
 
     - Chance 15%:
         ManaConversionMod = 0.05
         WeaponOffense = 1.07
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 245
+        ElementalDamageMod *= 1.15
+        SpellManaCostMod *= 1.15
 
     - Chance 20%:
         ManaConversionMod = 0.06
         WeaponOffense = 1.07
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 245
+        ElementalDamageMod *= 1.15
+        SpellManaCostMod *= 1.15
 
     - Chance 15%:
         ManaConversionMod = 0.07
         WeaponOffense = 1.08
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 245
+        ElementalDamageMod *= 1.15
+        SpellManaCostMod *= 1.15
 
 Caster Mutation #4:
 
@@ -124,42 +142,56 @@ Tier chances: 0, 0, 0, 1, 0, 0
         WeaponOffense = 1.06
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 245
+        ElementalDamageMod *= 1.15
+        SpellManaCostMod *= 1.15
 
     - Chance 15%:
         ManaConversionMod = 0.05
         WeaponOffense = 1.07
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 245
+        ElementalDamageMod *= 1.15
+        SpellManaCostMod *= 1.15
 
     - Chance 15%:
         ManaConversionMod = 0.06
         WeaponOffense = 1.07
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 245
+        ElementalDamageMod *= 1.15
+        SpellManaCostMod *= 1.15
 
     - Chance 10%:
         ManaConversionMod = 0.07
         WeaponOffense = 1.08
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 245
+        ElementalDamageMod *= 1.15
+        SpellManaCostMod *= 1.15
 
     - Chance 20%:
         ManaConversionMod = 0.07
         WeaponOffense = 1.09
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 20%:
         ManaConversionMod = 0.08
         WeaponOffense = 1.09
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 10%:
         ManaConversionMod = 0.09
         WeaponOffense = 1.1
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
 Caster Mutation #5:
 
@@ -170,36 +202,48 @@ Tier chances: 0, 0, 0, 0, 1, 0
         WeaponOffense = 1.08
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 15%:
         ManaConversionMod = 0.07
         WeaponOffense = 1.09
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 25%:
         ManaConversionMod = 0.08
         WeaponOffense = 1.1
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 25%:
         ManaConversionMod = 0.09
         WeaponOffense = 1.1
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 15%:
         ManaConversionMod = 0.09
         WeaponOffense = 1.11
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 10%:
         ManaConversionMod = 0.1
         WeaponOffense = 1.12
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
 Caster Mutation #6:
 
@@ -210,39 +254,53 @@ Tier chances: 0, 0, 0, 0, 0, 1
         WeaponOffense = 1.09
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 20%:
         ManaConversionMod = 0.08
         WeaponOffense = 1.1
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 15%:
         ManaConversionMod = 0.09
         WeaponOffense = 1.11
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 310
+        ElementalDamageMod *= 1.2
+        SpellManaCostMod *= 1.2
 
     - Chance 15%:
         ManaConversionMod = 0.09
         WeaponOffense = 1.12
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 345
+        ElementalDamageMod *= 1.25
+        SpellManaCostMod *= 1.25
 
     - Chance 20%:
         ManaConversionMod = 0.1
         WeaponOffense = 1.13
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 345
+        ElementalDamageMod *= 1.25
+        SpellManaCostMod *= 1.25
 
     - Chance 10%:
         ManaConversionMod = 0.1
         WeaponOffense = 1.14
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 375
+        ElementalDamageMod *= 1.3
+        SpellManaCostMod *= 1.3
 
     - Chance 5%:
         ManaConversionMod = 0.11
         WeaponOffense = 1.15
         WieldRequirements = AnyMagicSkill
         WieldDifficulty = 375
+        ElementalDamageMod *= 1.3
+        SpellManaCostMod *= 1.3

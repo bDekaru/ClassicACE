@@ -764,7 +764,7 @@ namespace ACE.Server.Network.Structure
                     }
                 }
 
-                // a melee weapon with the property multiplies the spells its wielder casts; the client shows the damage multiplier only on casters
+                // unarmed loot multiplies the spells its wielder casts; the client shows the damage multiplier only on casters
                 if (wo is MeleeWeapon && PropertiesFloat.TryGetValue(PropertyFloat.ElementalDamageMod, out var meleeSpellDamageMod))
                 {
                     PropertiesFloat.Remove(PropertyFloat.ElementalDamageMod);

@@ -1,0 +1,17 @@
+Caster Mutation #1:
+
+Tier chances: 1, 1, 1, 1, 1, 1
+
+    - Chance 10%:
+        ElementalDamageMod *= 0.96
+
+    - Chance 20%:
+        ElementalDamageMod *= 0.98
+
+    - Chance 40%:
+
+    - Chance 20%:
+        ElementalDamageMod *= 1.02
+
+    - Chance 10%:
+        ElementalDamageMod *= 1.04
