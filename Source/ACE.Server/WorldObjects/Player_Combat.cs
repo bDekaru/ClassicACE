@@ -488,8 +488,11 @@ namespace ACE.Server.WorldObjects
             {
                 if (Common.ConfigManager.Config.Server.WorldRuleset == Common.Ruleset.CustomDM)
                 {
+                    // Above half bar the modifier rises slower, up to 1.5, to avoid a full bar outweighing most creatures' missile defense
+                    var mod = AccuracyLevel > 0.5f ? 1.1f + (AccuracyLevel - 0.5f) * 0.8f : AccuracyLevel + 0.6f;
                     if (GetEquippedTechnique() == TacticAndTechniqueType.PowerShot)
-                        return (AccuracyLevel + 0.6f) * 0.80f;
+                        mod *= 0.85f;
+                    return mod;
                 }
                 return AccuracyLevel + 0.6f;
             }

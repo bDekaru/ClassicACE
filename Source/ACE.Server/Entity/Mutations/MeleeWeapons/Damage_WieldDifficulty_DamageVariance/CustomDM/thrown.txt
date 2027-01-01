@@ -30,13 +30,13 @@ Tier Chances: 1, 0, 0, 0, 0, 0
         Damage += 12
 
     - Chance: 14%:
-        Damage += 11
+        Damage += 13
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 120
 
     - Chance: 5%:
-        Damage += 12
+        Damage += 15
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 120
@@ -46,61 +46,61 @@ Thrown Mutation #2:
 Tier Chances: 0, 1, 0, 0, 0, 0
 
     - Chance: 56%:
-        Damage += 11
+        Damage += 13
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 120
 
     - Chance: 18%:
-        Damage += 12
+        Damage += 15
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 120
 
     - Chance: 8.6%:
-        Damage += 14
-        WieldRequirements = Skill
-        WieldSkillType = WeaponSkill
-        WieldDifficulty = 175
-
-    - Chance: 5.7%:
-        Damage += 15
-        WieldRequirements = Skill
-        WieldSkillType = WeaponSkill
-        WieldDifficulty = 175
-
-    - Chance: 3.8%:
         Damage += 17
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
+    - Chance: 5.7%:
+        Damage += 19
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 175
+
+    - Chance: 3.8%:
+        Damage += 22
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 175
+
     - Chance: 3.6%:
-        Damage += 18
+        Damage += 24
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance: 1.7%:
-        Damage += 20
+        Damage += 27
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance: 1.1%:
-        Damage += 21
+        Damage += 29
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance: 1%:
-        Damage += 23
+        Damage += 32
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
     - Chance: 0.5%:
-        Damage += 24
+        Damage += 34
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
@@ -110,73 +110,73 @@ Thrown Mutation #3:
 Tier Chances: 0, 0, 1, 0, 0, 0
 
     - Chance: 1.3%:
-        Damage += 14
-        WieldRequirements = Skill
-        WieldSkillType = WeaponSkill
-        WieldDifficulty = 175
-
-    - Chance: 1.6%:
-        Damage += 15
-        WieldRequirements = Skill
-        WieldSkillType = WeaponSkill
-        WieldDifficulty = 175
-
-    - Chance: 2.6%:
         Damage += 17
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
+    - Chance: 1.6%:
+        Damage += 19
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 175
+
+    - Chance: 2.6%:
+        Damage += 22
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 175
+
     - Chance: 4.3%:
-        Damage += 18
-        WieldRequirements = Skill
-        WieldSkillType = WeaponSkill
-        WieldDifficulty = 175
-
-    - Chance: 6%:
-        Damage += 20
-        WieldRequirements = Skill
-        WieldSkillType = WeaponSkill
-        WieldDifficulty = 175
-
-    - Chance: 7.6%:
-        Damage += 21
-        WieldRequirements = Skill
-        WieldSkillType = WeaponSkill
-        WieldDifficulty = 175
-
-    - Chance: 11%:
-        Damage += 23
-        WieldRequirements = Skill
-        WieldSkillType = WeaponSkill
-        WieldDifficulty = 175
-
-    - Chance: 17%:
         Damage += 24
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 175
 
+    - Chance: 6%:
+        Damage += 27
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 175
+
+    - Chance: 7.6%:
+        Damage += 29
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 175
+
+    - Chance: 11%:
+        Damage += 32
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 175
+
+    - Chance: 17%:
+        Damage += 34
+        WieldRequirements = Skill
+        WieldSkillType = WeaponSkill
+        WieldDifficulty = 175
+
     - Chance: 26%:
-        Damage += 26
+        Damage += 38
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance: 13%:
-        Damage += 27
+        Damage += 40
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance: 6.4%:
-        Damage += 29
+        Damage += 42
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance: 3.2%:
-        Damage += 30
+        Damage += 44
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
@@ -186,49 +186,49 @@ Thrown Mutation #4:
 Tier Chances: 0, 0, 0, 1, 0, 0
 
     - Chance: 27%:
-        Damage += 26
+        Damage += 38
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance: 13%:
-        Damage += 27
+        Damage += 40
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance: 6.6%:
-        Damage += 29
+        Damage += 42
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance: 3.3%:
-        Damage += 30
+        Damage += 44
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 245
 
     - Chance: 26.1%:
-        Damage += 32
+        Damage += 46
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance: 13%:
-        Damage += 33
+        Damage += 47
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance: 7.7%:
-        Damage += 35
+        Damage += 50
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance: 3.3%:
-        Damage += 36
+        Damage += 51
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
@@ -238,49 +238,49 @@ Thrown Mutation #5:
 Tier Chances: 0, 0, 0, 0, 1, 0
 
     - Chance: 26%:
-        Damage += 32
+        Damage += 46
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance: 14.2%:
-        Damage += 33
+        Damage += 47
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance: 6.5%:
-        Damage += 35
+        Damage += 50
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance: 3.2%:
-        Damage += 36
+        Damage += 51
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 310
 
     - Chance: 26.1%:
-        Damage += 38
+        Damage += 54
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
 
     - Chance: 13%:
-        Damage += 39
+        Damage += 55
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
 
     - Chance: 6.5%:
-        Damage += 41
+        Damage += 58
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
 
     - Chance: 4.5%:
-        Damage += 42
+        Damage += 59
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
@@ -290,73 +290,73 @@ Thrown Mutation #6:
 Tier Chances: 0, 0, 0, 0, 0, 1
 
     - Chance: 18%:
-        Damage += 38
+        Damage += 54
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
 
     - Chance: 8.9%:
-        Damage += 39
+        Damage += 55
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
 
     - Chance: 4.4%:
-        Damage += 41
+        Damage += 58
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
 
     - Chance: 2.3%:
-        Damage += 42
+        Damage += 59
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 345
 
     - Chance: 18%:
-        Damage += 44
+        Damage += 62
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 375
 
     - Chance: 8.6%:
-        Damage += 45
+        Damage += 63
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 375
 
     - Chance: 5.4%:
-        Damage += 47
+        Damage += 66
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 375
 
     - Chance: 2.3%:
-        Damage += 48
+        Damage += 67
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 375
 
     - Chance: 17%:
-        Damage += 50
+        Damage += 70
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 385
 
     - Chance: 8.6%:
-        Damage += 51
+        Damage += 71
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 385
 
     - Chance: 4.4%:
-        Damage += 53
+        Damage += 73
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 385
 
     - Chance: 2.1%:
-        Damage += 54
+        Damage += 75
         WieldRequirements = Skill
         WieldSkillType = WeaponSkill
         WieldDifficulty = 385
