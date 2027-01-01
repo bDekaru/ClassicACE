@@ -365,6 +365,43 @@ namespace ACE.Server.Tests
         }
 
         [TestMethod]
+        [DataRow(0, 1, 1, 1, 1)]
+        [DataRow(195, 4, 2, 4, 2)]
+        [DataRow(275, 5, 2, 4, 2)]
+        [DataRow(345, 6, 2, 4, 2)]
+        [DataRow(390, 7, 3, 5, 3)]
+        [DataRow(420, 8, 3, 5, 3)]
+        public void QuestItemTinkerSlotsFollowTheEstimatedTier(int wieldDifficulty, int workmanship, int weaponSlots, int armorSlots, int utilitySlots)
+        {
+            foreach (var (type, slots) in new[] { (ItemType.MeleeWeapon, weaponSlots), (ItemType.Armor, armorSlots), (ItemType.Jewelry, 1) })
+            {
+                var item = CreateStubItem(120);
+                item.ItemType = type;
+                if (type == ItemType.Armor)
+                    item.ArmorLevel = 100;
+                item.WieldRequirements = WieldRequirement.Skill;
+                item.WieldSkillType = (int)Skill.Sword;
+                item.WieldDifficulty = wieldDifficulty;
+                item.CriticalFrequency = 0.2;
+
+                item.ExtraItemChecks();
+
+                Assert.AreEqual(workmanship, item.TinkerWorkmanshipOverride);
+                Assert.IsTrue(item.CanBeTinkered);
+                Assert.AreEqual(slots, item.MaxTinkerCount, type.ToString());
+                Assert.AreEqual(utilitySlots, item.MaxUtilityTinkerCount, type.ToString());
+                Assert.IsNull(item.CriticalFrequency);
+            }
+
+            var untinkerable = CreateStubItem(121);
+            untinkerable.ItemType = ItemType.MeleeWeapon;
+            untinkerable.TinkerMaxCountOverride = 0;
+            untinkerable.ExtraItemChecks();
+            Assert.IsFalse(untinkerable.CanBeTinkered);
+            Assert.AreEqual(0, untinkerable.MaxUtilityTinkerCount);
+        }
+
+        [TestMethod]
         public void CasterEffectsSixEffectRosterAndSafeSelfWardPool()
         {
             var expectedCount = System.Enum.GetValues(typeof(CasterEffect)).Length;

@@ -1368,7 +1368,7 @@ namespace ACE.Server.WorldObjects
             {
                 if (TinkerMaxCountOverride.HasValue)
                     return TinkerMaxCountOverride.Value > 0;
-                else if (ItemWorkmanship > 0 && (ItemType & (ItemType.WeaponOrCaster | ItemType.Vestements | ItemType.Jewelry)) != 0)
+                else if ((TinkerWorkmanshipOverride ?? ItemWorkmanship) > 0 && (ItemType & (ItemType.WeaponOrCaster | ItemType.Vestements | ItemType.Jewelry)) != 0)
                     return true;
                 else
                     return false;
@@ -1381,12 +1381,12 @@ namespace ACE.Server.WorldObjects
             {
                 if (TinkerMaxCountOverride.HasValue)
                     return Math.Max(TinkerMaxCountOverride.Value, 0);
-                else if (ItemWorkmanship > 0 && (ItemType & (ItemType.WeaponOrCaster | ItemType.Vestements | ItemType.Jewelry)) != 0)
+                else if ((TinkerWorkmanshipOverride ?? ItemWorkmanship) > 0 && (ItemType & (ItemType.WeaponOrCaster | ItemType.Vestements | ItemType.Jewelry)) != 0)
                 {
                     if (ItemType == ItemType.Jewelry)
                         return 1;
 
-                    var workmanship = ItemWorkmanship ?? 0;
+                    var workmanship = TinkerWorkmanshipOverride ?? ItemWorkmanship ?? 0;
                     var maxTinkerCount = (int)Math.Floor(workmanship / 3.1f) + 1;
                     if (HasArmorLevel())
                         maxTinkerCount += Math.Min(workmanship - 1, 2);
@@ -1404,7 +1404,7 @@ namespace ACE.Server.WorldObjects
                 if (MaxTinkerCount <= 0)
                     return 0;
 
-                var workmanship = ItemWorkmanship ?? 0;
+                var workmanship = TinkerWorkmanshipOverride ?? ItemWorkmanship ?? 0;
                 return Math.Clamp((int)Math.Floor(workmanship / 3.1f) + 1, 1, 3);
             }
         }
@@ -1982,8 +1982,8 @@ namespace ACE.Server.WorldObjects
                             BaseSpellcraftOverride = ItemSpellcraft;
                         }
 
-                        // Add default TinkerMaxCountOverride value to quest items.
-                        if (TinkerMaxCountOverride == null)
+                        // Add default TinkerWorkmanshipOverride value to quest items, which also decides their tinker slots.
+                        if (TinkerWorkmanshipOverride == null)
                         {
                             switch (estimatedTier)
                             {
@@ -1992,11 +1992,9 @@ namespace ACE.Server.WorldObjects
                                 case 2: TinkerWorkmanshipOverride = 4; break;
                                 case 3: TinkerWorkmanshipOverride = 5; break;
                                 case 4: TinkerWorkmanshipOverride = 6; break;
-                                case 5: TinkerWorkmanshipOverride = 8; break;
-                                case 6: TinkerWorkmanshipOverride = 10; break;
+                                case 5: TinkerWorkmanshipOverride = 7; break;
+                                case 6: TinkerWorkmanshipOverride = 8; break;
                             }
-
-                            TinkerMaxCountOverride = 2;
                         }
 
                         // Remove invalid properties from items accessible by players, keep them on monster's items.
