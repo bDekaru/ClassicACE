@@ -115,7 +115,7 @@
       ]
     },
     {
-      "change": "Lower landscape detail no longer clips the ground: the 2005 TileCSI sampling (a merge buffer smaller than tiling x texture width samples every n-th texel, a larger one repeats the texture)",
+      "change": "Lower landscape detail no longer clips the ground: the 2005 TileCSI sampling (a merge buffer smaller than tiling x texture width samples every n-th texel, a larger one repeats the texture; the last row and column of the merge take the texture's last ones, so neighbouring cells meet)",
       "variants": [
         "CustomDM",
         "Infiltration"
@@ -124,8 +124,8 @@
         {
           "address": "0x53f508",
           "was": "8b4c24443bcf0f869f0000008bd30faf54243c33c0558954243089442424894c2428eb048b4c2448897c2414894c24203bdf8b4c241076448b6c24408b542414c1e50203c28b5424388d34828bfb8b54241885d28bc676118b19891883c00483c1044a75f38b5c241c03f54f75e08b7424448b4424248b54243033ff8b6c24148b4c242003ea49896c2414894c2420759f8b6c24188b4c242803c54989442424894c24280f857affffff5d",
-          "now": "5553575683ec088b4c245c85c9747b837c24240074748b6c242c8b7c24548bc10fafc533d2f7f785c0750140894424048bc10faf44243033d2f774245085c07501408904244d33db8bc30faf04248b5424304a23c20faf44242c8b7424248d34868bc30fafc78b54244c8d148233c08bc80faf4c240423cd8b0c8e890c82403bc772ec433b5c245072be83c4085e5f5b5d9090909090909090909090909090909090909090909090909090",
-          "note": "ImgTex::TileCSI (0x53F4A0): the tiling loop (0x53F508 to 0x53F5B2) is replaced by the 2005 sampling (tilecsi_rescale)"
+          "now": "5553575683ec088b4c245c85c90f8491000000837c2424000f84860000008b6c242c8b7c245489c80fafc531d2f7f785c07501408944240489c80faf44243031d2f774245085c07501408904244d4f31db89d80faf04248b5424304a21d08b4c24504939cb0f44c20faf44242c8b7424248d348689d80fafc701d88b54244c8d148231c089c10faf4c240421e939f80f44cd8b0c8e890c824039f876e7433b5c245072ad83c4085e5f5b5d",
+          "note": "ImgTex::TileCSI (0x53F4A0): the tiling loop (0x53F508 to 0x53F5B2) is replaced by the 2005 sampling, with the last row and column read from the texture's last ones"
         }
       ]
     },
@@ -199,7 +199,7 @@
       ]
     },
     {
-      "change": "The overlay terrain image is sampled across the whole texture at lower landscape detail (it used to be cropped to its top-left corner), so the layers match. It made the seam between ground tiles at 1/8 less visible, not gone: the rest is a property of the per-tile texture at low resolution (a full 512 px ground dat showed the same seam)",
+      "change": "The overlay terrain image is sampled across the whole texture at lower landscape detail (it used to be cropped to its top-left corner), so the layers match, and its last row and column take the texture's last ones as in the 2005 client. It made the seam between ground tiles at 1/8 less visible, not gone: the rest is a property of the per-tile texture at low resolution (a full 512 px ground dat showed the same seam)",
       "variants": [
         "CustomDM",
         "Infiltration"
@@ -213,15 +213,33 @@
         },
         {
           "address": "0x53f7f3",
-          "was": "8b5424508b44246083c10483c70403ea",
-          "now": "908b44246083c104037c242c036c2450",
-          "note": "MergeTexture: the per-texel advance 'add edi,4' becomes 'add edi,[esp+2Ch]'"
+          "was": "8b5424508b44246083c10483c70403ea48894424600f8578ffffff",
+          "now": "e9686f170090909090909090909090909090909090909090909090",
+          "note": "MergeTexture: the per-texel advance jumps to cave X"
         },
         {
           "address": "0x80a8a0",
-          "was": "0000000000000000000000000000000000000000000000000000000000000000",
-          "now": "528b44242833d2f774245085c0750140c1e002894424300fafc35ae9a64ed3ff",
-          "note": "cave E: computes bs, stores 4*bs in the free stack slot, returns eax = 4*W*bs, the overlay row advance"
+          "was": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+          "now": "528b44242831d2f774245085c0750140508b5424544a0fafd0f7da8d541affc1e2028915f46f90008b5424544a0fafd0f7da0354241c4a0fafd3c1e2028915f86f900058c1e002894424300fafc35ae9724ed3ff",
+          "note": "cave E: computes bs, stores 4*bs in the free stack slot and the extra advances to the texture's last column (0x906FF4) and last row (0x906FF8), returns eax = 4*W*bs, the overlay row advance"
+        },
+        {
+          "address": "0x53f826",
+          "was": "48897c2448895424208944241c0f853fffffff",
+          "now": "e9656f17009090909090909090909090909090",
+          "note": "MergeTexture: the per-row advance jumps to cave Y"
+        },
+        {
+          "address": "0x6b6760",
+          "was": "81ec880500005355ff15a03279008b9c24940500008b0333ed896c24188138030000807409a130ba8f0085",
+          "now": "8b44246083c104037c242c036c24504889442460741083f8017506033df46f9000e90090e8ffe98390e8ff",
+          "note": "cave X (in the dead Watson DwExceptionFilter): advances dest, overlay (4*bs) and mask; before a row's last texel adds the extra advance to the texture's last column"
+        },
+        {
+          "address": "0x6b6790",
+          "was": "c58f0085c0740e53ffd05d5b81c488050000c204005d33c05b81c488050000c20400565733c9",
+          "now": "4883f8017506033df86f9000897c2448895424208944241c85c07405e9c78fe8ffe98390e8ff",
+          "note": "cave Y (in the dead Watson DwExceptionFilter): the next row; before the last row adds the extra advance to the texture's last row"
         }
       ]
     }

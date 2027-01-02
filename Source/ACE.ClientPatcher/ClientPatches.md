@@ -233,8 +233,8 @@ The landscape and environment detail menus of the 2005 client (Full, 1/2, 1/4, 1
   - `0x54bd46`, 4 bytes: SetOverallGraphicsQuality preset 5: jumps to the 11-byte cave at 0x792F80
   - `0x792f80`, 116 bytes: the two 11-byte caves of presets 5 (0x792F80) and 4 (0x792F8C), then the language string names ID_Graphics_TexEighth, TexQuarter, TexHalf, TexFull at 0x792FA0 (the language dat must hold them: DatBuilder LanguageRecords.TextureDetailLabels, client-option-strings.json)
 
-- **Lower landscape detail no longer clips the ground: the 2005 TileCSI sampling (a merge buffer smaller than tiling x texture width samples every n-th texel, a larger one repeats the texture)** (CustomDM, Infiltration)
-  - `0x53f508`, 171 bytes: ImgTex::TileCSI (0x53F4A0): the tiling loop (0x53F508 to 0x53F5B2) is replaced by the 2005 sampling (tilecsi_rescale)
+- **Lower landscape detail no longer clips the ground: the 2005 TileCSI sampling (a merge buffer smaller than tiling x texture width samples every n-th texel, a larger one repeats the texture; the last row and column of the merge take the texture's last ones, so neighbouring cells meet)** (CustomDM, Infiltration)
+  - `0x53f508`, 171 bytes: ImgTex::TileCSI (0x53F4A0): the tiling loop (0x53F508 to 0x53F5B2) is replaced by the 2005 sampling, with the last row and column read from the texture's last ones
 
 - **A separate "Landscape Detail Textures" checkbox (on by default) turns the ground detail textures on and off; the Building Detail Textures option no longer drives them** (CustomDM, Infiltration)
   - `0x50768a`, 9 bytes: LScape::SetDetailTexturing: the landscape flag is read from the preference byte 0x81FFA4 instead of an argument (the three callers stay as they are). Stock the flag comes from an argument that every caller passes as 0, so landscape detail was never made; the CustomDM exe read the building flag instead
@@ -248,10 +248,13 @@ The landscape and environment detail menus of the 2005 client (Full, 1/2, 1/4, 1
   - `0x80a6c0`, 36 bytes: the .rdata caves of the checkbox, part 2
   - `0x80a6f0`, 19 bytes: the .rdata caves of the checkbox, part 3
 
-- **The overlay terrain image is sampled across the whole texture at lower landscape detail (it used to be cropped to its top-left corner), so the layers match. It made the seam between ground tiles at 1/8 less visible, not gone: the rest is a property of the per-tile texture at low resolution (a full 512 px ground dat showed the same seam)** (CustomDM, Infiltration)
+- **The overlay terrain image is sampled across the whole texture at lower landscape detail (it used to be cropped to its top-left corner), so the layers match, and its last row and column take the texture's last ones as in the 2005 client. It made the seam between ground tiles at 1/8 less visible, not gone: the rest is a property of the per-tile texture at low resolution (a full 512 px ground dat showed the same seam)** (CustomDM, Infiltration)
   - `0x53f75f`, 7 bytes: ImgTex::MergeTexture (0x53F5D0), merge buffer S <= mask width: calls cave E to get the overlay step bs = max(1, W / S)
-  - `0x53f7f3`, 16 bytes: MergeTexture: the per-texel advance 'add edi,4' becomes 'add edi,[esp+2Ch]'
-  - `0x80a8a0`, 32 bytes: cave E: computes bs, stores 4*bs in the free stack slot, returns eax = 4*W*bs, the overlay row advance
+  - `0x53f7f3`, 27 bytes: MergeTexture: the per-texel advance jumps to cave X
+  - `0x80a8a0`, 84 bytes: cave E: computes bs, stores 4*bs in the free stack slot and the extra advances to the texture's last column (0x906FF4) and last row (0x906FF8), returns eax = 4*W*bs, the overlay row advance
+  - `0x53f826`, 19 bytes: MergeTexture: the per-row advance jumps to cave Y
+  - `0x6b6760`, 43 bytes: cave X (in the dead Watson DwExceptionFilter): advances dest, overlay (4*bs) and mask; before a row's last texel adds the extra advance to the texture's last column
+  - `0x6b6790`, 38 bytes: cave Y (in the dead Watson DwExceptionFilter): the next row; before the last row adds the extra advance to the texture's last row
 
 ## Borderless window (`borderless`)
 
