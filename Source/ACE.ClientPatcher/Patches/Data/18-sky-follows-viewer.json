@@ -1,0 +1,39 @@
+{
+  "id": "sky-follows-viewer",
+  "title": "Sky centred on the viewer",
+  "description": "GameSky::UpdatePosition (0x507830) moves only the weather layers to the viewer; the sun, moons, clouds and auroras stay at the corner of the viewer's landblock, so they slide while walking and jump back at each landblock border. GameSky::UseTime (0x508010) also puts them back at that corner whenever it rebuilds their frames. These edits give those layers the viewer's x and y (keeping their height) and make UseTime keep each layer's position. Their particles (the auroras) are not parent-local and would stay behind, so ParticleEmitter::UpdateParticles (0x51DCB0) now treats the particles of a non-weather sky object as parent-local and gives each particle part the parent's cell (set_cell_id_recursive skips the parts of particle objects, so they would be drawn in the landblock where they were made). Weather particles keep the retail behaviour.",
+  "items": [
+    {
+      "change": "Keep the sun, moons, clouds and auroras centred on the viewer",
+      "variants": [
+        "CustomDM"
+      ],
+      "edits": [
+        {
+          "address": "0x5078d4",
+          "was": "6a008d4308508b450083c050508d4c241ce846e70200",
+          "now": "8b433c8b4b4089442444894c2448eb06909090909090",
+          "note": "GameSky::UpdatePosition: a non-weather layer takes the viewer's x and y and keeps its height (was Frame::interpolate_origin with 0, its own position)"
+        },
+        {
+          "address": "0x5080c5",
+          "was": "8b4e18f604b904741e8b560c8b0205840000008b08894c244c8b5004895424508b400889442454",
+          "now": "8b560c8b04ba05840000008b08894c244c8b5004895424508b400889442454eb06909090909090",
+          "note": "GameSky::UseTime: each layer keeps its own position (was the origin for non-weather layers and the first layer's position for weather)"
+        },
+        {
+          "address": "0x51ddff",
+          "was": "8b424085c0741e",
+          "now": "e9ec8919009090",
+          "note": "ParticleEmitter::UpdateParticles: the is_parent_local test jumps to the cave"
+        },
+        {
+          "address": "0x6b67f0",
+          "was": "85f68974241c0f84680400006a006a006a006a0656ff15943079008be885ed0f844f0400008b35b031790033c05050b9140700008bfd50f3ab8d44243050ffd66a006a006a008d4c24308bf851897c2428ffd66a006a008d54242c52",
+          "now": "8b424085c07549a158da830085c074478b80b000000085c0743d8b402085c0743653578b5e048b48148b780c8b401885db742285c9741e49391c8f75f6f604880475128b434c5f5b894334e9c675e6ffe9c175e6ff5f5be9d875e6ff",
+          "note": "cave (in the dead Watson DwExceptionFilter): parent-local when the info says so or the emitter's parent is a non-weather sky object (SmartBox 0x83DA58 +0xB0 LScape +0x20 GameSky), in which case the particle part (+0x34) also takes the parent's cell (+0x4C); returns to 0x51DE06 (parent frame) or 0x51DE24 (start frame)"
+        }
+      ]
+    }
+  ]
+}

@@ -327,3 +327,21 @@ ItemExamineUI::Appraisal_ShowSpecialProperties (0x4B07E0) formats every Resistan
 - **Display "Resistance Cleaving" without listing elements when ResistanceModifierType covers all physical and elemental damage types (0x7F)** (CustomDM)
   - `0x4b11c1`, 5 bytes: ItemExamineUI::Appraisal_ShowSpecialProperties: after loading ResistanceModifierType into edx, jump to the cave
   - `0x80af90`, 67 bytes: cave: if (edx & 0x7F) == 0x7F appends "Resistance Cleaving" (0x80AFBF) via AppendHelper and jumps to 0x4B122F; otherwise pushes 0x7E8 and returns to 0x4B11C6
+
+## Aurora sheets face the viewer (`aurora-facing`)
+
+CPhysicsObj::UpdateViewerDistance (0x511600) turns every particle of an emitter more than about 16 m away (horizontally) to one shared heading, taken from the emitter. The aurora's emitter sits far off, so its sheets are parallel and the ones seen edge-on leave a dark slanted band. While GameSky::Draw runs (the render device's sky flag at +0x7E0 is set), the cave makes the distance limit infinite, so each sky particle faces the viewer by itself. Particles outside the sky keep the retail behaviour.
+
+- **Turn each sky particle to the viewer** (CustomDM)
+  - `0x511611`, 5 bytes: CPhysicsObj::UpdateViewerDistance: loading the particle distance limit jumps to the cave
+  - `0x6b67c0`, 38 bytes: cave (in the dead Watson DwExceptionFilter): FLT_MAX while the sky is being drawn, otherwise the limit at 0x86C208; returns to 0x511616
+
+## Sky centred on the viewer (`sky-follows-viewer`)
+
+GameSky::UpdatePosition (0x507830) moves only the weather layers to the viewer; the sun, moons, clouds and auroras stay at the corner of the viewer's landblock, so they slide while walking and jump back at each landblock border. GameSky::UseTime (0x508010) also puts them back at that corner whenever it rebuilds their frames. These edits give those layers the viewer's x and y (keeping their height) and make UseTime keep each layer's position. Their particles (the auroras) are not parent-local and would stay behind, so ParticleEmitter::UpdateParticles (0x51DCB0) now treats the particles of a non-weather sky object as parent-local and gives each particle part the parent's cell (set_cell_id_recursive skips the parts of particle objects, so they would be drawn in the landblock where they were made). Weather particles keep the retail behaviour.
+
+- **Keep the sun, moons, clouds and auroras centred on the viewer** (CustomDM)
+  - `0x5078d4`, 22 bytes: GameSky::UpdatePosition: a non-weather layer takes the viewer's x and y and keeps its height (was Frame::interpolate_origin with 0, its own position)
+  - `0x5080c5`, 39 bytes: GameSky::UseTime: each layer keeps its own position (was the origin for non-weather layers and the first layer's position for weather)
+  - `0x51ddff`, 7 bytes: ParticleEmitter::UpdateParticles: the is_parent_local test jumps to the cave
+  - `0x6b67f0`, 92 bytes: cave (in the dead Watson DwExceptionFilter): parent-local when the info says so or the emitter's parent is a non-weather sky object (SmartBox 0x83DA58 +0xB0 LScape +0x20 GameSky), in which case the particle part (+0x34) also takes the parent's cell (+0x4C); returns to 0x51DE06 (parent frame) or 0x51DE24 (start frame)

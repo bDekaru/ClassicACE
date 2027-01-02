@@ -1,0 +1,27 @@
+{
+  "id": "aurora-facing",
+  "title": "Aurora sheets face the viewer",
+  "description": "CPhysicsObj::UpdateViewerDistance (0x511600) turns every particle of an emitter more than about 16 m away (horizontally) to one shared heading, taken from the emitter. The aurora's emitter sits far off, so its sheets are parallel and the ones seen edge-on leave a dark slanted band. While GameSky::Draw runs (the render device's sky flag at +0x7E0 is set), the cave makes the distance limit infinite, so each sky particle faces the viewer by itself. Particles outside the sky keep the retail behaviour.",
+  "items": [
+    {
+      "change": "Turn each sky particle to the viewer",
+      "variants": [
+        "CustomDM"
+      ],
+      "edits": [
+        {
+          "address": "0x511611",
+          "was": "a108c28600",
+          "now": "e9aa511a00",
+          "note": "CPhysicsObj::UpdateViewerDistance: loading the particle distance limit jumps to the cave"
+        },
+        {
+          "address": "0x6b67c0",
+          "was": "501c0000516a048d542434b80100000052894c24406affa330ba8f00c744243c0c0000008944",
+          "now": "a14003870085c0741380b8e007000000740ab8ffff7f7fe93aaee5ffa108c28600e930aee5ff",
+          "note": "cave (in the dead Watson DwExceptionFilter): FLT_MAX while the sky is being drawn, otherwise the limit at 0x86C208; returns to 0x511616"
+        }
+      ]
+    }
+  ]
+}
