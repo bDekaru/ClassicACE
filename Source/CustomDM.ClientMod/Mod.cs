@@ -60,7 +60,9 @@ namespace CustomDM.ClientMod
                     return;
 
                 TreasureMap = TreasureMapState.ParseGameEventPayload(payload);
-                TreasureMapState.SyncToHud(hud, TreasureMap, Settings.EnableTreasureMapTab);
+                Logger?.Info($"Treasure map event: {(TreasureMap.HasMap ? "'" + TreasureMap.Name + "'" : "no map")}.");
+                if (!TreasureMapState.SyncToHud(hud, TreasureMap, Settings.EnableTreasureMapTab))
+                    Logger?.Warn("Treasure map page not found in the HUD; the portal dat may lack the treasure tab.");
             });
 
             RegisterEngineFrameUpdate((_, phase, _, _, client) =>

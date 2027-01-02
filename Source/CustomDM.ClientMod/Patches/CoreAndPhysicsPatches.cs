@@ -35,17 +35,6 @@ namespace CustomDM.ClientMod.Patches
         }
     }
 
-    [HarmonyPatch(typeof(MovementRules), nameof(MovementRules.GetBurdenCapacity))]
-    internal static class BurdenCapacityPatch
-    {
-        public static void Prefix(ref uint strength)
-        {
-            var bonus = Mod.Settings.EncumbranceStrengthBonus;
-            if (bonus != 0)
-                strength = (uint)Math.Max(0L, (long)strength + bonus);
-        }
-    }
-
     [HarmonyPatch(typeof(MovementRules), nameof(MovementRules.GetRunRate))]
     internal static class RunRatePatch
     {
@@ -516,7 +505,7 @@ namespace CustomDM.ClientMod.Patches
         }
     }
 
-    [HarmonyPatch(typeof(SpellFormulaResolver), nameof(SpellFormulaResolver.Resolve))]
+    [HarmonyPatch(typeof(SpellTable), nameof(SpellTable.GetSpellFormula))]
     internal static class SpellFormulaV4Patch
     {
         private const uint LowestTaperId = 63;

@@ -3,14 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
 using System.Reflection.Emit;
-using System.Runtime.CompilerServices;
 
 using HarmonyLib;
 
 using ACE.DatLoader.Entity;
 using ACE.Entity.Enum;
 using ACE.Entity.Enum.Properties;
-using ACE.Networking.Common.Messages.GameEvents;
 
 using Mag_ACClient;
 using Mag_ACClient.Core;
@@ -22,54 +20,78 @@ namespace CustomDM.ClientMod.Patches
     {
         public const DamageType AllPhysicalAndElementalDamage =
             DamageType.Slash | DamageType.Pierce | DamageType.Bludgeon | DamageType.Cold | DamageType.Fire | DamageType.Acid | DamageType.Electric;
+    }
 
-        private sealed class IgnoreShieldMarker
+    // Added right after Armor Cleaving, as the retail property list does, so the client writes the Properties line even when it is the only one.
+    [HarmonyPatch]
+    internal static class ShieldCleavingPropertyPatch
+    {
+        private static readonly Type ItemExamineTextType = typeof(ItemAppraisalFormatter).Assembly.GetType("Mag_ACClient.UI.ItemExamineText");
+        private static readonly FieldInfo FloatsField = AccessTools.Field(ItemExamineTextType, "floats");
+        private static readonly MethodInfo AddMethod = AccessTools.Method(typeof(ShieldCleavingPropertyPatch), nameof(AddShieldCleaving));
+
+        private static MethodBase TargetMethod() => AccessTools.Method(ItemExamineTextType, "SpecialProperties");
+
+        public static void AddShieldCleaving(List<string> properties, Dictionary<PropertyFloat, double> floats)
         {
+            if (Mod.Settings.ShowShieldCleavingProperty && floats.ContainsKey(PropertyFloat.IgnoreShield))
+                properties.Add("Shield Cleaving");
         }
 
-        private static readonly IgnoreShieldMarker Present = new IgnoreShieldMarker();
-        private static readonly ConditionalWeakTable<AppraisalData, IgnoreShieldMarker> IgnoreShieldItems = new ConditionalWeakTable<AppraisalData, IgnoreShieldMarker>();
-
-        public static void MarkIgnoreShield(AppraisalData data)
+        public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
-            if (data != null)
-                IgnoreShieldItems.AddOrUpdate(data, Present);
+            var code = new List<CodeInstruction>(instructions);
+            var at = code.FindIndex(i => i.opcode == OpCodes.Ldstr && Equals(i.operand, "Armor Cleaving"));
+            if (at < 1)
+                throw new InvalidOperationException("Armor Cleaving not found in ItemExamineText.SpecialProperties");
+
+            // where the Armor Cleaving test jumps when it fails: the start of the next check
+            var branch = code.FindLastIndex(at, i => i.opcode == OpCodes.Brfalse || i.opcode == OpCodes.Brfalse_S);
+            var after = branch >= 0 ? code.FindIndex(at, i => i.labels.Contains((Label)code[branch].operand)) : -1;
+            if (after < 0)
+                throw new InvalidOperationException("End of the Armor Cleaving check not found in ItemExamineText.SpecialProperties");
+
+            var insert = new List<CodeInstruction>
+            {
+                new CodeInstruction(code[at - 1].opcode, code[at - 1].operand),
+                new CodeInstruction(OpCodes.Ldarg_0),
+                new CodeInstruction(OpCodes.Ldfld, FloatsField),
+                new CodeInstruction(OpCodes.Call, AddMethod)
+            };
+            insert[0].labels.AddRange(code[after].labels);
+            code[after].labels.Clear();
+            code.InsertRange(after, insert);
+            return code;
         }
+    }
 
-        public static bool HasIgnoreShield(AppraisalData data) =>
-            data != null && IgnoreShieldItems.TryGetValue(data, out _);
+    // Skill 43 is the server's "highest magic skill" requirement; the dat names it Void Magic or not at all.
+    [HarmonyPatch(typeof(AppraisalSystem), nameof(AppraisalSystem.InqSkillName))]
+    internal static class AnyMagicSkillNamePatch
+    {
+        private const int AnyMagicSkill = 43;
 
-        public static string RewriteVoidMagicSkillText(string text)
+        public static void Postfix(int skill, ref string __result)
         {
-            if (string.IsNullOrEmpty(text))
-                return text;
+            if (skill != AnyMagicSkill)
+                return;
 
-            var replacement = Mod.Settings.AnyMagicSkillName ? "any Magic" : Mod.Settings.VoidMagicToAny ? "Any" : null;
-            if (replacement == null)
-                return text;
-
-            return text.Replace("VoidMagic", replacement, StringComparison.Ordinal)
-                .Replace("Void Magic", replacement, StringComparison.Ordinal);
+            if (Mod.Settings.AnyMagicSkillName)
+                __result = "any Magic";
+            else if (Mod.Settings.VoidMagicToAny)
+                __result = "Any";
         }
     }
 
     [HarmonyPatch(typeof(LiveSessionController), nameof(LiveSessionController.ToAppraisalData))]
     internal static class ToAppraisalDataPatch
     {
-        public static void Postfix(GameEventIdentifyObjectResponse appraisal, AppraisalData __result)
+        public static void Postfix(AppraisalData __result)
         {
             if (__result == null)
                 return;
 
             var s = Mod.Settings;
-
-            if (s.ShowShieldCleavingProperty && appraisal.Floats != null)
-                foreach (var entry in appraisal.Floats)
-                    if (entry.Property == PropertyFloat.IgnoreShield && entry.Value > 0)
-                    {
-                        AppraisalExtensions.MarkIgnoreShield(__result);
-                        break;
-                    }
 
             if (s.HideUnenchantableLegend)
                 __result.CreatureRows.RemoveAll(r => r.Label == "* = Unenchantable");
@@ -101,21 +123,38 @@ namespace CustomDM.ClientMod.Patches
         private const string CustomConfirmText = "Are you sure you want to buy this house?";
 
         private static readonly MethodInfo GetConfirmTextMethod = AccessTools.Method(typeof(SlumlordBuyConfirmationPatch), nameof(GetConfirmText));
+        private static readonly MethodInfo IsApartmentGetter = AccessTools.PropertyGetter(typeof(HudSlumlordState), nameof(HudSlumlordState.IsApartment));
+        private static readonly MethodInfo SkipsConfirmationMethod = AccessTools.Method(typeof(SlumlordBuyConfirmationPatch), nameof(SkipsConfirmation));
 
         public static string GetConfirmText() =>
             Mod.Settings.RemoveHouseRepurchaseWarning ? CustomConfirmText : RetailConfirmText;
 
+        // Without the 30-day warning every house type, apartments too, asks the same confirmation.
+        public static bool SkipsConfirmation(HudSlumlordState slumlord) =>
+            !Mod.Settings.RemoveHouseRepurchaseWarning && slumlord.IsApartment;
+
         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
         {
+            bool textReplaced = false, apartmentReplaced = false;
             foreach (var inst in instructions)
             {
                 if (inst.opcode == OpCodes.Ldstr && Equals(inst.operand, RetailConfirmText))
                 {
                     inst.opcode = OpCodes.Call;
                     inst.operand = GetConfirmTextMethod;
+                    textReplaced = true;
+                }
+                else if (inst.Calls(IsApartmentGetter))
+                {
+                    inst.opcode = OpCodes.Call;
+                    inst.operand = SkipsConfirmationMethod;
+                    apartmentReplaced = true;
                 }
                 yield return inst;
             }
+
+            if (!textReplaced || !apartmentReplaced)
+                throw new InvalidOperationException("House confirmation text or apartment test not found in HudController.ExecuteSlumlordBuy");
         }
     }
 
@@ -154,8 +193,6 @@ namespace CustomDM.ClientMod.Patches
                 return;
 
             var s = Mod.Settings;
-            var hasIgnoreShield = s.ShowShieldCleavingProperty && AppraisalExtensions.HasIgnoreShield(data);
-            var hasPropertiesLine = false;
 
             for (var i = __result.Count - 1; i >= 0; i--)
             {
@@ -174,31 +211,28 @@ namespace CustomDM.ClientMod.Patches
                         continue;
                     }
                 }
-                else if (s.WholeIntegerWeaponDamage && data.Appraisal?.Weapon is { } weapon && weapon.Damage > 0 && text.StartsWith("Damage: ", StringComparison.Ordinal))
+                else if (s.WholeIntegerWeaponDamage && data.Appraisal?.Weapon is { } weapon && DamageLabel(text) is { } label)
                 {
-                    var max = (double)weapon.Damage;
-                    var min = max * (1.0 - Math.Clamp(weapon.DamageVariance, 0.0, 1.0));
-                    var minStr = Math.Round(min, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
-                    var maxStr = Math.Round(max, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture);
-                    var typeIdx = text.IndexOf(", ", StringComparison.Ordinal);
-                    var suffix = typeIdx >= 0 ? text.Substring(typeIdx) : string.Empty;
-                    text = $"Damage: {minStr} - {maxStr}{suffix}";
+                    // only the minimum has decimals; the client builds it as (1 - variance) * damage
+                    var separator = text.IndexOf(" - ", label.Length, StringComparison.Ordinal);
+                    if (separator > 0)
+                    {
+                        var minimum = (1.0 - weapon.DamageVariance) * (int)weapon.Damage;
+                        text = label + Math.Round(minimum).ToString("0", CultureInfo.InvariantCulture) + text.Substring(separator);
+                    }
                 }
-                else if (text.StartsWith("Wield requires ", StringComparison.Ordinal) || text.StartsWith("Activation requires ", StringComparison.Ordinal))
-                    text = AppraisalExtensions.RewriteVoidMagicSkillText(text);
                 else if (s.PklToHardcoreKillerText && text == "Player Killer Lite")
                     text = "Player Killer";
+                else if (s.PklToHardcoreKillerText && text.Contains(LitePortalLimit, StringComparison.Ordinal))
+                    text = text.Replace(LitePortalLimit, "Hardcore Killers may not use this portal.", StringComparison.Ordinal);
                 else if (text.StartsWith("Properties: ", StringComparison.Ordinal))
                 {
-                    hasPropertiesLine = true;
                     if (s.StripDefenseImbuePlusOne)
                         text = text.Replace("+1 Magic Defense", "Magic Defense", StringComparison.Ordinal)
                             .Replace("+1 Missile Defense", "Missile Defense", StringComparison.Ordinal)
                             .Replace("+1 Melee Defense", "Melee Defense", StringComparison.Ordinal);
                     if (s.NetherToResistanceRending)
                         text = text.Replace("Nether Rending", "Resistance Rending", StringComparison.Ordinal);
-                    if (hasIgnoreShield && !text.Contains("Shield Cleaving", StringComparison.Ordinal))
-                        text = InsertShieldCleaving(text);
                     if (s.ShortAllResistanceCleaving && (CleavedDamage(data) & AppraisalExtensions.AllPhysicalAndElementalDamage) == AppraisalExtensions.AllPhysicalAndElementalDamage)
                     {
                         var rcIdx = text.IndexOf("Resistance Cleaving: ", StringComparison.Ordinal);
@@ -215,10 +249,14 @@ namespace CustomDM.ClientMod.Patches
                 if (!ReferenceEquals(text, line.Text))
                     __result[i] = new AppraisalLine(text, line.Tone);
             }
-
-            if (hasIgnoreShield && !hasPropertiesLine)
-                __result.Add(new AppraisalLine("Properties: Shield Cleaving"));
         }
+
+        private const string LitePortalLimit = "Lite Player Killers may not use this portal.";
+
+        private static string DamageLabel(string text) =>
+            text.StartsWith("Damage: ", StringComparison.Ordinal) ? "Damage: "
+            : text.StartsWith("Damage Bonus: ", StringComparison.Ordinal) ? "Damage Bonus: "
+            : null;
 
         private static bool IsShieldLevel(string text) =>
             text.StartsWith("Base Shield Level:", StringComparison.Ordinal)
@@ -231,18 +269,6 @@ namespace CustomDM.ClientMod.Patches
                 if (entry.Property == PropertyInt.ResistanceModifierType)
                     return (DamageType)entry.Value;
             return DamageType.Undef;
-        }
-
-        private static string InsertShieldCleaving(string propertiesLine)
-        {
-            const string ArmorCleaving = "Armor Cleaving";
-            var idx = propertiesLine.IndexOf(ArmorCleaving, StringComparison.Ordinal);
-            if (idx >= 0)
-            {
-                var insertAt = idx + ArmorCleaving.Length;
-                return propertiesLine.Substring(0, insertAt) + ", Shield Cleaving" + propertiesLine.Substring(insertAt);
-            }
-            return propertiesLine + ", Shield Cleaving";
         }
     }
 }

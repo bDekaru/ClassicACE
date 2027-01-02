@@ -14,7 +14,6 @@ namespace CustomDM.ClientMod
         public const uint GameEventId = 0x400u;
         public const int TileSize = 256;
 
-        private const uint MapWindowRootId = 0x100001F2u;
         private const uint TreasureTabPageId = 0x1000070Cu;
         private const uint TreasureParchmentId = 0x100001E9u;
         private const uint TreasureCaptionId = 0x10000702u;
@@ -73,15 +72,12 @@ namespace CustomDM.ClientMod
             };
         }
 
-        public static void SyncToHud(HudController hud, TreasureMapState state, bool enabled)
+        public static bool SyncToHud(HudController hud, TreasureMapState state, bool enabled)
         {
-            var mapPanel = hud?.RootElement?.FindById(MapWindowRootId);
-            if (mapPanel == null)
-                return;
-
-            var page = mapPanel.FindById(TreasureTabPageId);
+            // the map window is mounted in the panel dock under the dock's own id, so the page is looked up from the root
+            var page = hud?.RootElement?.FindById(TreasureTabPageId);
             if (page == null)
-                return;
+                return false;
 
             var parchment = page.FindById(TreasureParchmentId);
             var emptyText = page.FindById(TreasureEmptyTextId);
@@ -91,7 +87,7 @@ namespace CustomDM.ClientMod
                     parchment.Visible = false;
                 if (emptyText != null)
                     emptyText.Visible = true;
-                return;
+                return true;
             }
 
             if (parchment != null)
@@ -120,6 +116,7 @@ namespace CustomDM.ClientMod
             var caption = page.FindById(TreasureCaptionId);
             if (caption != null)
                 caption.Text = state.Name;
+            return true;
         }
     }
 }

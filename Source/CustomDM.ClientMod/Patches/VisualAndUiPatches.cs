@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.InteropServices;
 
 using HarmonyLib;
 
@@ -21,6 +22,7 @@ namespace CustomDM.ClientMod.Patches
     internal static class TextureDetailOptionsSupport
     {
         public const string LandscapeDetailKey = "LandscapeDetailTextures";
+        public const string LandscapeDetailToken = "ID_Graphics_LandscapeDetailTextures";
         public static readonly string[] CustomTextureDetailChoices = { "1/8", "1/4", "1/2", "Full" };
 
         private static readonly FieldInfo ConfigRowsField = AccessTools.Field(typeof(HudOptionsState), nameof(HudOptionsState.ConfigOptionRows));
@@ -43,7 +45,7 @@ namespace CustomDM.ClientMod.Patches
             {
                 var row = src[i];
                 if (Mod.Settings.LandscapeDetailTextures && row.Key == "BuildingDetailTextures")
-                    list.Add(new HudConfigOptionRow(HudConfigOptionKind.Bool, LandscapeDetailKey, "Landscape Detail Textures"));
+                    list.Add(new HudConfigOptionRow(HudConfigOptionKind.Bool, LandscapeDetailKey, Token: LandscapeDetailToken));
 
                 if (Mod.Settings.UseFourLevelTextureDetailMenus
                     && (row.Key == "LandscapeTextureDetail" || row.Key == "EnvironmentTextureDetail"))
@@ -58,15 +60,20 @@ namespace CustomDM.ClientMod.Patches
 
         public static IEnumerable<CodeInstruction> ReplaceConfigRowsField(IEnumerable<CodeInstruction> instructions)
         {
+            var replaced = false;
             foreach (var inst in instructions)
             {
                 if (inst.opcode == OpCodes.Ldsfld && Equals(inst.operand, ConfigRowsField))
                 {
                     inst.opcode = OpCodes.Call;
                     inst.operand = GetRowsMethod;
+                    replaced = true;
                 }
                 yield return inst;
             }
+
+            if (!replaced)
+                throw new InvalidOperationException("HudOptionsState.ConfigOptionRows not read in HudController.BuildConfigOptionList");
         }
 
         public static string NormalizeFourLevelDetail(string raw)
@@ -93,23 +100,97 @@ namespace CustomDM.ClientMod.Patches
         };
     }
 
+    // 2005 ImgTex::TileCSI and MergeTexture sampling: a merge smaller than tiling x texture steps through the texture instead of showing
+    // a corner of it, and its last row and column take the texture's last ones so neighbouring cells meet. With a step of 1 the client's copy is the same.
+    internal static class TerrainSampling2005
+    {
+        public static bool TryGetSteps(int size, int width, int height, int tiling, out int stepX, out int stepY)
+        {
+            stepX = stepY = 1;
+            if (!Mod.Settings.Use2005TextureRescaling)
+                return false;
+
+            // a tiling that does not divide the merge becomes as many whole textures as fit
+            if (tiling * height % size != 0)
+                tiling = size / height;
+            if (tiling * width % size != 0)
+                tiling = size / width;
+            stepY = Math.Max(1, tiling * height / size);
+            stepX = Math.Max(1, tiling * width / size);
+            return stepX != 1 || stepY != 1;
+        }
+
+        public static int Texel(int i, int size, int extent, int step) =>
+            i == size - 1 ? extent - 1 : i * step % extent;
+    }
+
     [HarmonyPatch(typeof(TerrainBuilder), "Tile")]
     internal static class TerrainTileRescalePatch
     {
-        public static void Prefix(ref bool rescale)
+        public static bool Prefix(byte[] merged, int size, byte[] rgba, int width, int height, int tiling)
         {
-            if (Mod.Settings.Use2005TextureRescaling)
-                rescale = true;
+            if (!TerrainSampling2005.TryGetSteps(size, width, height, Math.Max(tiling, 1), out var stepX, out var stepY))
+                return true;
+
+            var srcPixels = MemoryMarshal.Cast<byte, uint>(rgba.AsSpan());
+            var dstPixels = MemoryMarshal.Cast<byte, uint>(merged.AsSpan(0, size * size * 4));
+            for (var y = 0; y < size; y++)
+            {
+                var srcRow = TerrainSampling2005.Texel(y, size, height, stepY) * width;
+                for (var x = 0; x < size; x++)
+                    dstPixels[y * size + x] = srcPixels[srcRow + TerrainSampling2005.Texel(x, size, width, stepX)];
+            }
+            return false;
         }
     }
 
+    // The alpha map is read as the client does, which matches the 2005 lookup tables for square maps; the overlay image is sampled as TileCSI.
     [HarmonyPatch(typeof(TerrainBuilder), "MergeOverlay")]
     internal static class TerrainOverlayRescalePatch
     {
-        public static void Prefix(ref bool rescale)
+        public static bool Prefix(byte[] merged, int size, (byte[] alpha, int width, int height) alpha, int rotation, (byte[] rgba, int width, int height, float tiling) overlay)
         {
-            if (Mod.Settings.Use2005TextureRescaling)
-                rescale = true;
+            if (!TerrainSampling2005.TryGetSteps(size, overlay.width, overlay.height, Math.Max((int)overlay.tiling, 1), out var stepX, out var stepY))
+                return true;
+
+            var alphaW = alpha.width;
+            var alphaH = alpha.height;
+            var colStride = rotation switch
+            {
+                0 => 1,
+                1 => alphaW,
+                2 => -1,
+                _ => -alphaW
+            };
+
+            for (var y = 0; y < size; y++)
+            {
+                var alphaY = y * alphaH / size;
+                var rowBase = rotation switch
+                {
+                    0 => alphaY * alphaW,
+                    1 => alphaW - 1 - alphaY,
+                    2 => alphaW * alphaH - 1 - alphaY * alphaW,
+                    _ => (alphaH - 1) * alphaW + alphaY
+                };
+                var sourceRow = TerrainSampling2005.Texel(y, size, overlay.height, stepY) * overlay.width;
+                var dstRow = y * size;
+                for (var x = 0; x < size; x++)
+                {
+                    var a = alpha.alpha[rowBase + (x * alphaW / size) * colStride];
+                    if (a == 255)
+                        continue;
+
+                    var weight = a > 128 ? a + 1 : a;
+                    var invWeight = 256 - weight;
+                    var source = (sourceRow + TerrainSampling2005.Texel(x, size, overlay.width, stepX)) * 4;
+                    var target = (dstRow + x) * 4;
+                    merged[target] = (byte)((overlay.rgba[source] * invWeight + merged[target] * weight) >> 8);
+                    merged[target + 1] = (byte)((overlay.rgba[source + 1] * invWeight + merged[target + 1] * weight) >> 8);
+                    merged[target + 2] = (byte)((overlay.rgba[source + 2] * invWeight + merged[target + 2] * weight) >> 8);
+                }
+            }
+            return false;
         }
     }
 
@@ -129,7 +210,6 @@ namespace CustomDM.ClientMod.Patches
         private static readonly FieldInfo OptionsField = AccessTools.Field(typeof(GameWindow), "options");
         private static readonly FieldInfo HasDetailField = AccessTools.Field(typeof(GameWindow), "hasDetail");
         private static readonly FieldInfo DetailTextureField = AccessTools.Field(typeof(GameWindow), "detailTexture");
-        private static readonly FieldInfo BuilderField = AccessTools.Field(typeof(GameWindow), "builder");
 
         public static void Postfix(GameWindow __instance, ClientPreferencesStore prefs)
         {
@@ -146,13 +226,6 @@ namespace CustomDM.ClientMod.Patches
                 var detailTex = DetailTextureField != null ? (uint)DetailTextureField.GetValue(__instance) : 0u;
                 HasDetailField?.SetValue(__instance, options.LandscapeDetail && detailTex != 0);
             }
-
-            if (Mod.Settings.UseFourLevelTextureDetailMenus)
-            {
-                options.TextureDetail = TextureDetailOptionsSupport.ToTextureDetailIndex(prefs.LandscapeTextureDetail);
-                if (BuilderField?.GetValue(__instance) is TerrainBuilder builder)
-                    builder.TextureDetail = options.TextureDetail;
-            }
         }
     }
 
@@ -161,6 +234,19 @@ namespace CustomDM.ClientMod.Patches
     {
         public static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
             TextureDetailOptionsSupport.ReplaceConfigRowsField(instructions);
+    }
+
+    [HarmonyPatch(typeof(HudController), "OptionText")]
+    internal static class LandscapeDetailOptionTextPatch
+    {
+        public static bool Prefix(string token, ref string __result)
+        {
+            if (token != TextureDetailOptionsSupport.LandscapeDetailToken)
+                return true;
+
+            __result = UiElement.FindStringTableText(DatIds.PreferenceStrings, CharGenController.ComputeRetailStringHash(token)) ?? "Landscape Detail Textures";
+            return false;
+        }
     }
 
     [HarmonyPatch(typeof(HudController), "GetConfigBool")]
@@ -257,6 +343,59 @@ namespace CustomDM.ClientMod.Patches
         }
     }
 
+    // The menu shows the stored four-level value, and the client turns it into its merge shift and mip skip (Full 0 to 1/8 3) and rebuilds the terrain itself.
+    [HarmonyPatch(typeof(ClientPreferencesStore), nameof(ClientPreferencesStore.LandscapeTextureDetailLabel), MethodType.Getter)]
+    internal static class LandscapeTextureDetailLabelPatch
+    {
+        public static bool Prefix(ClientPreferencesStore __instance, ref string __result)
+        {
+            if (!Mod.Settings.UseFourLevelTextureDetailMenus)
+                return true;
+
+            __result = __instance.LandscapeTextureDetail;
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(ClientPreferencesStore), nameof(ClientPreferencesStore.EnvironmentTextureDetailLabel), MethodType.Getter)]
+    internal static class EnvironmentTextureDetailLabelPatch
+    {
+        public static bool Prefix(ClientPreferencesStore __instance, ref string __result)
+        {
+            if (!Mod.Settings.UseFourLevelTextureDetailMenus)
+                return true;
+
+            __result = __instance.EnvironmentTextureDetail;
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(ClientPreferencesStore), nameof(ClientPreferencesStore.LandscapeTextureDetailShift), MethodType.Getter)]
+    internal static class LandscapeTextureDetailShiftPatch
+    {
+        public static bool Prefix(ClientPreferencesStore __instance, ref int __result)
+        {
+            if (!Mod.Settings.UseFourLevelTextureDetailMenus)
+                return true;
+
+            __result = TextureDetailOptionsSupport.ToTextureDetailIndex(__instance.LandscapeTextureDetail);
+            return false;
+        }
+    }
+
+    [HarmonyPatch(typeof(ClientPreferencesStore), nameof(ClientPreferencesStore.EnvironmentTextureDetailShift), MethodType.Getter)]
+    internal static class EnvironmentTextureDetailShiftPatch
+    {
+        public static bool Prefix(ClientPreferencesStore __instance, ref int __result)
+        {
+            if (!Mod.Settings.UseFourLevelTextureDetailMenus)
+                return true;
+
+            __result = TextureDetailOptionsSupport.ToTextureDetailIndex(__instance.EnvironmentTextureDetail);
+            return false;
+        }
+    }
+
     [HarmonyPatch(typeof(ClientPreferencesStore), nameof(ClientPreferencesStore.ResetConfigDefaults))]
     internal static class ResetConfigDefaultsPatch
     {
@@ -322,7 +461,7 @@ namespace CustomDM.ClientMod.Patches
     internal static class OverworldQueryItemManaPatch
     {
         private static readonly FieldInfo ClientField = AccessTools.Field(typeof(LiveSessionController), "client");
-        private static readonly FieldInfo HudField = AccessTools.Field(typeof(LiveSessionController), "hud");
+        private static readonly FieldInfo LastQueriedHealthField = AccessTools.Field(typeof(LiveSessionController), "lastQueriedHealthTargetId");
         private static readonly FieldInfo LastQueriedManaField = AccessTools.Field(typeof(LiveSessionController), "lastQueriedManaTargetId");
 
         public static void Postfix(LiveSessionController __instance, uint objectId)
@@ -330,9 +469,9 @@ namespace CustomDM.ClientMod.Patches
             if (!Mod.Settings.QueryItemManaOnOverworldTargets || __instance == null || objectId == 0)
                 return;
 
-            var hud = (HudController)HudField?.GetValue(__instance);
+            // SelectTarget keeps the last health query's id for a health target: those ask for health, not mana
             var client = (GameClient)ClientField?.GetValue(__instance);
-            if (hud == null || client == null || hud.TargetHasHealthBar)
+            if (client == null || LastQueriedHealthField?.GetValue(__instance) is uint lastHealth && lastHealth == objectId)
                 return;
 
             var lastQueried = LastQueriedManaField != null ? (uint)LastQueriedManaField.GetValue(__instance) : 0u;
